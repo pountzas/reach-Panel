@@ -1,8 +1,8 @@
 use serde::Serialize;
 
 pub mod files;
-pub mod install_prefs;
 pub mod input_preview;
+pub mod install_prefs;
 pub mod keyboard;
 pub mod library;
 pub mod mouse;

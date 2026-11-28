@@ -158,10 +158,7 @@ pub(crate) fn install_hooks_for_hwnd(hwnd: HWND) -> bool {
 }
 
 /// Tauri Resized/`is_minimized` backstop is independent of WinEvent hooks.
-pub(crate) fn should_register_tauri_backstop(
-    hwnd_available: bool,
-    _hooks_installed: bool,
-) -> bool {
+pub(crate) fn should_register_tauri_backstop(hwnd_available: bool, _hooks_installed: bool) -> bool {
     hwnd_available
 }
 

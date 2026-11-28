@@ -60,4 +60,3 @@ pub(super) fn resample_linear(input: &[f32], from_rate: u32, to_rate: u32) -> Ve
     }
     out
 }
-

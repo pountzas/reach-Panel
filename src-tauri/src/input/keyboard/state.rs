@@ -1,7 +1,7 @@
 //! Modifier / caps / pressed-key snapshot for the UI.
 
-use super::layout::active_input_method;
 use super::super::focus_target;
+use super::layout::active_input_method;
 use serde::Serialize;
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, GetKeyState, VK_CAPITAL};
 
@@ -69,4 +69,3 @@ pub fn get_keyboard_state() -> KeyboardState {
         has_input_target,
     }
 }
-

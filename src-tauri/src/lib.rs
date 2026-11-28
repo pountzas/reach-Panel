@@ -1,9 +1,9 @@
 mod commands;
-mod install_prefs;
 mod companion;
 mod db;
 mod diagnostics;
 mod input;
+mod install_prefs;
 mod language;
 mod logging;
 mod music;

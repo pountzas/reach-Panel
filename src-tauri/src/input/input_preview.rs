@@ -90,9 +90,7 @@ pub fn set_enabled(enabled: bool) {
 /// A new subscriber (e.g. after a webview reload) has no frame yet, so bypass hash dedupe once.
 pub fn set_preview_channel(channel: Channel<InvokeResponseBody>) {
     {
-        let mut guard = PREVIEW_CHANNEL
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
+        let mut guard = PREVIEW_CHANNEL.lock().unwrap_or_else(|e| e.into_inner());
         *guard = Some(channel);
     }
     request_fresh_frame(FrameSkipReset::Resubscribed);
@@ -184,8 +182,7 @@ fn preview_loop() {
         }
 
         let companion_live = companion_session_live();
-        let (reset_frame, clear_desktop) =
-            companion_transition(was_companion_live, companion_live);
+        let (reset_frame, clear_desktop) = companion_transition(was_companion_live, companion_live);
         if reset_frame {
             // Routing changed (tablet took over or left): next capture must emit.
             let event = if companion_live {
@@ -311,9 +308,7 @@ fn send_frame_to_desktop(jpeg: Vec<u8>, width: u32, height: u32) {
 
 fn send_raw_to_desktop(bytes: Vec<u8>) {
     let channel = {
-        let guard = PREVIEW_CHANNEL
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
+        let guard = PREVIEW_CHANNEL.lock().unwrap_or_else(|e| e.into_inner());
         match guard.as_ref() {
             Some(channel) => channel.clone(),
             None => return,
@@ -321,9 +316,7 @@ fn send_raw_to_desktop(bytes: Vec<u8>) {
     };
     if channel.send(InvokeResponseBody::Raw(bytes)).is_err() {
         // Webview gone / channel closed: drop it unless a newer subscriber already replaced it.
-        let mut guard = PREVIEW_CHANNEL
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
+        let mut guard = PREVIEW_CHANNEL.lock().unwrap_or_else(|e| e.into_inner());
         if guard.as_ref().is_some_and(|c| c.id() == channel.id()) {
             *guard = None;
         }
@@ -342,9 +335,7 @@ enum CaptureOutcome {
 
 fn log_capture_path(path: &'static str, root: Option<CaptureRoot>) {
     let hwnd = root.map(|r| r.hwnd.0 as isize).unwrap_or(0);
-    let mut guard = LAST_CAPTURE_PATH
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    let mut guard = LAST_CAPTURE_PATH.lock().unwrap_or_else(|e| e.into_inner());
     if *guard == Some((path, hwnd)) {
         return;
     }
@@ -532,8 +523,13 @@ fn encode_bgra_jpeg(bgra: &[u8], src_w: i32, src_h: i32) -> Result<(Vec<u8>, u32
     let (work, w, h) = if dest_w == src_w && dest_h == src_h {
         (None, src_w as u32, src_h as u32)
     } else {
-        let resized =
-            resize_bgra_box(bgra, src_w as u32, src_h as u32, dest_w as u32, dest_h as u32)?;
+        let resized = resize_bgra_box(
+            bgra,
+            src_w as u32,
+            src_h as u32,
+            dest_w as u32,
+            dest_h as u32,
+        )?;
         (Some(resized), dest_w as u32, dest_h as u32)
     };
     let pixels = work.as_deref().unwrap_or(bgra);
@@ -1345,25 +1341,22 @@ mod tests {
     #[test]
     fn hash_frame_pixels_differs_when_dimensions_change() {
         let pixels = sample_bgra(10);
-        assert_ne!(hash_frame_pixels(&pixels, 4, 2), hash_frame_pixels(&pixels, 2, 4));
+        assert_ne!(
+            hash_frame_pixels(&pixels, 4, 2),
+            hash_frame_pixels(&pixels, 2, 4)
+        );
     }
 
     #[test]
     fn decide_frame_emit_skips_unchanged_frame() {
         let key = frame_skip_key(42, 1, 2, 4, 2, &sample_bgra(7));
-        assert_eq!(
-            decide_frame_emit(Some(key), key),
-            FrameEmitDecision::Skip
-        );
+        assert_eq!(decide_frame_emit(Some(key), key), FrameEmitDecision::Skip);
     }
 
     #[test]
     fn decide_frame_emit_emits_first_frame() {
         let key = frame_skip_key(42, 1, 2, 4, 2, &sample_bgra(7));
-        assert_eq!(
-            decide_frame_emit(None, key),
-            FrameEmitDecision::Emit(key)
-        );
+        assert_eq!(decide_frame_emit(None, key), FrameEmitDecision::Emit(key));
     }
 
     #[test]
@@ -1540,8 +1533,8 @@ mod tests {
     fn resize_bgra_box_averages_each_bucket() {
         // 4x2 -> 2x1: each dest pixel is the mean of one 2x2 block.
         let src: Vec<u8> = vec![
-            0, 0, 0, 255, 100, 100, 100, 255, 10, 20, 30, 255, 10, 20, 30, 255,
-            200, 200, 200, 255, 100, 100, 100, 255, 30, 40, 50, 255, 30, 40, 50, 255,
+            0, 0, 0, 255, 100, 100, 100, 255, 10, 20, 30, 255, 10, 20, 30, 255, 200, 200, 200, 255,
+            100, 100, 100, 255, 30, 40, 50, 255, 30, 40, 50, 255,
         ];
         let out = resize_bgra_box(&src, 4, 2, 2, 1).expect("box");
         assert_eq!(out, vec![100, 100, 100, 255, 20, 30, 40, 255]);
@@ -1771,10 +1764,7 @@ mod tests {
             .join("issue-313-visual");
         fs::create_dir_all(&out_dir).expect("mkdir");
 
-        for &(w, h, name) in &[
-            (640i32, 120i32, "640x120"),
-            (1200i32, 400i32, "1200x400"),
-        ] {
+        for &(w, h, name) in &[(640i32, 120i32, "640x120"), (1200i32, 400i32, "1200x400")] {
             let bgra = striped_textish(w as u32, h as u32);
             let before = encode_old(&bgra, w, h);
             let (after, _, _) = encode_bgra_jpeg(&bgra, w, h).expect("new");

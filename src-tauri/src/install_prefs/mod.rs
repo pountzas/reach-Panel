@@ -45,10 +45,8 @@ mod tests {
 
     #[test]
     fn invalid_json_file_returns_default_prefs() {
-        let dir = std::env::temp_dir().join(format!(
-            "reach-panel-install-prefs-{}",
-            std::process::id()
-        ));
+        let dir =
+            std::env::temp_dir().join(format!("reach-panel-install-prefs-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).expect("temp dir");
         let path = dir.join("install_prefs.json");
