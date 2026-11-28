@@ -14,6 +14,7 @@ type MicShortcutRecorderProps = {
 };
 
 const MODIFIER_KEYS = new Set(["Control", "Shift", "Alt", "Meta", "OS"]);
+const MODIFIER_TOKENS = new Set(["ctrl", "shift", "alt", "ralt", "win"]);
 
 export function MicShortcutRecorder({
   value,
@@ -41,7 +42,14 @@ export function MicShortcutRecorder({
         pendingModifierComboRef.current = combo;
         return;
       }
-      onChange(combo);
+      const pending = pendingModifierComboRef.current;
+      if (pending.length > 0) {
+        const mainKey = combo[combo.length - 1];
+        if (!mainKey || MODIFIER_TOKENS.has(mainKey)) return;
+        onChange([...pending, mainKey]);
+      } else {
+        onChange(combo);
+      }
       pendingModifierComboRef.current = [];
       setRecording(false);
     };

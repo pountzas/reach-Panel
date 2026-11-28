@@ -40,6 +40,36 @@ describe("MicShortcutRecorder", () => {
     expect(onChange).toHaveBeenCalledWith(["ctrl", "h"]);
   });
 
+  it("keeps Right Alt location when recording AltRight then KeyH", () => {
+    const onChange = vi.fn();
+    render(
+      <MicShortcutRecorder
+        value={["ctrl", "h"]}
+        onChange={onChange}
+        surface={surface}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "pcMicCustomRecord" }));
+
+    fireEvent.keyDown(window, {
+      key: "Alt",
+      code: "AltRight",
+      altKey: true,
+      location: KeyboardEvent.DOM_KEY_LOCATION_RIGHT,
+      bubbles: true,
+    });
+    expect(onChange).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(window, {
+      key: "h",
+      code: "KeyH",
+      altKey: true,
+      location: KeyboardEvent.DOM_KEY_LOCATION_STANDARD,
+      bubbles: true,
+    });
+    expect(onChange).toHaveBeenCalledWith(["ralt", "h"]);
+  });
+
   it("saves modifier-only combo on keyup when all modifiers released", () => {
     const onChange = vi.fn();
     render(
