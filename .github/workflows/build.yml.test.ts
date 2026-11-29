@@ -57,15 +57,12 @@ describe("build.yml PR checks", () => {
   it("installs rustfmt and runs cargo fmt --check in the check job before Rust build", () => {
     const checkOnly = yaml.slice(0, yaml.indexOf("  build-windows:"));
     expect(checkOnly).toMatch(/components:\s*rustfmt/);
-    const rustStepStart = checkOnly.indexOf("Rust check + tests");
-    expect(rustStepStart).toBeGreaterThanOrEqual(0);
-    const rustStepBlock = checkOnly.slice(rustStepStart, rustStepStart + 400);
-    expect(rustStepBlock).toContain("working-directory: src-tauri");
-    expect(rustStepBlock).toContain("cargo fmt --check");
-    const fmtPos = rustStepBlock.indexOf("cargo fmt --check");
-    const checkPos = rustStepBlock.indexOf("cargo check --locked --all-targets");
-    expect(fmtPos).toBeGreaterThanOrEqual(0);
-    expect(checkPos).toBeGreaterThan(fmtPos);
+    const fmtStepPos = checkOnly.search(/- name: Rust fmt\b/);
+    const rustCheckStart = checkOnly.indexOf("Rust check + tests");
+    expect(fmtStepPos).toBeGreaterThanOrEqual(0);
+    expect(rustCheckStart).toBeGreaterThan(fmtStepPos);
+    expect(checkOnly).toContain("cargo fmt --check");
+    expect(checkOnly).toContain("cargo check --locked --all-targets");
   });
 
   it("runs cargo fmt --check in its own step so PowerShell cannot swallow failures", () => {
