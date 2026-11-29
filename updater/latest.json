@@ -1,15 +1,15 @@
 {
-  "version": "0.18.0",
+  "version": "0.19.3",
   "notes": "",
-  "pub_date": "2026-11-08T15:13:59.026Z",
+  "pub_date": "2026-11-25T00:10:04.745Z",
   "platforms": {
     "windows-x86_64": {
-      "url": "https://github.com/pountzas/reach-Panel/releases/download/v0.18.0/ReachPanel_0.18.0_x64-setup.exe",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSTnlIRGdzUGFhc05MUzRNc25OWldwWExBT1BCTUVQTVNiK2RrTWFmOEtFT05vbEJtUnJJSHlGaXQ3enNudFQvOWsvTHhpdDUzbjJ1WUxmQzJuN1RGZW5wdTNEQXFRcWdJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk0MTUwNzU4CWZpbGU6UmVhY2hQYW5lbF8wLjE4LjBfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjAuMTguMAo5VlNSaG9BSDViQkJDOXBUYloxcVV6Z0Q3dXc2SXRVWUs2TjF0aUYrUlZYcXZseHhrb0pjSzZSdEg0a0VBcENYOVpockpUMldpeWwrUUVRdldyOFFDdz09Cg=="
+      "url": "https://github.com/pountzas/reach-Panel/releases/download/v0.19.3/ReachPanel_0.19.3_x64-setup.exe",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSTnlIRGdzUGFhc0JrRzJZY094WVdsWGxOQS81MnNxUnpXNC9pQWxRY3liSVplS0Z2MlRkbmkxMERzNm5GaUNlWFBYRnNMaStyc094SlAvcUFtNkNiR2hQMEtWYmhYMGdNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1NTY1MzAzCWZpbGU6UmVhY2hQYW5lbF8wLjE5LjNfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjAuMTkuMwpZS3hpTThuUEduUXBEdUpkT2hWUDZXRkdqVlNneXZmTVRHNHUrNThuWnhpK1lBVTRhVUdlRGthaEpvVUo2WlRBdzVqa2Y0UlN5V3VKQjB2ZTdxcHJDdz09Cg=="
     },
     "windows-x86_64-nsis": {
-      "url": "https://github.com/pountzas/reach-Panel/releases/download/v0.18.0/ReachPanel_0.18.0_x64-setup.exe",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSTnlIRGdzUGFhc05MUzRNc25OWldwWExBT1BCTUVQTVNiK2RrTWFmOEtFT05vbEJtUnJJSHlGaXQ3enNudFQvOWsvTHhpdDUzbjJ1WUxmQzJuN1RGZW5wdTNEQXFRcWdJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk0MTUwNzU4CWZpbGU6UmVhY2hQYW5lbF8wLjE4LjBfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjAuMTguMAo5VlNSaG9BSDViQkJDOXBUYloxcVV6Z0Q3dXc2SXRVWUs2TjF0aUYrUlZYcXZseHhrb0pjSzZSdEg0a0VBcENYOVpockpUMldpeWwrUUVRdldyOFFDdz09Cg=="
+      "url": "https://github.com/pountzas/reach-Panel/releases/download/v0.19.3/ReachPanel_0.19.3_x64-setup.exe",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSTnlIRGdzUGFhc0JrRzJZY094WVdsWGxOQS81MnNxUnpXNC9pQWxRY3liSVplS0Z2MlRkbmkxMERzNm5GaUNlWFBYRnNMaStyc094SlAvcUFtNkNiR2hQMEtWYmhYMGdNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1NTY1MzAzCWZpbGU6UmVhY2hQYW5lbF8wLjE5LjNfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjAuMTkuMwpZS3hpTThuUEduUXBEdUpkT2hWUDZXRkdqVlNneXZmTVRHNHUrNThuWnhpK1lBVTRhVUdlRGthaEpvVUo2WlRBdzVqa2Y0UlN5V3VKQjB2ZTdxcHJDdz09Cg=="
     }
   }
 }

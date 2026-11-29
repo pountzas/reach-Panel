@@ -30,7 +30,12 @@ export const createFocusModeSlice: StateCreator<
       return;
     }
     if (get().focusModeHiddenTipVisible) {
-      await get().dismissFocusModeHiddenTip({ persist: false });
+      try {
+        await get().dismissFocusModeHiddenTip({ persist: false });
+      } catch (error: unknown) {
+        // The tip is already hidden; still open the menu the user asked for.
+        logError("focusMode", "tip dismiss before menu failed", { error });
+      }
     }
     set({ modeMenuOpen: true });
     const pending = invoke("cmd_expand_window_for_mode_menu", {

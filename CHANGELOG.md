@@ -11,6 +11,50 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Rename Normal mode user-facing label to Standard (#426).
 
+## 0.19.3 (2026-11-19)
+
+**Full Changelog**: https://github.com/pountzas/reach-Panel/compare/v0.19.2...v0.19.3
+
+## 0.19.2 (2026-11-18)
+
+## What's Changed
+* chore(deps): bump the npm-minor-and-patch group with 7 updates by @dependabot[bot] in https://github.com/pountzas/reach-Panel/pull/415
+* chore(deps): bump the cargo-minor-and-patch group in /src-tauri with 4 updates by @dependabot[bot] in https://github.com/pountzas/reach-Panel/pull/417
+* Release: dependency bumps #415 and #417 (dev → main) by @pountzas in https://github.com/pountzas/reach-Panel/pull/418
+
+
+**Full Changelog**: https://github.com/pountzas/reach-Panel/compare/v0.19.1...v0.19.2
+
+## 0.19.1 (2026-11-14)
+
+## What's Changed
+* fix: recover main-window capture exclusion after 0x80070008 by @pountzas in https://github.com/pountzas/reach-Panel/pull/409
+* fix: keep the panel up when CreateDIBSection fails by @pountzas in https://github.com/pountzas/reach-Panel/pull/410
+* fix: retry WebView2 startup when the user-data folder is busy by @pountzas in https://github.com/pountzas/reach-Panel/pull/411
+* fix: address PR 412 release review findings by @pountzas in https://github.com/pountzas/reach-Panel/pull/413
+* Release: Windows stability fixes (dev → main) by @pountzas in https://github.com/pountzas/reach-Panel/pull/412
+
+
+**Full Changelog**: https://github.com/pountzas/reach-Panel/compare/v0.19.0...v0.19.1
+
+## 0.19.0 (2026-11-11)
+
+## What's Changed
+* ci: keep only the latest Companion APK on Vercel Blob by @pountzas in https://github.com/pountzas/reach-Panel/pull/387
+* feat: auto-send diagnostic logs once a week by @pountzas in https://github.com/pountzas/reach-Panel/pull/389
+* fix: type dictation into the focused field by @pountzas in https://github.com/pountzas/reach-Panel/pull/390
+* chore(deps): bump the npm-minor-and-patch group across 1 directory with 9 updates by @dependabot[bot] in https://github.com/pountzas/reach-Panel/pull/381
+* fix: latch Teaching-mode modifiers during in-app capture by @pountzas in https://github.com/pountzas/reach-Panel/pull/392
+* feat: add Close app to the FAB mode menu by @pountzas in https://github.com/pountzas/reach-Panel/pull/398
+* feat: launch Windows Voice typing with Win+H by @pountzas in https://github.com/pountzas/reach-Panel/pull/406
+* chore(deps): bump the actions-minor-and-patch group across 1 directory with 3 updates by @dependabot[bot] in https://github.com/pountzas/reach-Panel/pull/400
+* chore(deps): bump the npm-minor-and-patch group with 3 updates by @dependabot[bot] in https://github.com/pountzas/reach-Panel/pull/401
+* chore(deps): bump the cargo-minor-and-patch group across 1 directory with 2 updates by @dependabot[bot] in https://github.com/pountzas/reach-Panel/pull/402
+* chore: promote dev to main by @pountzas in https://github.com/pountzas/reach-Panel/pull/393
+
+
+**Full Changelog**: https://github.com/pountzas/reach-Panel/compare/v0.18.0...v0.19.0
+
 ## 0.18.0 (2026-11-07)
 
 ## What's Changed

@@ -3,7 +3,7 @@
 - **Source:** `origin/main` @ `5e06f26`, **v0.19.3**. Main moved from 0.19.2 to 0.19.3 after these notes were written. `origin/dev` @ `82cff05` has **no visible UI differences**; it adds only CI, security scanning, lockfiles and Dependabot changes.
 - **Rendered:** 2026-11-25 (Europe/Athens).
 - **Method:** The real React components ran in headless Chrome at 2x, with Tauri IPC mocked and the store driven for each state. The companion ran under react-native-web, with Expo modules stubbed and a mock WebSocket client. Rendering used an offline harness (not in this repo) against a read-only export of `origin/main`; the repo itself was untouched.
-- **Files:** Each PNG (`png/`) has a static HTML snapshot with CSS inlined (`html/`). The Paper-ready version (`paper_html/*.json`) has inline styles and absolute layers, with no Tailwind classes.
+- **Files:** The harness wrote each state as a PNG (`png/`), a static HTML snapshot with CSS inlined (`html/`) and a Paper-ready version (`paper_html/*.json`) with inline styles and absolute layers, with no Tailwind classes. These exports are harness output and are **not committed to this repo**. The rendered screens live in the private [reach-Panel Paper file](https://app.paper.design/file/01M8BVDKBNP62R9FWZBSCHANNJ) (see the README's Designs section). This file and [tokens.md](tokens.md) are the only baseline artifacts in the repo.
 - **Strings:** English from `src/i18n/en.ts`. Companion strings are hard-coded English (the companion has no i18n).
 - **Skipped hidden v1 features:** mouse panel, trackpad, numpad and mouse settings (`V1_HIDDEN_FEATURES.mouse`).
 

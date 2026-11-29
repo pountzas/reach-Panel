@@ -129,7 +129,7 @@ Tablets are required. Phone-sized devices can install the APK but are blocked wh
 ### Voice typing (Windows)
 
 - Mic key on the keyboard (right of Right Ctrl), and the Mic button in Mic mode
-- Refocuses the last text field, then sends **Win+H** (Windows Voice typing)
+- Refocuses the last text field, then sends **Win+H** (Windows Voice typing) by default, or the shortcut chosen under **Settings → Keyboard → Mic button sends**
 - Language follows the Windows speech language pack, not an in-app recognizer
 - If no text field is remembered, the control stays disabled and its label asks you to select a text field
 
@@ -141,7 +141,7 @@ For languages Windows Voice typing may not support, including Greek, [FU Flow](h
 
 Install FU Flow separately. Click the text field you want, press Right Alt, speak, then press Right Alt again. The text is inserted at the cursor. Escape cancels. Hold-to-talk uses Ctrl+Win by default. You can change these shortcuts in FU Flow's Settings.
 
-The ReachPanel Mic button still sends Win+H. It does not start FU Flow. Use FU Flow's own shortcut alongside the on-screen keyboard. If the two shortcuts clash, change the key in FU Flow's Settings.
+The ReachPanel Mic button sends Win+H by default. To have it start FU Flow instead, open **Settings → Keyboard → Mic button sends** and choose **Right Alt (FU Flow)**, which sends FU Flow's default shortcut. If you changed FU Flow's shortcut, choose **Custom key…** and use **Record shortcut…** to match it. The Right Alt preset may trigger a Windows password confirmation.
 
 ### Profiles & accessibility
 

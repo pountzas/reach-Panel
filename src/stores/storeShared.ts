@@ -186,6 +186,10 @@ export async function syncFocusModeWindowLayout(
     set({ isAnimatingWindow: true });
   }
   try {
+    // A tip overlay expand reads the current bounds; let it land first.
+    if (storeFlags.focusModeHiddenTipExpandPending) {
+      await storeFlags.focusModeHiddenTipExpandPending;
+    }
     const { settings } = get();
     const sharedHeightRatio = heightRatioFromSettings(
       settings,

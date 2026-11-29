@@ -46,12 +46,13 @@ describe("Focus mode user-facing copy", () => {
     expect(en.dontShowAgain).toBe("Don't show again");
   });
 
-  it("uses non-empty de/el Focus hints that differ from English", () => {
-    for (const key of focusHintKeys) {
-      expect(de[key].length).toBeGreaterThan(0);
-      expect(el[key].length).toBeGreaterThan(0);
-      expect(de[key]).not.toBe(en[key]);
-      expect(el[key]).not.toBe(en[key]);
+  it("uses non-empty Focus hints that differ from English in every locale", () => {
+    for (const [locale, dict] of Object.entries(locales)) {
+      if (locale === "en") continue;
+      for (const key of focusHintKeys) {
+        expect(dict[key].length, `${locale}.${key}`).toBeGreaterThan(0);
+        expect(dict[key], `${locale}.${key}`).not.toBe(en[key]);
+      }
     }
   });
 
