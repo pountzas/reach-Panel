@@ -255,7 +255,9 @@ fn extract_embedded_json(doc: &mut Document) -> Result<Option<String>, String> {
     let content = stream
         .decompressed_content()
         .unwrap_or_else(|_| stream.content.clone());
-    String::from_utf8(content).map(Some).map_err(|e| e.to_string())
+    String::from_utf8(content)
+        .map(Some)
+        .map_err(|e| e.to_string())
 }
 
 fn upsert_embedded_json(doc: &mut Document, json: &str) -> Result<(), String> {
@@ -297,12 +299,13 @@ fn upsert_embedded_json(doc: &mut Document, json: &str) -> Result<(), String> {
                         if let Ok(Object::Dictionary(ef)) = filespec.get(b"EF") {
                             if let Ok(Object::Reference(stream_id)) = ef.get(b"F") {
                                 let stream_id = *stream_id;
-                                let obj = doc
-                                    .get_object_mut(stream_id)
-                                    .map_err(|e| e.to_string())?;
+                                let obj =
+                                    doc.get_object_mut(stream_id).map_err(|e| e.to_string())?;
                                 if let Object::Stream(stream) = obj {
                                     stream.set_content(data);
-                                    stream.dict.set("Length", Object::Integer(json.len() as i64));
+                                    stream
+                                        .dict
+                                        .set("Length", Object::Integer(json.len() as i64));
                                     return Ok(());
                                 }
                             }
@@ -418,7 +421,8 @@ pub fn read_reach_annotations(
     }
     allow_teaching_pdf_read_path(app, &reach)?;
     let mut doc = load_doc(&reach)?;
-    let json = extract_embedded_json(&mut doc)?.unwrap_or_else(|| EMPTY_ANNOTATION_JSON.to_string());
+    let json =
+        extract_embedded_json(&mut doc)?.unwrap_or_else(|| EMPTY_ANNOTATION_JSON.to_string());
     Ok(ReachAnnotationsResult { json })
 }
 
@@ -508,7 +512,9 @@ pub fn export_reach_pdf(
     if dest.exists() {
         if let (Ok(dest_can), Ok(reach_can)) = (dest.canonicalize(), source_reach.canonicalize()) {
             if dest_can == reach_can {
-                return Err("Refusing to replace the full working sibling with an export".to_string());
+                return Err(
+                    "Refusing to replace the full working sibling with an export".to_string(),
+                );
             }
         } else if dest == source_reach {
             return Err("Refusing to replace the full working sibling with an export".to_string());
@@ -530,7 +536,8 @@ pub fn export_reach_pdf(
         if reach.exists() {
             allow_teaching_pdf_read_path(app, &reach)?;
             let mut reach_doc = load_doc(&reach)?;
-            extract_embedded_json(&mut reach_doc)?.unwrap_or_else(|| EMPTY_ANNOTATION_JSON.to_string())
+            extract_embedded_json(&mut reach_doc)?
+                .unwrap_or_else(|| EMPTY_ANNOTATION_JSON.to_string())
         } else {
             EMPTY_ANNOTATION_JSON.to_string()
         }

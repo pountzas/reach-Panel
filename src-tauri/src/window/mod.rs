@@ -742,31 +742,11 @@ mod tests {
     fn focus_height_ratio_clamps_below_min_and_above_max() {
         let monitors = vec![sample_monitor(0, 0, 0, 1920, 1080)];
         let below = compute_window_layout(
-            &monitors,
-            0,
-            false,
-            false,
-            false,
-            0.5,
-            true,
-            true,
-            0.1,
-            1.0,
-            false,
+            &monitors, 0, false, false, false, 0.5, true, true, 0.1, 1.0, false,
         )
         .unwrap();
         let above = compute_window_layout(
-            &monitors,
-            0,
-            false,
-            false,
-            false,
-            0.5,
-            true,
-            true,
-            2.0,
-            1.0,
-            false,
+            &monitors, 0, false, false, false, 0.5, true, true, 2.0, 1.0, false,
         )
         .unwrap();
 
@@ -815,9 +795,9 @@ pub fn configure_main_window<R: tauri::Runtime>(window: &tauri::WebviewWindow<R>
     stay_visible::install(window);
 }
 
-pub(crate) mod icon_sync;
-pub(crate) mod events;
 pub(crate) mod capture_exclude;
+pub(crate) mod events;
+pub(crate) mod icon_sync;
 pub(crate) mod stay_visible;
 mod taskbar;
 pub(crate) mod taskbar_icon;

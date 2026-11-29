@@ -1,7 +1,7 @@
 //! Groq transcriptions HTTP client (multipart upload + quota headers).
 
-use super::audio::{encode_wav_pcm16, pcm16le_to_f32};
 use super::super::route::groq_language_hint;
+use super::audio::{encode_wav_pcm16, pcm16le_to_f32};
 use super::{GROQ_MODEL, GROQ_TRANSCRIPTIONS_URL, TARGET_SAMPLE_RATE};
 use anyhow::{anyhow, Result};
 use serde::Deserialize;
@@ -229,4 +229,3 @@ pub(super) fn write_multipart_file(
     write!(body, "\r\n")?;
     Ok(())
 }
-

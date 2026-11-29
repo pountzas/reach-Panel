@@ -53,4 +53,31 @@ describe("build.yml PR checks", () => {
       "deno test --config supabase/functions/deno.json supabase/functions/",
     );
   });
+
+  it("installs rustfmt and runs cargo fmt --check in the check job before Rust build", () => {
+    const checkOnly = yaml.slice(0, yaml.indexOf("  build-windows:"));
+    expect(checkOnly).toMatch(/components:\s*rustfmt/);
+    const fmtStepPos = checkOnly.search(/- name: Rust fmt\b/);
+    const rustCheckStart = checkOnly.indexOf("Rust check + tests");
+    expect(fmtStepPos).toBeGreaterThanOrEqual(0);
+    expect(rustCheckStart).toBeGreaterThan(fmtStepPos);
+    expect(checkOnly).toContain("cargo fmt --check");
+    expect(checkOnly).toContain("cargo check --locked --all-targets");
+  });
+
+  it("runs cargo fmt --check in its own step so PowerShell cannot swallow failures", () => {
+    const checkOnly = yaml.slice(0, yaml.indexOf("  build-windows:"));
+    expect(checkOnly).toMatch(
+      /- name: Rust fmt\r?\n\s+working-directory: src-tauri\r?\n\s+run: cargo fmt --check\b/,
+    );
+    const rustCheckStart = checkOnly.indexOf("Rust check + tests");
+    expect(rustCheckStart).toBeGreaterThanOrEqual(0);
+    const rustCheckBlock = checkOnly.slice(rustCheckStart, rustCheckStart + 300);
+    expect(rustCheckBlock).not.toContain("cargo fmt --check");
+    expect(rustCheckBlock).toContain("cargo check --locked --all-targets");
+    expect(rustCheckBlock).toContain("cargo test --locked");
+    const fmtStepPos = checkOnly.search(/- name: Rust fmt\b/);
+    expect(fmtStepPos).toBeGreaterThanOrEqual(0);
+    expect(fmtStepPos).toBeLessThan(rustCheckStart);
+  });
 });
