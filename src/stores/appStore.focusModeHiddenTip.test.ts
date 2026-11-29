@@ -269,10 +269,12 @@ describe("focus mode hidden tip", () => {
     const resolvedAt = callIndex("expand-resolved");
     const applyAt = callIndex("cmd_apply_window_layout");
     expect(applyAt).toBeGreaterThan(resolvedAt);
-    const lastApply = mockState.calls
-      .filter((c) => c.cmd === "cmd_apply_window_layout")
-      .at(-1);
-    expect(lastApply?.args?.focusKeyboardVisible).toBe(true);
+    const applies = mockState.calls.filter(
+      (c) => c.cmd === "cmd_apply_window_layout",
+    );
+    expect(applies.length).toBeGreaterThan(0);
+    const lastApply = applies[applies.length - 1];
+    expect(lastApply.args?.focusKeyboardVisible).toBe(true);
     expect(storeFlags.focusModeHiddenTipAutoHideTimer).toBeNull();
   });
 
