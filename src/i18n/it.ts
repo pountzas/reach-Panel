@@ -33,12 +33,12 @@ export const it = {
 
   modeFocus: "Focus",
 
-  modeFocusDescription: "Keyboard appears when you tap a text field",
+  modeFocusDescription: "La tastiera appare quando tocchi un campo di testo",
 
   focusModeHiddenTip:
-    "Keyboard hidden: no text field selected. Tap a text field to bring it back.",
+    "Tastiera nascosta: nessun campo di testo selezionato. Tocca un campo di testo per mostrarla di nuovo.",
 
-  dontShowAgain: "Don't show again",
+  dontShowAgain: "Non mostrare più",
 
   modeMic: "Microfono",
 
