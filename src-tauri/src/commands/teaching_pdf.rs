@@ -49,9 +49,9 @@ fn entries_from_values(values: Vec<serde_json::Value>) -> Vec<TeachingPdfEntry> 
 
 #[tauri::command]
 pub fn cmd_list_teaching_pdfs(app: tauri::AppHandle) -> Result<Vec<TeachingPdfEntry>, String> {
-    Ok(entries_from_values(
-        crate::teaching_pdf::list_teaching_pdfs(&app)?,
-    ))
+    Ok(entries_from_values(crate::teaching_pdf::list_teaching_pdfs(
+        &app,
+    )?))
 }
 
 #[tauri::command]

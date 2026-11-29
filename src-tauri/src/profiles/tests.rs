@@ -260,7 +260,10 @@ fn import_tolerates_legacy_head_tracking_and_phrase_fields() {
     assert!(wire.get("phrases").is_none());
     assert!(wire.get("quick_actions").is_none());
     assert_eq!(
-        exported.settings.get("appBgColor").and_then(|v| v.as_str()),
+        exported
+            .settings
+            .get("appBgColor")
+            .and_then(|v| v.as_str()),
         Some("#legacy")
     );
     for key in [

@@ -326,7 +326,11 @@ mod tests {
     #[test]
     fn skips_when_already_excluded() {
         assert_eq!(
-            capture_exclusion_plan(Some(CaptureAffinity::ExcludeFromCapture), 0, None,),
+            capture_exclusion_plan(
+                Some(CaptureAffinity::ExcludeFromCapture),
+                0,
+                None,
+            ),
             CaptureExclusionAction::Skip
         );
         assert_eq!(

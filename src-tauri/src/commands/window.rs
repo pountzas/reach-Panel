@@ -1,11 +1,11 @@
 use crate::input::focus_target;
+use crate::window::{
+    apply_taskbar_position_from_str, get_taskbar_position_for_monitor, list_monitors,
+    MonitorInfo, TaskbarPosition, TaskbarPositionResult,
+};
 use crate::window::layout::{
     animate_window_layout, apply_window_layout, get_current_window_layout, main_window_dpi_scale,
     set_window_layout,
-};
-use crate::window::{
-    apply_taskbar_position_from_str, get_taskbar_position_for_monitor, list_monitors, MonitorInfo,
-    TaskbarPosition, TaskbarPositionResult,
 };
 use tauri::Manager;
 
@@ -101,10 +101,7 @@ pub async fn cmd_set_always_on_top(app: tauri::AppHandle, enabled: bool) -> Resu
 }
 
 #[tauri::command]
-pub async fn cmd_set_window_focusable(
-    app: tauri::AppHandle,
-    focusable: bool,
-) -> Result<(), String> {
+pub async fn cmd_set_window_focusable(app: tauri::AppHandle, focusable: bool) -> Result<(), String> {
     if let Some(window) = app.get_webview_window("main") {
         window.set_focusable(focusable).map_err(|e| e.to_string())?;
         if !focusable {

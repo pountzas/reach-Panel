@@ -312,10 +312,7 @@ fn build_overlay_content(page: &PageAnnotations, width: f32, height: f32) -> Vec
         let y = (1.0 - (text.y as f32)) * height - DEFAULT_FONT_SIZE;
         let escaped = escape_pdf_literal(&text.body);
         ops.push_str("BT\n");
-        ops.push_str(&format!(
-            "/{name} {DEFAULT_FONT_SIZE} Tf\n",
-            name = "FReach"
-        ));
+        ops.push_str(&format!("/{name} {DEFAULT_FONT_SIZE} Tf\n", name = "FReach"));
         ops.push_str("0 0 0 rg\n");
         ops.push_str(&format!("{x:.3} {y:.3} Td\n"));
         ops.push_str(&format!("({escaped}) Tj\n"));
@@ -362,10 +359,7 @@ fn apply_page_appearances(
 }
 
 /// Draw (or clear) Reach overlays from annotation JSON onto every page.
-pub fn apply_reach_appearances(
-    doc: &mut Document,
-    annotations: &AnnotationDoc,
-) -> Result<(), String> {
+pub fn apply_reach_appearances(doc: &mut Document, annotations: &AnnotationDoc) -> Result<(), String> {
     let pages = doc.get_pages();
     for (page_num, page_id) in pages {
         let key = page_num.to_string();

@@ -12,10 +12,10 @@ use windows::Graphics::Capture::{
     Direct3D11CaptureFramePool, GraphicsCaptureAccess, GraphicsCaptureAccessKind,
     GraphicsCaptureItem, GraphicsCaptureSession,
 };
+use windows::Security::Authorization::AppCapabilityAccess::AppCapabilityAccessStatus;
 use windows::Graphics::DirectX::Direct3D11::IDirect3DDevice;
 use windows::Graphics::DirectX::DirectXPixelFormat;
 use windows::Graphics::SizeInt32;
-use windows::Security::Authorization::AppCapabilityAccess::AppCapabilityAccessStatus;
 use windows::Win32::Foundation::{HWND, RECT};
 use windows::Win32::Graphics::Direct3D::{D3D_DRIVER_TYPE_HARDWARE, D3D_FEATURE_LEVEL_11_0};
 use windows::Win32::Graphics::Direct3D11::{
@@ -437,7 +437,13 @@ fn copy_strip_from_texture(
 
         let mut mapped = D3D11_MAPPED_SUBRESOURCE::default();
         d3d.context
-            .Map(Some(&staging_res), 0, D3D11_MAP_READ, 0, Some(&mut mapped))
+            .Map(
+                Some(&staging_res),
+                0,
+                D3D11_MAP_READ,
+                0,
+                Some(&mut mapped),
+            )
             .map_err(|e| format!("Map(staging): {e}"))?;
 
         let row_bytes = (width as usize).saturating_mul(4);
@@ -482,9 +488,14 @@ fn capture_once_inner(
     let frame_rect = extended_frame_bounds(hwnd)?;
     let frame_w = frame_rect.right.saturating_sub(frame_rect.left);
     let frame_h = frame_rect.bottom.saturating_sub(frame_rect.top);
-    let local =
-        window_local_capture_rect(*screen, frame_rect.left, frame_rect.top, frame_w, frame_h)
-            .ok_or_else(|| "capture rect does not intersect WGC frame bounds".to_string())?;
+    let local = window_local_capture_rect(
+        *screen,
+        frame_rect.left,
+        frame_rect.top,
+        frame_w,
+        frame_h,
+    )
+    .ok_or_else(|| "capture rect does not intersect WGC frame bounds".to_string())?;
 
     ensure_session_for_hwnd(rt, hwnd)?;
     ensure_d3d(rt)?;
@@ -558,7 +569,9 @@ fn capture_once_inner(
         }
     }
 
-    let surface = frame.Surface().map_err(|e| format!("frame.Surface: {e}"))?;
+    let surface = frame
+        .Surface()
+        .map_err(|e| format!("frame.Surface: {e}"))?;
     let access: IDirect3DDxgiInterfaceAccess = surface
         .cast()
         .map_err(|e| format!("IDirect3DDxgiInterfaceAccess: {e}"))?;
@@ -638,7 +651,10 @@ fn rebuild_device_once(rt: &mut Runtime) -> Result<(), String> {
 ///
 /// Returns [`StripCapture::NotReady`] when the session is up but no frame has arrived yet.
 /// Returns `Err` when WGC cannot be used (caller should fall back to GDI).
-pub(crate) fn try_capture_strip(hwnd: HWND, screen: &CaptureRect) -> Result<StripCapture, String> {
+pub(crate) fn try_capture_strip(
+    hwnd: HWND,
+    screen: &CaptureRect,
+) -> Result<StripCapture, String> {
     if hwnd.0.is_null() {
         return Err("invalid hwnd".into());
     }

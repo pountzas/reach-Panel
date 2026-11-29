@@ -469,9 +469,12 @@ mod tests {
 
     #[test]
     fn ctrl_shift_f9_combo_maps_to_vks() {
-        let vks = combo_keys_to_vks(&["ctrl".into(), "shift".into(), "f9".into()])
-            .expect("ctrl+shift+f9");
-        assert_eq!(vks, vec![VK_CONTROL, VK_SHIFT, VIRTUAL_KEY(VK_F1.0 + 8)]);
+        let vks =
+            combo_keys_to_vks(&["ctrl".into(), "shift".into(), "f9".into()]).expect("ctrl+shift+f9");
+        assert_eq!(
+            vks,
+            vec![VK_CONTROL, VK_SHIFT, VIRTUAL_KEY(VK_F1.0 + 8)]
+        );
     }
 
     #[test]

@@ -1,7 +1,7 @@
 //! Throttled `main` window event breadcrumbs. Registered beside icon_sync.
 
-use super::capture_exclude::{self, exclusion_active};
 use crate::diagnostics::breadcrumbs;
+use super::capture_exclude::{self, exclusion_active};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};

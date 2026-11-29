@@ -8,10 +8,7 @@ pub struct MusicFilePayload {
 }
 
 #[tauri::command]
-pub fn cmd_read_music_file(
-    app: tauri::AppHandle,
-    path: String,
-) -> Result<MusicFilePayload, String> {
+pub fn cmd_read_music_file(app: tauri::AppHandle, path: String) -> Result<MusicFilePayload, String> {
     let bytes = crate::music::read_music_file_bytes(&app, &path)?;
     Ok(MusicFilePayload {
         path,
