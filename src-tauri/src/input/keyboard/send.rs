@@ -2,7 +2,6 @@ use super::super::focus_target::with_target_focus;
 use super::layout::qwerty_key_to_vk;
 use anyhow::{anyhow, Result};
 use serde::Deserialize;
-use std::sync::Mutex;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP,
     KEYEVENTF_UNICODE, VIRTUAL_KEY, VK_BACK, VK_CAPITAL, VK_CONTROL, VK_DELETE, VK_DOWN, VK_END,
@@ -21,8 +20,6 @@ fn vk_key_event_flags(vk: VIRTUAL_KEY, key_up: bool) -> u32 {
     }
     flags
 }
-
-static HELD_COMBO_KEYS: Mutex<Vec<VIRTUAL_KEY>> = Mutex::new(Vec::new());
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -339,39 +336,6 @@ fn type_text_with_sender(text: &str, sender: &mut dyn KeySender) -> Result<()> {
 
 pub fn press_combo(keys: Vec<String>) -> Result<()> {
     with_target_focus(|| press_combo_impl(keys))
-}
-
-fn release_held_combo_keys_with_sender(sender: &mut dyn KeySender) -> Result<()> {
-    let mut held = HELD_COMBO_KEYS
-        .lock()
-        .map_err(|_| anyhow!("Held key state poisoned"))?;
-    if held.is_empty() {
-        return Ok(());
-    }
-    let mut first_err: Option<anyhow::Error> = None;
-    let mut still_held: Vec<VIRTUAL_KEY> = Vec::new();
-    for vk in held.iter().rev() {
-        match sender.send_vk(*vk, true) {
-            Ok(()) => {}
-            Err(err) => {
-                still_held.push(*vk);
-                if first_err.is_none() {
-                    first_err = Some(err);
-                }
-            }
-        }
-    }
-    still_held.reverse();
-    *held = still_held;
-    match first_err {
-        Some(err) => Err(err),
-        None => Ok(()),
-    }
-}
-
-/// Release any combo keys left held in process-global state (e.g. on app exit).
-pub fn release_held_combo_keys() -> Result<()> {
-    release_held_combo_keys_with_sender(&mut OsKeySender)
 }
 
 fn press_combo_impl(keys: Vec<String>) -> Result<()> {
