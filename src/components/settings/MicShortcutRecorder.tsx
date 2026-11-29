@@ -16,6 +16,14 @@ type MicShortcutRecorderProps = {
 const MODIFIER_KEYS = new Set(["Control", "Shift", "Alt", "Meta", "OS"]);
 const MODIFIER_TOKENS = new Set(["ctrl", "shift", "alt", "ralt", "win"]);
 
+function isRightAltEvent(event: KeyboardEvent): boolean {
+  return (
+    event.key === "Alt" &&
+    (event.location === KeyboardEvent.DOM_KEY_LOCATION_RIGHT ||
+      event.code === "AltRight")
+  );
+}
+
 export function MicShortcutRecorder({
   value,
   onChange,
@@ -24,10 +32,13 @@ export function MicShortcutRecorder({
   const { t } = useTranslation();
   const [recording, setRecording] = useState(false);
   const pendingModifierComboRef = useRef<string[]>([]);
+  // Later events only carry altKey, so remember that the held Alt is the right one.
+  const rightAltHeldRef = useRef(false);
   const keys = value.length > 0 ? value : [...DEFAULT_PC_MIC_CUSTOM_KEYS];
 
   const stopRecording = useCallback(() => {
     pendingModifierComboRef.current = [];
+    rightAltHeldRef.current = false;
     setRecording(false);
   }, []);
 
@@ -36,7 +47,11 @@ export function MicShortcutRecorder({
     const onKeyDown = (event: KeyboardEvent) => {
       event.preventDefault();
       event.stopPropagation();
-      const combo = pcMicShortcutFromKeyboardEvent(event);
+      if (isRightAltEvent(event)) rightAltHeldRef.current = true;
+      // Use this event's own modifier flags so released modifiers drop out.
+      const combo = pcMicShortcutFromKeyboardEvent(event).map((token) =>
+        token === "alt" && rightAltHeldRef.current ? "ralt" : token,
+      );
       if (combo.length === 0) {
         // Unsupported main key: forget held modifiers so their keyup cannot save.
         pendingModifierComboRef.current = [];
@@ -46,18 +61,15 @@ export function MicShortcutRecorder({
         pendingModifierComboRef.current = combo;
         return;
       }
-      const pending = pendingModifierComboRef.current;
-      if (pending.length > 0) {
-        const mainKey = combo[combo.length - 1];
-        if (!mainKey || MODIFIER_TOKENS.has(mainKey)) return;
-        onChange([...pending, mainKey]);
-      } else {
-        onChange(combo);
-      }
+      const mainKey = combo[combo.length - 1];
+      if (!mainKey || MODIFIER_TOKENS.has(mainKey)) return;
+      onChange(combo);
       pendingModifierComboRef.current = [];
+      rightAltHeldRef.current = false;
       setRecording(false);
     };
     const onKeyUp = (event: KeyboardEvent) => {
+      if (isRightAltEvent(event)) rightAltHeldRef.current = false;
       if (pendingModifierComboRef.current.length === 0) return;
       event.preventDefault();
       event.stopPropagation();
@@ -66,6 +78,7 @@ export function MicShortcutRecorder({
       if (!modsStillHeld) {
         onChange(pendingModifierComboRef.current);
         pendingModifierComboRef.current = [];
+        rightAltHeldRef.current = false;
         setRecording(false);
       }
     };
@@ -95,6 +108,7 @@ export function MicShortcutRecorder({
             stopRecording();
           } else {
             pendingModifierComboRef.current = [];
+            rightAltHeldRef.current = false;
             setRecording(true);
           }
         }}>
