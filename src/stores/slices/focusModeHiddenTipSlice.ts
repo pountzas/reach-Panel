@@ -72,14 +72,36 @@ export const createFocusModeHiddenTipSlice: StateCreator<
       focusModeHiddenTipVisible: true,
       focusModeHiddenTipArmed: false,
     });
+    const expand = invoke("cmd_expand_window_for_mode_menu", {
+      menuWidth,
+      menuHeight,
+    }).then(
+      () => true,
+      (error: unknown) => {
+        logError("focusMode", "tip overlay expand failed", { error });
+        return false;
+      },
+    );
+    // Tracked so focus layout syncs land after this expand, not under it.
+    const pending = expand.then(() => undefined);
+    storeFlags.focusModeHiddenTipExpandPending = pending;
+    let expanded: boolean;
     try {
-      await invoke("cmd_expand_window_for_mode_menu", {
-        menuWidth,
-        menuHeight,
-      });
-    } catch (error: unknown) {
-      logError("focusMode", "tip overlay expand failed", { error });
+      expanded = await expand;
+    } finally {
+      if (storeFlags.focusModeHiddenTipExpandPending === pending) {
+        storeFlags.focusModeHiddenTipExpandPending = null;
+      }
+    }
+    if (!expanded) {
       set({ focusModeHiddenTipVisible: false });
+      return;
+    }
+    if (!get().focusModeHiddenTipVisible) {
+      // Cancelled while expanding: drop the overlay size, never arm auto-hide.
+      if (get().focusModeActive && !get().modeMenuOpen) {
+        await syncFocusModeWindowLayout(get, set, false);
+      }
       return;
     }
     if (storeFlags.focusModeHiddenTipAutoHideTimer !== null) {
