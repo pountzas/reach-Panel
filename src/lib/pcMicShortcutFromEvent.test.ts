@@ -40,4 +40,17 @@ describe("pcMicShortcutFromKeyboardEvent", () => {
     } as KeyboardEvent);
     expect(combo).toEqual(["q"]);
   });
+
+  it("returns no tokens for an unsupported main key so modifiers are not saved alone", () => {
+    const combo = pcMicShortcutFromKeyboardEvent({
+      key: "Insert",
+      code: "Insert",
+      ctrlKey: true,
+      shiftKey: false,
+      altKey: false,
+      metaKey: false,
+      location: KeyboardEvent.DOM_KEY_LOCATION_STANDARD,
+    } as KeyboardEvent);
+    expect(combo).toEqual([]);
+  });
 });

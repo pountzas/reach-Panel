@@ -98,4 +98,133 @@ describe("MicShortcutRecorder", () => {
     });
     expect(onChange).toHaveBeenCalledWith(["ralt"]);
   });
+
+  function startRecording(onChange: (keys: string[]) => void) {
+    render(
+      <MicShortcutRecorder
+        value={["ctrl", "h"]}
+        onChange={onChange}
+        surface={surface}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "pcMicCustomRecord" }));
+  }
+
+  it("drops a modifier released before the main key (Ctrl, Shift, release Shift, H)", () => {
+    const onChange = vi.fn();
+    startRecording(onChange);
+    fireEvent.keyDown(window, {
+      key: "Control",
+      code: "ControlLeft",
+      ctrlKey: true,
+      location: KeyboardEvent.DOM_KEY_LOCATION_LEFT,
+    });
+    fireEvent.keyDown(window, {
+      key: "Shift",
+      code: "ShiftLeft",
+      ctrlKey: true,
+      shiftKey: true,
+      location: KeyboardEvent.DOM_KEY_LOCATION_LEFT,
+    });
+    fireEvent.keyUp(window, {
+      key: "Shift",
+      code: "ShiftLeft",
+      ctrlKey: true,
+      shiftKey: false,
+      location: KeyboardEvent.DOM_KEY_LOCATION_LEFT,
+    });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.keyDown(window, {
+      key: "h",
+      code: "KeyH",
+      ctrlKey: true,
+      shiftKey: false,
+    });
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith(["ctrl", "h"]);
+  });
+
+  it("keeps Right Alt when Shift is added before the main key", () => {
+    const onChange = vi.fn();
+    startRecording(onChange);
+    fireEvent.keyDown(window, {
+      key: "Alt",
+      code: "AltRight",
+      altKey: true,
+      location: KeyboardEvent.DOM_KEY_LOCATION_RIGHT,
+    });
+    fireEvent.keyDown(window, {
+      key: "Shift",
+      code: "ShiftLeft",
+      altKey: true,
+      shiftKey: true,
+      location: KeyboardEvent.DOM_KEY_LOCATION_LEFT,
+    });
+    fireEvent.keyDown(window, {
+      key: "H",
+      code: "KeyH",
+      altKey: true,
+      shiftKey: true,
+    });
+    expect(onChange).toHaveBeenCalledWith(["shift", "ralt", "h"]);
+  });
+
+  it("keeps Right Alt in a modifier-only Right Alt + Shift shortcut", () => {
+    const onChange = vi.fn();
+    startRecording(onChange);
+    fireEvent.keyDown(window, {
+      key: "Alt",
+      code: "AltRight",
+      altKey: true,
+      location: KeyboardEvent.DOM_KEY_LOCATION_RIGHT,
+    });
+    fireEvent.keyDown(window, {
+      key: "Shift",
+      code: "ShiftLeft",
+      altKey: true,
+      shiftKey: true,
+      location: KeyboardEvent.DOM_KEY_LOCATION_LEFT,
+    });
+    fireEvent.keyUp(window, {
+      key: "Shift",
+      code: "ShiftLeft",
+      altKey: true,
+      shiftKey: false,
+      location: KeyboardEvent.DOM_KEY_LOCATION_LEFT,
+    });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.keyUp(window, {
+      key: "Alt",
+      code: "AltRight",
+      altKey: false,
+      location: KeyboardEvent.DOM_KEY_LOCATION_RIGHT,
+    });
+    expect(onChange).toHaveBeenCalledWith(["shift", "ralt"]);
+  });
+
+  it("does not save a modifier-only shortcut after an unsupported main key (Ctrl+Insert)", () => {
+    const onChange = vi.fn();
+    startRecording(onChange);
+    fireEvent.keyDown(window, {
+      key: "Control",
+      code: "ControlLeft",
+      ctrlKey: true,
+      location: KeyboardEvent.DOM_KEY_LOCATION_LEFT,
+    });
+    fireEvent.keyDown(window, {
+      key: "Insert",
+      code: "Insert",
+      ctrlKey: true,
+    });
+    fireEvent.keyUp(window, {
+      key: "Control",
+      code: "ControlLeft",
+      ctrlKey: false,
+      location: KeyboardEvent.DOM_KEY_LOCATION_LEFT,
+    });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("button", { name: "pcMicCustomRecording" }),
+    ).toBeTruthy();
+  });
 });
