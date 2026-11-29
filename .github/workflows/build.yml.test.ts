@@ -80,4 +80,16 @@ describe("build.yml PR checks", () => {
     expect(fmtStepPos).toBeGreaterThanOrEqual(0);
     expect(fmtStepPos).toBeLessThan(rustCheckStart);
   });
+
+  it("runs build-windows for promotions into main from dev or release/* heads", () => {
+    const buildStart = yaml.indexOf("  build-windows:");
+    expect(buildStart).toBeGreaterThanOrEqual(0);
+    const ifLine = yaml.slice(buildStart).match(/^\s+if:\s*(.+)$/m)?.[1] ?? "";
+    expect(ifLine).toContain("github.base_ref == 'main'");
+    expect(ifLine).toContain("github.head_ref == 'dev'");
+    expect(ifLine).toContain("startsWith(github.head_ref, 'release/')");
+    expect(ifLine).toMatch(
+      /github\.base_ref == 'main' && \(github\.head_ref == 'dev' \|\| startsWith\(github\.head_ref, 'release\/'\)\)/,
+    );
+  });
 });
