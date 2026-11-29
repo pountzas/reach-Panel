@@ -53,4 +53,18 @@ describe("build.yml PR checks", () => {
       "deno test --config supabase/functions/deno.json supabase/functions/",
     );
   });
+
+  it("installs rustfmt and runs cargo fmt --check in the check job before Rust build", () => {
+    const checkOnly = yaml.slice(0, yaml.indexOf("  build-windows:"));
+    expect(checkOnly).toMatch(/components:\s*rustfmt/);
+    const rustStepStart = checkOnly.indexOf("Rust check + tests");
+    expect(rustStepStart).toBeGreaterThanOrEqual(0);
+    const rustStepBlock = checkOnly.slice(rustStepStart, rustStepStart + 400);
+    expect(rustStepBlock).toContain("working-directory: src-tauri");
+    expect(rustStepBlock).toContain("cargo fmt --check");
+    const fmtPos = rustStepBlock.indexOf("cargo fmt --check");
+    const checkPos = rustStepBlock.indexOf("cargo check --locked --all-targets");
+    expect(fmtPos).toBeGreaterThanOrEqual(0);
+    expect(checkPos).toBeGreaterThan(fmtPos);
+  });
 });
