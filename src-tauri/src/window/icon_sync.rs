@@ -27,13 +27,11 @@ pub(crate) fn on_app_page_load(webview: &Webview, payload: &PageLoadPayload<'_>)
 
 pub(crate) fn register_main_window_icon_sync<R: Runtime>(window: WebviewWindow<R>) {
     let window_for_events = window.clone();
-    window.on_window_event(move |event| {
-        match event {
-            WindowEvent::Focused(true) | WindowEvent::Resized(_) => {
-                try_apply_embedded_window_icons(&window_for_events);
-            }
-            _ => {}
+    window.on_window_event(move |event| match event {
+        WindowEvent::Focused(true) | WindowEvent::Resized(_) => {
+            try_apply_embedded_window_icons(&window_for_events);
         }
+        _ => {}
     });
 
     try_apply_embedded_window_icons(&window);

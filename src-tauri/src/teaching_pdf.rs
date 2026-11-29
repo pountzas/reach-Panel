@@ -150,11 +150,7 @@ fn is_under_dir(path: &Path, root: &Path) -> bool {
 }
 
 /// Allow when the canonical path is under the canonical teaching root or in the Rust allowlist.
-fn path_allowed(
-    canonical: &Path,
-    teaching_root: &Path,
-    allowlist: &HashSet<PathBuf>,
-) -> bool {
+fn path_allowed(canonical: &Path, teaching_root: &Path, allowlist: &HashSet<PathBuf>) -> bool {
     is_under_dir(canonical, teaching_root) || allowlist.contains(canonical)
 }
 
@@ -276,7 +272,9 @@ pub fn save_teaching_pdfs(app: &AppHandle, entries: Vec<Value>) -> Result<(), St
 
 /// Record a user-picked PDF path so a subsequent read is allowed (persisted on disk).
 pub fn allow_teaching_pdf_read_path(app: &AppHandle, path: &Path) -> Result<(), String> {
-    with_allowlist_mut(app, |dir, allowlist| allow_path_in_dir(dir, allowlist, path))
+    with_allowlist_mut(app, |dir, allowlist| {
+        allow_path_in_dir(dir, allowlist, path)
+    })
 }
 
 pub(crate) fn path_is_allowed(
@@ -323,24 +321,18 @@ mod tests {
     #[test]
     fn rejects_path_that_resolves_outside_teaching_dir() {
         let teaching = temp_teaching_dir();
-        let outside = teaching
-            .parent()
-            .expect("parent")
-            .join(format!("outside-{}.pdf", teaching.file_name().unwrap().to_string_lossy()));
+        let outside = teaching.parent().expect("parent").join(format!(
+            "outside-{}.pdf",
+            teaching.file_name().unwrap().to_string_lossy()
+        ));
         write_pdf(&outside, b"%PDF-outside");
 
         let traversal = teaching.join("..").join(outside.file_name().unwrap());
         let allowlist = HashSet::new();
-        let err = read_teaching_pdf_bytes_in_dir(
-            &teaching,
-            &allowlist,
-            &traversal.to_string_lossy(),
-        )
-        .expect_err("outside path must be rejected");
-        assert!(
-            err.contains("not allowed"),
-            "unexpected error: {err}"
-        );
+        let err =
+            read_teaching_pdf_bytes_in_dir(&teaching, &allowlist, &traversal.to_string_lossy())
+                .expect_err("outside path must be rejected");
+        assert!(err.contains("not allowed"), "unexpected error: {err}");
         let _ = fs::remove_file(&outside);
         let _ = fs::remove_dir_all(&teaching);
     }
@@ -348,10 +340,10 @@ mod tests {
     #[test]
     fn library_json_alone_does_not_authorize_read() {
         let teaching = temp_teaching_dir();
-        let outside = teaching
-            .parent()
-            .expect("parent")
-            .join(format!("lib-only-{}.pdf", teaching.file_name().unwrap().to_string_lossy()));
+        let outside = teaching.parent().expect("parent").join(format!(
+            "lib-only-{}.pdf",
+            teaching.file_name().unwrap().to_string_lossy()
+        ));
         write_pdf(&outside, b"%PDF-lib-only");
 
         let entries = vec![json!({
@@ -369,12 +361,8 @@ mod tests {
         );
         write_library(&library_path(&teaching), &filtered).unwrap();
 
-        let err = read_teaching_pdf_bytes_in_dir(
-            &teaching,
-            &allowlist,
-            &outside.to_string_lossy(),
-        )
-        .expect_err("path never picked must not be readable");
+        let err = read_teaching_pdf_bytes_in_dir(&teaching, &allowlist, &outside.to_string_lossy())
+            .expect_err("path never picked must not be readable");
         assert!(err.contains("not allowed"), "unexpected error: {err}");
 
         let _ = fs::remove_file(&outside);
@@ -384,13 +372,10 @@ mod tests {
     #[test]
     fn missing_library_path_is_kept_on_save_but_still_unreadable() {
         let teaching = temp_teaching_dir();
-        let missing = teaching
-            .parent()
-            .expect("parent")
-            .join(format!(
-                "missing-save-{}.pdf",
-                teaching.file_name().unwrap().to_string_lossy()
-            ));
+        let missing = teaching.parent().expect("parent").join(format!(
+            "missing-save-{}.pdf",
+            teaching.file_name().unwrap().to_string_lossy()
+        ));
         assert!(!missing.exists());
 
         let entries = vec![json!({
@@ -405,12 +390,8 @@ mod tests {
         assert_eq!(filtered.len(), 1, "missing files must stay in the library");
         assert_eq!(filtered[0]["id"], "missing");
 
-        let err = read_teaching_pdf_bytes_in_dir(
-            &teaching,
-            &allowlist,
-            &missing.to_string_lossy(),
-        )
-        .expect_err("missing path must still fail to read");
+        let err = read_teaching_pdf_bytes_in_dir(&teaching, &allowlist, &missing.to_string_lossy())
+            .expect_err("missing path must still fail to read");
         assert!(
             err.contains("not found") || err.contains("not allowed"),
             "unexpected error: {err}"
@@ -422,10 +403,10 @@ mod tests {
     #[test]
     fn picked_pdf_readable_after_allowlist_reload() {
         let teaching = temp_teaching_dir();
-        let picked = teaching
-            .parent()
-            .expect("parent")
-            .join(format!("picked-{}.pdf", teaching.file_name().unwrap().to_string_lossy()));
+        let picked = teaching.parent().expect("parent").join(format!(
+            "picked-{}.pdf",
+            teaching.file_name().unwrap().to_string_lossy()
+        ));
         write_pdf(&picked, b"%PDF-picked");
 
         let mut allowlist = HashSet::new();
@@ -435,12 +416,9 @@ mod tests {
         allowlist.clear();
         allowlist = load_allowlist_from_disk(&teaching).expect("reload allowlist");
 
-        let bytes = read_teaching_pdf_bytes_in_dir(
-            &teaching,
-            &allowlist,
-            &picked.to_string_lossy(),
-        )
-        .expect("picked path must remain readable after reload");
+        let bytes =
+            read_teaching_pdf_bytes_in_dir(&teaching, &allowlist, &picked.to_string_lossy())
+                .expect("picked path must remain readable after reload");
         assert_eq!(bytes, b"%PDF-picked");
 
         let teaching_root = canonicalize_teaching_root(&teaching).unwrap();
@@ -469,22 +447,15 @@ mod tests {
         write_pdf(&inside, b"%PDF-inside");
         let allowlist = HashSet::new();
 
-        let bytes = read_teaching_pdf_bytes_in_dir(
-            &teaching,
-            &allowlist,
-            &inside.to_string_lossy(),
-        )
-        .expect("in-dir pdf must open without picker allowlist");
+        let bytes =
+            read_teaching_pdf_bytes_in_dir(&teaching, &allowlist, &inside.to_string_lossy())
+                .expect("in-dir pdf must open without picker allowlist");
         assert_eq!(bytes, b"%PDF-inside");
 
         let not_pdf = teaching.join("notes.txt");
         fs::write(&not_pdf, b"hello").unwrap();
-        let err = read_teaching_pdf_bytes_in_dir(
-            &teaching,
-            &allowlist,
-            &not_pdf.to_string_lossy(),
-        )
-        .expect_err("non-pdf must be rejected");
+        let err = read_teaching_pdf_bytes_in_dir(&teaching, &allowlist, &not_pdf.to_string_lossy())
+            .expect_err("non-pdf must be rejected");
         assert!(err.contains("file type"), "unexpected error: {err}");
 
         let _ = fs::remove_dir_all(&teaching);
@@ -493,13 +464,10 @@ mod tests {
     #[test]
     fn migrates_existing_library_entry_when_allowlist_missing() {
         let teaching = temp_teaching_dir();
-        let legacy = teaching
-            .parent()
-            .expect("parent")
-            .join(format!(
-                "legacy-{}.pdf",
-                teaching.file_name().unwrap().to_string_lossy()
-            ));
+        let legacy = teaching.parent().expect("parent").join(format!(
+            "legacy-{}.pdf",
+            teaching.file_name().unwrap().to_string_lossy()
+        ));
         write_pdf(&legacy, b"%PDF-legacy");
         write_library(
             &library_path(&teaching),
@@ -517,12 +485,9 @@ mod tests {
             allowlist_file(&teaching).exists(),
             "migration must persist so it runs once"
         );
-        let bytes = read_teaching_pdf_bytes_in_dir(
-            &teaching,
-            &allowlist,
-            &legacy.to_string_lossy(),
-        )
-        .expect("PDF opened before upgrade must still open");
+        let bytes =
+            read_teaching_pdf_bytes_in_dir(&teaching, &allowlist, &legacy.to_string_lossy())
+                .expect("PDF opened before upgrade must still open");
         assert_eq!(bytes, b"%PDF-legacy");
 
         let _ = fs::remove_file(&legacy);
@@ -536,14 +501,10 @@ mod tests {
         let inside = teaching.join("lesson.pdf");
         write_pdf(&inside, b"%PDF-inside");
 
-        let allowlist =
-            load_or_migrate_allowlist(&teaching).expect("corrupt file must not error");
-        let bytes = read_teaching_pdf_bytes_in_dir(
-            &teaching,
-            &allowlist,
-            &inside.to_string_lossy(),
-        )
-        .expect("in-dir PDF must still open");
+        let allowlist = load_or_migrate_allowlist(&teaching).expect("corrupt file must not error");
+        let bytes =
+            read_teaching_pdf_bytes_in_dir(&teaching, &allowlist, &inside.to_string_lossy())
+                .expect("in-dir PDF must still open");
         assert_eq!(bytes, b"%PDF-inside");
 
         let _ = fs::remove_dir_all(&teaching);
@@ -552,13 +513,10 @@ mod tests {
     #[test]
     fn keep_allowlist_entry_when_file_temporarily_missing() {
         let teaching = temp_teaching_dir();
-        let picked = teaching
-            .parent()
-            .expect("parent")
-            .join(format!(
-                "missing-{}.pdf",
-                teaching.file_name().unwrap().to_string_lossy()
-            ));
+        let picked = teaching.parent().expect("parent").join(format!(
+            "missing-{}.pdf",
+            teaching.file_name().unwrap().to_string_lossy()
+        ));
         write_pdf(&picked, b"%PDF-missing");
         let mut allowlist = HashSet::new();
         allow_path_in_dir(&teaching, &mut allowlist, &picked).expect("allow");

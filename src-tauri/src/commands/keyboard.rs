@@ -3,10 +3,9 @@ use crate::input::focus_target;
 use crate::input::{
     get_input_methods, get_keyboard_layout, get_keyboard_state, get_layout_key_labels,
     launch_pc_mic_tap, pc_mic_config_from_settings, press_key, reset_layout_compose_state,
-    set_input_method_by_hkl,
-    set_input_method_by_language, set_system_language, translate_layout_key_press, type_text,
-    windows_ui_language, InputMethod, KeyPressRequest, KeyboardState, LayoutKeyLabel,
-    LayoutKeyTranslation, PcMicConfig,
+    set_input_method_by_hkl, set_input_method_by_language, set_system_language,
+    translate_layout_key_press, type_text, windows_ui_language, InputMethod, KeyPressRequest,
+    KeyboardState, LayoutKeyLabel, LayoutKeyTranslation, PcMicConfig,
 };
 use crate::profiles::INTERNAL_PROFILE_ID;
 use crate::AppState;
