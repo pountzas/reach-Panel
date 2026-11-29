@@ -67,8 +67,8 @@ jobs:
           cargo test --locked
 
   build-windows:
-    # Only ship-validation builds: PRs from the integration branch into main.
-    if: github.base_ref == 'main' && github.head_ref == 'dev'
+    # Only ship-validation builds: promotions into main from dev or a release/* branch.
+    if: github.base_ref == 'main' && (github.head_ref == 'dev' || startsWith(github.head_ref, 'release/'))
     runs-on: windows-latest
 
     steps:
