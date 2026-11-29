@@ -1,4 +1,4 @@
-﻿# Changelog
+# Changelog
 
 All notable changes to this project are documented here. Release binaries are published on [GitHub Releases](https://github.com/pountzas/reach-Panel/releases).
 
