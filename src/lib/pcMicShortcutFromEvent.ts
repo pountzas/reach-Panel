@@ -46,6 +46,7 @@ export function pcMicShortcutFromKeyboardEvent(event: KeyboardEvent): string[] {
     return mods;
   }
   const key = tokenFromCode(event.code);
-  if (!key) return mods;
+  // Unsupported main key: no shortcut, never a truncated modifier-only one.
+  if (!key) return [];
   return [...mods, key];
 }

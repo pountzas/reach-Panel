@@ -37,7 +37,11 @@ export function MicShortcutRecorder({
       event.preventDefault();
       event.stopPropagation();
       const combo = pcMicShortcutFromKeyboardEvent(event);
-      if (combo.length === 0) return;
+      if (combo.length === 0) {
+        // Unsupported main key: forget held modifiers so their keyup cannot save.
+        pendingModifierComboRef.current = [];
+        return;
+      }
       if (MODIFIER_KEYS.has(event.key)) {
         pendingModifierComboRef.current = combo;
         return;
