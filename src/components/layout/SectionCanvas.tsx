@@ -25,39 +25,32 @@ import {
   updateFloatRect,
   type DockedSlot,
   type FloatRect,
-  type LegacySectionLayouts,
   type SectionId,
   type SectionStackState,
   type SectionVisibility,
   type StackableSectionId,
 } from "../../lib/sectionStack";
-import { useAppStore } from "../../stores/appStore";
 import { DockedSection, HolePlaceholder } from "./DockedSection";
 import { FloatingSection } from "./FloatingSection";
+import { useAppStore } from "../../stores/appStore";
+import { isTeachingKeyboardChromeVisible } from "../../lib/teaching/teachingKeyboardMinimize";
 
-interface SectionCanvasProps {
-  quickActionsVisible: boolean;
-  phrasesVisible: boolean;
+type SectionCanvasProps = {
+  teachingVisible: boolean;
   savedStack?: SectionStackState;
-  legacyLayouts?: LegacySectionLayouts;
   onStackChange: (stack: SectionStackState) => void;
-  quickActions: ReactNode;
-  phrases: ReactNode;
+  teaching: ReactNode;
   inputRow: ReactNode;
-}
+};
 
 export function SectionCanvas({
-  quickActionsVisible,
-  phrasesVisible,
+  teachingVisible,
   savedStack,
-  legacyLayouts,
   onStackChange,
-  quickActions,
-  phrases,
+  teaching,
   inputRow,
 }: SectionCanvasProps) {
-  const largeHeaders = useAppStore((s) => s.settings.largeHeaders);
-  const headerEstimate = appHeaderHeightPx(largeHeaders);
+  const headerEstimate = appHeaderHeightPx();
 
   const fallbackCanvasSize = useCallback(() => {
     return {
@@ -69,6 +62,7 @@ export function SectionCanvas({
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerSize, setContainerSize] = useState(fallbackCanvasSize);
   const onStackChangeRef = useRef(onStackChange);
+  // eslint-disable-next-line react-hooks/refs -- sync callback for resize/drag handlers
   onStackChangeRef.current = onStackChange;
 
   const dragRef = useRef<{
@@ -90,16 +84,16 @@ export function SectionCanvas({
 
   const updateSize = useCallback(() => {
     const element = containerRef.current;
-    if (!element) {
-      setContainerSize(fallbackCanvasSize());
-      return;
+    let next = fallbackCanvasSize();
+    if (element) {
+      const rect = element.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        next = { width: rect.width, height: rect.height };
+      }
     }
-    const rect = element.getBoundingClientRect();
-    if (rect.width > 0 && rect.height > 0) {
-      setContainerSize({ width: rect.width, height: rect.height });
-    } else {
-      setContainerSize(fallbackCanvasSize());
-    }
+    setContainerSize((prev) =>
+      prev.width === next.width && prev.height === next.height ? prev : next,
+    );
   }, [fallbackCanvasSize]);
 
   useEffect(() => {
@@ -107,9 +101,10 @@ export function SectionCanvas({
     const element = containerRef.current;
     if (!element) return;
 
-    const observer = new ResizeObserver(() => updateSize());
+    const observer = new ResizeObserver(() => {
+      updateSize();
+    });
     observer.observe(element);
-    window.addEventListener("resize", updateSize);
 
     const rafId = requestAnimationFrame(updateSize);
     const timeoutId = window.setTimeout(updateSize, 50);
@@ -119,28 +114,28 @@ export function SectionCanvas({
       cancelAnimationFrame(rafId);
       window.clearTimeout(timeoutId);
       window.clearTimeout(timeoutId2);
-      window.removeEventListener("resize", updateSize);
       observer.disconnect();
     };
   }, [updateSize]);
 
   const visibility: SectionVisibility = useMemo(
     () => ({
-      quickActions: quickActionsVisible,
-      phrases: phrasesVisible,
+      teaching: teachingVisible,
     }),
-    [quickActionsVisible, phrasesVisible],
+    [teachingVisible],
   );
 
   const stackFromSettings = useMemo(
-    () => resolveSectionStack(savedStack, legacyLayouts),
-    [savedStack, legacyLayouts],
+    () => resolveSectionStack(savedStack),
+    [savedStack],
   );
   const [stack, setStack] = useState(stackFromSettings);
   const stackRef = useRef(stack);
+  // eslint-disable-next-line react-hooks/refs -- sync stack for drag handlers
   stackRef.current = stack;
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- mirror settings-derived stack into local state
     setStack(stackFromSettings);
   }, [stackFromSettings]);
 
@@ -148,30 +143,32 @@ export function SectionCanvas({
   useEffect(() => {
     const current = stackRef.current;
     let next = current;
-    if (!visibility.quickActions && current.undocked["quick-actions"]) {
-      next = dockSection(next, "quick-actions");
-    }
-    if (!visibility.phrases && current.undocked.phrases) {
-      next = dockSection(next, "phrases");
+    if (!visibility.teaching && current.undocked.teaching) {
+      next = dockSection(next, "teaching");
     }
     if (next !== current) {
       setStack(next);
       stackRef.current = next;
       onStackChangeRef.current(next);
     }
-  }, [visibility.quickActions, visibility.phrases]);
-
-  useEffect(() => {
-    if (savedStack && Array.isArray(savedStack.order)) return;
-    if (!legacyLayouts || Object.keys(legacyLayouts).length === 0) return;
-    onStackChangeRef.current(stackFromSettings);
-  }, [savedStack, legacyLayouts, stackFromSettings]);
+  }, [visibility.teaching]);
 
   const contentById: Record<SectionId, ReactNode> = {
-    "quick-actions": quickActions,
-    phrases: phrases,
+    teaching: teaching,
     "input-row": inputRow,
   };
+
+  const musicTeachingEnabled = useAppStore((s) => s.musicTeachingEnabled);
+  const teachingLesson = useAppStore((s) => s.teachingLesson);
+  const teachingKeyboardMinimized = useAppStore(
+    (s) => s.teachingKeyboardMinimized,
+  );
+  const forceTeachingKeyboardMinimized =
+    teachingKeyboardMinimized &&
+    isTeachingKeyboardChromeVisible({
+      musicTeachingEnabled,
+      teachingLesson,
+    });
 
   const slots = useMemo(
     () =>
@@ -179,10 +176,12 @@ export function SectionCanvas({
         stack,
         visibility,
         containerSize.height,
-        largeHeaders,
         STACK_GAP_PX,
+        forceTeachingKeyboardMinimized
+          ? { forceMinimized: { "input-row": true } }
+          : undefined,
       ),
-    [stack, visibility, containerSize.height, largeHeaders],
+    [stack, visibility, containerSize.height, forceTeachingKeyboardMinimized],
   );
 
   const slotById = useMemo(() => {
@@ -242,7 +241,11 @@ export function SectionCanvas({
     setDropTargetId(id);
   };
 
-  const handleDropProbe = (id: StackableSectionId, canvasX: number, canvasY: number) => {
+  const handleDropProbe = (
+    id: StackableSectionId,
+    canvasX: number,
+    canvasY: number,
+  ) => {
     const hole = findHoleAt(canvasX, canvasY);
     setDropTarget(hole === id ? id : null);
   };
@@ -276,7 +279,8 @@ export function SectionCanvas({
     }
 
     const drag = dragRef.current;
-    if (!drag || drag.id !== id) return;
+    // Keep id match so a second StackableSectionId cannot apply another section's drag.
+    if (drag?.id !== id) return;
 
     const localY = clientY - bounds.top;
     const dx = clientX - drag.startClientX;
@@ -297,7 +301,7 @@ export function SectionCanvas({
       const stackableSlots = slots.filter((s) => isStackableSectionId(s.id));
       let nextIndex = stackableSlots.length;
       for (let i = 0; i < stackableSlots.length; i++) {
-        const s = stackableSlots[i]!;
+        const s = stackableSlots[i];
         if (localY < s.y + s.height / 2) {
           nextIndex = i;
           break;
@@ -334,7 +338,6 @@ export function SectionCanvas({
           delta,
           containerSize.height,
           visibility,
-          largeHeaders,
         ),
       );
     },
@@ -352,7 +355,9 @@ export function SectionCanvas({
     splitterDrag.onPointerDown(event);
   };
 
-  const floatingIds = (Object.keys(stack.undocked) as StackableSectionId[]).filter(
+  const floatingIds = (
+    Object.keys(stack.undocked) as StackableSectionId[]
+  ).filter(
     (id) => stack.undocked[id] != null && isSectionVisibleId(id, visibility),
   );
 
@@ -360,8 +365,7 @@ export function SectionCanvas({
     <div
       ref={containerRef}
       className="relative w-full flex-1 overflow-hidden p-1"
-      style={{ minHeight: 0, position: "relative" }}
-    >
+      style={{ minHeight: 0, position: "relative" }}>
       {slots.map((slot) => {
         if (slot.isHole && isStackableSectionId(slot.id)) {
           return (
@@ -380,8 +384,7 @@ export function SectionCanvas({
             width={containerSize.width}
             onToggleMinimize={handleToggleMinimize}
             onUndock={handleUndock}
-            onReorderDrag={handleReorderDrag}
-          >
+            onReorderDrag={handleReorderDrag}>
             {contentById[slot.id]}
           </DockedSection>
         );
@@ -389,7 +392,6 @@ export function SectionCanvas({
 
       {slots.slice(0, -1).map((slot, index) => {
         const lower = slots[index + 1];
-        if (!lower) return null;
         if (slot.isMinimized || lower.isMinimized) return null;
         const top = slot.y + slot.height;
         return (
@@ -402,7 +404,9 @@ export function SectionCanvas({
               height: SPLITTER_HIT_PX,
               touchAction: "none",
             }}
-            onPointerDown={(e) => onSplitterPointerDown(e, slot.id, lower.id)}
+            onPointerDown={(e) => {
+              onSplitterPointerDown(e, slot.id, lower.id);
+            }}
             onPointerMove={splitterDrag.onPointerMove}
             onPointerUp={splitterDrag.onPointerUp}
           />
@@ -422,10 +426,11 @@ export function SectionCanvas({
             containerHeight={containerSize.height}
             onRectChange={handleFloatRect}
             onDock={handleDock}
-            onToggleMinimize={(sectionId) => handleToggleMinimize(sectionId)}
+            onToggleMinimize={(sectionId) => {
+              handleToggleMinimize(sectionId);
+            }}
             onDropProbe={handleDropProbe}
-            onDragStop={handleFloatDragStop}
-          >
+            onDragStop={handleFloatDragStop}>
             {contentById[id]}
           </FloatingSection>
         );
@@ -439,13 +444,11 @@ function isSectionVisibleId(
   visibility: SectionVisibility,
 ): boolean {
   switch (id) {
-    case "quick-actions":
-      return visibility.quickActions;
-    case "phrases":
-      return visibility.phrases;
-    default: {
-      const _exhaustive: never = id;
-      return _exhaustive;
-    }
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- exhaustive when StackableSectionId gains members
+    case "teaching":
+      return visibility.teaching;
+    default:
+      id satisfies never;
+      return false;
   }
 }

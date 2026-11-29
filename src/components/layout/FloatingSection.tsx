@@ -9,8 +9,12 @@ import {
 } from "../../lib/sectionStack";
 import { useTranslation } from "../../hooks/useTranslation";
 import { useAppStore } from "../../stores/appStore";
+import { peekTeachingRestoreMode } from "../../stores/lib/restoreStack";
 import { getSurfaceColors } from "../../lib/colorProfiles";
-import { lessonCloseAppMode, teachingLessonTitleKey } from "../../lib/appModeLayout";
+import {
+  lessonCloseAppMode,
+  teachingLessonTitleKey,
+} from "../../lib/appModeLayout";
 import { usePointerDragActive } from "../../lib/pointerDrag";
 import type { TranslationKey } from "../../i18n";
 import {
@@ -20,17 +24,17 @@ import {
   PinIcon,
 } from "../common/SectionIcons";
 import { IconActionButton } from "../common/IconActionButton";
+import { TeachingLessonModeToggle } from "../teaching/TeachingLessonModeToggle";
 
 const EDGE_SIZE = 6;
 const MIN_SECTION_WIDTH = 160;
 const MIN_SECTION_HEIGHT = 80;
 
 const SECTION_TITLE_KEY: Record<StackableSectionId, TranslationKey> = {
-  "quick-actions": "quickActions",
-  phrases: "phrases",
+  teaching: "modeTeaching",
 };
 
-interface FloatingSectionProps {
+type FloatingSectionProps = {
   id: StackableSectionId;
   rect: FloatRect;
   minimized: boolean;
@@ -40,9 +44,13 @@ interface FloatingSectionProps {
   onRectChange: (id: StackableSectionId, rect: FloatRect) => void;
   onDock: (id: StackableSectionId) => void;
   onToggleMinimize: (id: StackableSectionId) => void;
-  onDropProbe: (id: StackableSectionId, clientX: number, clientY: number) => void;
+  onDropProbe: (
+    id: StackableSectionId,
+    clientX: number,
+    clientY: number,
+  ) => void;
   onDragStop: (id: StackableSectionId) => void;
-}
+};
 
 export function FloatingSection({
   id,
@@ -58,26 +66,23 @@ export function FloatingSection({
   onDragStop,
 }: FloatingSectionProps) {
   const { t } = useTranslation();
-  const updateSettings = useAppStore((s) => s.updateSettings);
   const setAppMode = useAppStore((s) => s.setAppMode);
-  const modeBeforeTeaching = useAppStore((s) => s.modeBeforeTeaching);
+  const modeBeforeTeaching = useAppStore((s) =>
+    peekTeachingRestoreMode(s.restoreStack),
+  );
   const musicTeachingEnabled = useAppStore((s) => s.musicTeachingEnabled);
-  const keyboardSectionMode = useAppStore((s) => s.settings.keyboardSectionMode);
   const appBgColor = useAppStore((s) => s.settings.appBgColor);
-  const largeHeaders = useAppStore((s) => s.settings.largeHeaders);
   const pointerDragActive = usePointerDragActive();
   const teachingLesson = useAppStore((s) => s.teachingLesson);
-  const showMusicLesson =
-    id === "phrases" &&
-    musicTeachingEnabled &&
-    keyboardSectionMode === "synthesizer";
-  const sectionTitleKey: TranslationKey = showMusicLesson
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- guard stays correct when StackableSectionId gains members
+  const showTeaching = id === "teaching" && musicTeachingEnabled;
+  const sectionTitleKey: TranslationKey = showTeaching
     ? teachingLessonTitleKey(teachingLesson)
     : SECTION_TITLE_KEY[id];
   const surface = getSurfaceColors(appBgColor);
-  const headerHeight = headerHeightFor(largeHeaders);
-  const iconSize = largeHeaders ? "lg" : "sm";
-  const iconClass = largeHeaders ? "h-7 w-7" : "h-3.5 w-3.5";
+  const headerHeight = headerHeightFor();
+  const iconSize = "sm" as const;
+  const iconClass = "h-3.5 w-3.5";
   const pixels = floatRectToPixels(rect, containerWidth, containerHeight);
   const effectiveHeight = minimized ? headerHeight : pixels.height;
   const interactingRef = useRef(false);
@@ -103,26 +108,19 @@ export function FloatingSection({
 
   const handleClose = () => {
     switch (id) {
-      case "quick-actions":
-        updateSettings({ quickActionsVisible: false });
-        break;
-      case "phrases":
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- exhaustive when StackableSectionId gains members
+      case "teaching":
         if (musicTeachingEnabled) {
           void setAppMode(lessonCloseAppMode(modeBeforeTeaching));
-        } else {
-          updateSettings({ phrasesVisible: false });
         }
         break;
-      default: {
-        const _exhaustive: never = id;
-        void _exhaustive;
+      default:
+        id satisfies never;
         break;
-      }
     }
   };
 
-  const resizingEnabled =
-    !pointerDragActive &&
+  const resizingEnabled = !pointerDragActive &&
     !minimized && {
       top: true,
       right: true,
@@ -213,45 +211,53 @@ export function FloatingSection({
         setPosition({ x: next.x, y: next.y });
         setSize({ width: next.width, height: next.height });
         persist(next.x, next.y, next.width, next.height);
-      }}
-    >
+      }}>
       <div
         className="flex h-full flex-col overflow-hidden rounded-md border shadow-lg"
         style={{
           backgroundColor: surface.panelBg,
           borderColor: surface.panelBorder,
-        }}
-      >
+          contain: "layout paint",
+        }}>
         <div
-          className="section-drag-handle flex shrink-0 cursor-grab items-center justify-between border-b px-2 active:cursor-grabbing"
+          className={`section-drag-handle flex shrink-0 cursor-grab items-center border-b px-2 active:cursor-grabbing ${
+            showTeaching
+              ? "grid grid-cols-[1fr_auto_1fr] gap-2"
+              : "justify-between"
+          }`}
           style={{
             height: headerHeight,
             backgroundColor: surface.panelHeaderBg,
             borderColor: surface.panelBorder,
             touchAction: "none",
-          }}
-        >
+          }}>
           <span
-            className={`truncate font-medium ${largeHeaders ? "text-sm" : "text-xs"}`}
-            style={{ color: surface.panelMutedText }}
-          >
+            className="min-w-0 truncate text-xs font-medium"
+            style={{ color: surface.panelMutedText }}>
             {t(sectionTitleKey)}
           </span>
-          <div className="section-no-drag ml-1 flex shrink-0 items-center gap-0.5">
+          {showTeaching ? (
+            <div className="section-no-drag flex items-center justify-center">
+              <TeachingLessonModeToggle />
+            </div>
+          ) : null}
+          <div className="section-no-drag ml-1 flex shrink-0 items-center justify-end gap-0.5">
             <IconActionButton
               label={t("dockSection")}
-              onClick={() => onDock(id)}
+              onClick={() => {
+                onDock(id);
+              }}
               size={iconSize}
-              tooltipPlacement="below"
-            >
+              tooltipPlacement="below">
               <PinIcon className={iconClass} />
             </IconActionButton>
             <IconActionButton
               label={minimized ? t("expand") : t("minimizeSection")}
-              onClick={() => onToggleMinimize(id)}
+              onClick={() => {
+                onToggleMinimize(id);
+              }}
               size={iconSize}
-              tooltipPlacement="below"
-            >
+              tooltipPlacement="below">
               {minimized ? (
                 <ExpandIcon className={iconClass} />
               ) : (
@@ -262,8 +268,7 @@ export function FloatingSection({
               label={t("close")}
               onClick={handleClose}
               size={iconSize}
-              tooltipPlacement="below"
-            >
+              tooltipPlacement="below">
               <CloseIcon className={iconClass} />
             </IconActionButton>
           </div>

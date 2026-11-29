@@ -10,33 +10,33 @@ Built with Tauri, React, Rust, and SQLite. An optional Android tablet companion 
 
 ## Download (Windows)
 
-Pre-built installers are on the [Releases](https://github.com/pountzas/reach-Panel/releases) page.
+Get `ReachPanel-Setup.exe` or `ReachPanel.msi` from **https://reachpanel-companion.vercel.app/** or from [GitHub Releases](https://github.com/pountzas/reach-Panel/releases).
 
-1. Download the latest `.msi` or `.exe` installer for Windows.
+1. Download the latest Setup.exe or MSI.
 2. Run the installer. On older Windows builds, you may need the [WebView2 runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/).
 3. Open the app on your accessibility touchscreen, select a profile in Settings, and position the window on the correct display.
+
+In the app, **Settings → About** and **Settings → Companion** also open this downloads site.
 
 ## Install & connect the Android companion
 
 The companion turns an Android tablet into a control surface (keyboard, trackpad, numpad, dictation, suggestions). The Windows host still injects keystrokes and mouse events into the focused app. Teaching / Music stay on Windows only.
 
-Pairing stays in **Settings → Companion** (Start bridge / QR). The Companion mode tablet arms the bridge without changing the current keyboard UI. When a tablet connects, Companion becomes the selected mode and the host minimizes. Disconnect restores the previous mode and unminimizes but keeps the bridge running (reconnect without tapping Companion again). Tapping Normal, Mini, or Teaching — or **Stop** — stops the bridge.
+Pairing stays in **Settings → Companion** (Start bridge / QR). The Companion mode tablet stays unavailable until the bridge is running or a tablet is paired. When a tablet connects, Companion becomes the selected mode and the host switches to FAB mode (the collapsed floating button). Disconnect restores the previous mode and its collapsed or expanded state but keeps the bridge running (reconnect without tapping Companion again). Tapping Standard, Focus, Mic, or Teaching — or **Stop** — stops the bridge.
 
 ### 1. Install ReachPanel on Windows
 
-Use a [release installer](https://github.com/pountzas/reach-Panel/releases) or, for contributors, `npm run tauri dev` (the companion bridge can start from Settings).
+Use the downloads page or a [GitHub release installer](https://github.com/pountzas/reach-Panel/releases). Contributors can run `npm run tauri dev` (the companion bridge can start from Settings).
 
 ### 2. Install the companion on an Android tablet
 
-**Caregivers:** download the pre-built APK from the public install page:
+**Caregivers:** the same downloads page has the APK and the Windows installers:
 
 **https://reachpanel-companion.vercel.app/**
 
 Scan this QR on the tablet to open that page, then tap **Download APK**:
 
-<img src="docs/images/companion-apk-qr.png" alt="QR code for the ReachPanel Companion APK install page" width="220" />
-
-(After the first Vercel deploy, update this URL and regenerate the QR if your project name differs.)
+<img src="docs/images/companion-apk-qr.png" alt="QR code for the ReachPanel downloads page" width="220" />
 
 1. Open the link (or scan the QR) on the tablet and tap **Download APK**.
 2. Allow installs from the browser if Android prompts (unknown apps).
@@ -66,7 +66,7 @@ Tablets are required. Phone-sized devices can install the APK but are blocked wh
 ### 5. After you are connected
 
 - Use the tablet for pointer (trackpad / numpad) and typing; the PC injects into the focused window.
-- Tablet dictation uses the **tablet mic**. Groq API key (for languages without a Windows speech pack) stays in host Settings.
+- Tablet dictation still uses the tablet mic and the host Groq path. The PC Mic button does not. A saved `groqApiKey` in the profile is still read by the companion; there is no Settings field for it.
 - Revoke tablets under Settings → Companion → paired devices.
 
 ### Companion troubleshooting
@@ -80,66 +80,74 @@ Tablets are required. Phone-sized devices can install the APK but are blocked wh
 
 | Main layout          | Modes / Teaching | Settings / Companion |
 | -------------------- | ---------------- | -------------------- |
-| Main keyboard layout | Mini or Teaching | Settings + companion QR |
+| Main keyboard layout | Focus or Teaching | Settings + companion QR |
 
 
 *Replace with captures from your release build when ready — see [docs/images/README.md](docs/images/README.md).*
+
+## Designs
+
+- [**reach-Panel**](https://app.paper.design/file/01M8BVDKBNP62R9FWZBSCHANNJ) on Paper — capture of the current Windows host UI (**v0.19.3**) as a design baseline, not a redesign. The Android companion screens are on their own page in the same Paper file.
+- Paper files are **private**; you need access to Nikos's Paper account to open them.
+- Repo references (screen list and tokens from the codebase): [design/baseline/inventory.md](design/baseline/inventory.md), [design/baseline/tokens.md](design/baseline/tokens.md).
 
 ## Features
 
 ### Modes
 
-- **Normal** — full typing keyboard and predictive suggestions
-- **Mini** — compact keyboard; collapses to a branded FAB when idle; optional transparent outlined keys (white / dark gray / silver)
-- **Teaching** — fullscreen work area with Music lesson + piano/synth (2–5 octaves, partiture, built-in songs and file import); Math and Language lesson slots are placeholders for now
+- **Standard** — full typing keyboard and predictive suggestions
+- **Focus** — focus-driven keyboard (shows when a text field is focused); collapses to a branded FAB when idle; optional transparent outlined keys (white / dark gray / silver). Collapsed **R** opens a mode menu (Show keyboard, modes, Close app) without opening Settings
+- **Mic** — Focus layout that stays collapsed; mic FAB above Settings arms when a text field is focused (no keyboard auto-show); **R** opens the same mode menu (Show keyboard restores the keyboard; Close app quits). The PC Mic button has no recording overlay; only the companion tablet shows one while its mic is active.
+- **Teaching** — fullscreen work area; switch Language / Music / Math from the lesson section header. Music: piano/synth (2–5 octaves), partiture, built-in songs and file import, resizable lesson split. Language: left Spelling / Free write tab rail; Spelling (Play to spell from built-in or custom lists, optional Greek tone checking) and Free write (notepad + PDF library/viewer); Math is a placeholder for now. In Language/Math, the keyboard header can Minimize/Restore keys or use Focus auto-minimize (not saved across restart). **Settings → Visible sections → Show input helpers in Teaching mode** shows or hides the suggestions bar and mic while Teaching is active (live input preview stays off in Teaching).
 
 ### Keyboard
 
 - System-wide keyboard injection with sticky modifiers
 - Colors, opacity, and panel-driven key sizing
+- **Keyboard font size** — **Settings → Appearance** slider, 14–29 px (≈80%–160% of the 18 px default; default unchanged); scales keyboard and numpad labels, clamped to fit the key height; not synced to the tablet companion
 - Fn key on the bottom row maps number keys 1–0 and `-` `=` to F1–F12
 - Language switch key with country flag icons (follows installed Windows keyboards)
 - On-screen layout override (auto / QWERTY / QWERTZ / AZERTY / Greek)
-- Predictive text with offline word packs (English bundled; other languages downloadable), learns from typing, disable toggle
-- Dictation key beside Right Ctrl (see Voice dictation below); show/hide the mic key under **Settings → Visible sections**
+- Predictive text with offline word packs (English bundled; other languages downloadable), learns from typing, disable toggle; in Teaching, suggestions also work for Spelling and Free write when helpers and suggestions are on
+- Dictation key beside Right Ctrl (see Voice typing below); show/hide the mic key under **Settings → Visible sections**
+- **Input preview** — when an external text field is targeted, a live ~320×48 strip follows the writing caret (clamped inside the field so a tall textarea is not shrunk to a postage stamp) on the keyboard toolbar. Toggle under **Settings → Visible sections → Live input preview** (on by default). Disabled entirely while a Teaching session is active (no capture). While a companion tablet session is active, the same strip is streamed to the tablet keyboard instead of the minimized host UI. Protected or DRM content may appear black; some custom controls may not expose a usable screen region. If Windows cannot exclude the panel from capture, a desktop fallback frame that would include the panel is dropped and the strip shows "Preview unavailable".
 - Special keys use symbols (Enter ↵, Shift ⇧, Backspace ⌫, Space ␣)
+- Backspace press-and-hold repeats like a Windows keyboard (~500ms delay, then ~33ms)
 - Right-click / long-press context menus are suppressed on the keyboard and main app surface
 
 ### Windows integration
 
-- **Taskbar position** — **Settings** moves the taskbar on the **accessibility monitor** (the display selected in Settings). On extended desktops each monitor can have its own taskbar edge; on mirrored/duplicate setups all copies of that display update together. **Windows 10:** all four edges. **Windows 11 (stable):** often bottom-only; failed moves revert. Explorer restarts when a change is attempted.
+- **Taskbar position** — **Settings** moves the taskbar on the **accessibility monitor** (the display selected in Settings) between **top** and **bottom** only. On extended desktops each monitor can have its own taskbar edge; on mirrored/duplicate setups all copies of that display update together. **Windows 10:** top/bottom via StuckRects. **Windows 11:** top when the OS still honors StuckRects / `TaskbarLocation` (verified via live tray geometry after Explorer restart). Builds that reject the move fail without a false success and may open **Settings → Personalization → Taskbar**. Explorer restarts when a change is attempted.
 
 ### Android tablet companion
 
 - Pair via Settings → Companion (QR, paste JSON, or USB tether)
 - Tablet: keyboard, trackpad (tap-to-click), numpad, dictation, suggestions
+- Keyboard tab shows the live host input-preview strip between suggestions and keys, and a language control that lists/switches installed Windows keyboards (same system language switch as the host Lang key)
 - Host-only injection; Teaching / Music remain on Windows
 
-### Voice dictation (Windows)
+### Voice typing (Windows)
 
-- Dictate key on the keyboard (right of Right Ctrl)
-- Uses the **typing language**, not the UI language
-- **English and Western European languages (DE, FR, IT, ES, PT):** Windows Speech Recognition (WinRT) when the speech language pack is installed and online speech is allowed
-- **Greek and other languages without a Windows speech pack:** [Groq](https://groq.com) cloud Whisper (`whisper-large-v3-turbo`) over the internet
-- After the first Groq use that local day, the key can show remaining daily request % (RPD)
+- Mic key on the keyboard (right of Right Ctrl), and the Mic button in Mic mode
+- Refocuses the last text field, then sends **Win+H** (Windows Voice typing) by default, or the shortcut chosen under **Settings → Keyboard → Mic button sends**
+- Language follows the Windows speech language pack, not an in-app recognizer
+- If no text field is remembered, the control stays disabled and its label asks you to select a text field
 
-#### Set up Groq for Greek dictation
+Install a speech language under **Settings → Time & language → Speech**, and turn on online speech recognition if Windows asks for it.
 
-1. Create a free account at [console.groq.com](https://console.groq.com).
-2. Open **API Keys** and create a key (starts with `gsk_…`).
-3. In ReachPanel, open **Settings**.
-4. Under the keyboard / dictation options, paste the key into **Groq API key (cloud dictation)**.
-5. Set **typing language** to Greek (EL), then use the dictate key on the keyboard.
+The Mic button starts Windows Voice typing. ReachPanel does not ship its own PC speech recognizer.
 
-You can also set the `GROQ_API_KEY` environment variable instead of (or as a fallback for) the Settings field. An internet connection is required for cloud dictation. WinRT dictation for English and Western European languages does not need a Groq key.
+For languages Windows Voice typing may not support, including Greek, [FU Flow](https://github.com/Breakzoras/fuck-you-flow) is a free, open-source dictation app for Windows 10 and 11. It transcribes on your PC by default and needs no account for local dictation.
 
-If Windows online speech is off, open **Settings → Privacy & security → Speech** and turn on **Online speech recognition**. For speech packs, use **Settings → Time & language → Speech**.
+Install FU Flow separately. Click the text field you want, press Right Alt, speak, then press Right Alt again. The text is inserted at the cursor. Escape cancels. Hold-to-talk uses Ctrl+Win by default. You can change these shortcuts in FU Flow's Settings.
+
+The ReachPanel Mic button sends Win+H by default. To have it start FU Flow instead, open **Settings → Keyboard → Mic button sends** and choose **Right Alt (FU Flow)**, which sends FU Flow's default shortcut. If you changed FU Flow's shortcut, choose **Custom key…** and use **Record shortcut…** to match it. The Right Alt preset may trigger a Windows password confirmation.
 
 ### Profiles & accessibility
 
 - Named file-based profiles (create, save, load, wipe)
 - Multi-monitor detection and positioning
-- Color profiles and optional background image
+- Color profiles
 - In-app update check and prompt
 - About section (version and links)
 - UI languages: English, Greek, German, French, Italian, Spanish, Portuguese
@@ -152,7 +160,7 @@ Companion: Android tablet on the same LAN as the PC, or USB tethering. See [Inst
 
 For development:
 
-- Node.js 18+ (Node 20+ for the companion Expo app)
+- Node.js 22+
 - Rust (via [rustup](https://rustup.rs/))
 - Visual Studio Build Tools with the C++ workload
 
@@ -171,9 +179,17 @@ For Rust builds on Windows, ensure the MSVC environment is active. If `link.exe`
 
 Companion app: [companion/README.md](companion/README.md).
 
+Logs, crash sidecars, and the privacy rule: [docs/logging.md](docs/logging.md). Settings → Tools & maintenance can open the logs folder or copy a diagnostics report. Release builds with `REACH_SUPABASE_URL` and `REACH_SUPABASE_ANON_KEY` also show **Send logs**.
+
+### Branding / app icons
+
+Master logo: [`design/reachpanel-logo.svg`](design/reachpanel-logo.svg). See [`design/README.md`](design/README.md) to regenerate `design/app-icon.png`, `src-tauri/icons/`, and the companion launcher assets (`npm run generate:brand-icons`, then `npm run tauri -- icon design/app-icon.png`).
+
 ### Public install site (Vercel)
 
-The caregiver APK page lives at [docs/install/index.html](docs/install/index.html) and deploys to Vercel. CI replaces `__INSTALL_APK_PUBLIC_URL__` with the Blob URL before publish.
+[docs/install/index.html](docs/install/index.html) is the dual-platform downloads page (Windows + Android). It deploys to Vercel and loads versions and hrefs from public Blob `downloads/latest.json` (that pathname only, not Tauri `updater/latest.json`). If a platform is missing from that file, the page keeps the shipped fallback links and QR visible.
+
+Windows release CI uploads `ReachPanel-Setup.exe` and `ReachPanel.msi`, then merge-patches the Windows section of the manifest. Android CI uploads `ReachPanel-Companion.apk` and merge-patches the Android section. Both need `BLOB_READ_WRITE_TOKEN`.
 
 One-time GitHub Actions secrets (Settings → Secrets and variables → Actions):
 
@@ -184,9 +200,9 @@ One-time GitHub Actions secrets (Settings → Secrets and variables → Actions)
 | `VERCEL_TOKEN` | Vercel deploy |
 | `VERCEL_ORG_ID` | Vercel team / user |
 | `VERCEL_PROJECT_ID` | Vercel project for `docs/install` |
-| `BLOB_READ_WRITE_TOKEN` | Upload APK to Vercel Blob |
+| `BLOB_READ_WRITE_TOKEN` | Upload Windows installers and the APK to Vercel Blob (required for both release workflows) |
 
-Optional repository variable: `INSTALL_APK_PUBLIC_URL` (override the default Blob URL if needed).
+`INSTALL_APK_PUBLIC_URL` is optional legacy only. The page no longer gets CTA hrefs from that variable.
 
 Before the first CI run, inside `companion/`: `eas init` and `eas credentials` for Android signing.
 
@@ -215,8 +231,8 @@ Windows installers are built in CI and published automatically when a [release-p
 | `src-tauri/src/input/`               | Keyboard/mouse injection (Windows `SendInput`)                       |
 | `src-tauri/src/window/`              | Monitor enumeration and taskbar-aware layout (Windows APIs)          |
 | `src-tauri/src/tts/`                 | Text-to-speech (Windows SAPI / WinRT)                                |
-| `src-tauri/src/stt/`                 | Voice dictation (WinRT speech recognition; Groq cloud fallback)      |
-| `src-tauri/src/db/`                  | SQLite persistence (profiles, phrases, macros)                       |
+| `src-tauri/src/stt/`                 | Companion tablet speech (not the PC Mic button)                      |
+| `src-tauri/src/db/`                  | SQLite persistence (profiles and settings)                           |
 | `src-tauri/src/prediction/`          | Predictive text + word-pack install/download                         |
 | `src-tauri/src/companion/`           | Android tablet WebSocket bridge (pairing, session, dispatch)         |
 | `src-tauri/src/profiles/`            | File-based named profiles                                            |
@@ -224,19 +240,18 @@ Windows installers are built in CI and published automatically when a [release-p
 | `src-tauri/resources/wordpacks/`     | Bundled English dictionary                                           |
 | `wordpacks-dist/`                    | Downloadable packs for GitHub `wordpacks-v1` release                 |
 | `docs/accessibility-requirements.md` | Target users and acceptance criteria                                 |
+| `docs/logging.md`                    | Log location, files, unclean-session reading, privacy rule           |
 
 ## Roadmap
 
-- Eye tracking support
-- AutoHotkey macro import
 - iOS companion (TestFlight)
-- Remove leftover Windows chrome for mouse panel, phrases, Quick Actions, macros, and head tracking (tablet trackpad/numpad stays)
 
 ## Known limitations
 
 - Input injection does not work into elevated (admin) applications or UAC prompts
-- Voice dictation is Windows-only on the host; Greek (and other WinRT-unsupported languages) need a Groq API key and internet
-- Cloud dictation is utterance-based (speak, pause) rather than fully continuous streaming
+- PC Voice typing follows the Windows speech language pack (Win+H). Greek needs that pack installed in Windows
+- For Greek and other languages Windows Voice typing may not support, [FU Flow](https://github.com/Breakzoras/fuck-you-flow) is documented under [Voice typing](#voice-typing-windows).
+- The tablet companion still has its own Groq dictation path
 - Companion needs the same LAN or USB tether; Teaching / Music are not available on the tablet
 
 ## Contributing

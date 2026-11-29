@@ -1,5 +1,9 @@
 import { getVersion } from "@tauri-apps/api/app";
-import { check, type DownloadEvent, type Update } from "@tauri-apps/plugin-updater";
+import {
+  check,
+  type DownloadEvent,
+  type Update,
+} from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
 
 const SKIPPED_VERSION_KEY = "skippedUpdateVersion";

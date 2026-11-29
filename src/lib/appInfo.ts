@@ -1,4 +1,5 @@
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { logError } from "./log";
 
 export const APP_INFO = {
   creator: "pountzas",
@@ -10,11 +11,14 @@ export const APP_INFO = {
     linkedin: "https://www.linkedin.com/in/nikos-pountzas/",
     website: "https://pountzas-portfolio.vercel.app/",
     email: "mailto:nikos@pountzas.gr",
+    downloads: "https://reachpanel-companion.vercel.app/",
   },
 } as const;
 
+export const GROQ_API_KEYS_URL = "https://console.groq.com/keys";
+
 export function openExternalLink(url: string): void {
-  void openUrl(url).catch((error) => {
-    console.error(`Failed to open external link (${url}):`, error);
+  void openUrl(url).catch((error: unknown) => {
+    logError("appInfo", `Failed to open external link (${url})`, { error });
   });
 }

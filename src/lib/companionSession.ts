@@ -35,8 +35,7 @@ export type CompanionLeavePlan = {
 
 /** Pure mapping from tablet session phase → host live flag / restore mode. */
 export type CompanionSessionPhaseMapping =
-  | { live: true }
-  | { live: false; restore: HostAppMode };
+  { live: true } | { live: false; restore: HostAppMode };
 
 export function mapCompanionSessionPhase(
   phase: CompanionSessionPhase,
@@ -84,8 +83,32 @@ export function planCompanionLeave(
 }
 
 /** Idle after a caregiver already switched modes must not clobber that mode. */
-export function shouldIgnoreCompanionIdle(companionModeActive: boolean): boolean {
+export function shouldIgnoreCompanionIdle(
+  companionModeActive: boolean,
+): boolean {
   return !companionModeActive;
+}
+
+/** Expand only when the restore frame recorded an expanded layout. */
+export function shouldRestoreCompanionExpanded(
+  patch: {
+    collapsed?: boolean;
+  } | null,
+): boolean {
+  return patch?.collapsed === false;
+}
+
+/** Focus/Mic visibility is `focusModeKeyboardVisible`, not `settings.collapsed`. */
+export function shouldRestoreCompanionNonFocusLayout(
+  patch: {
+    collapsed?: boolean;
+    mode?: HostAppMode | null;
+  } | null,
+  focusModeActive: boolean,
+): boolean {
+  if (focusModeActive) return false;
+  if (patch?.mode === "focus" || patch?.mode === "mic") return false;
+  return shouldRestoreCompanionExpanded(patch);
 }
 
 export function shouldStopCompanionBridgeOnHostMode(
@@ -93,4 +116,19 @@ export function shouldStopCompanionBridgeOnHostMode(
   companionModeActive: boolean,
 ): boolean {
   return companionBridgeArmed || companionModeActive;
+}
+
+/** Companion mode tablet is tappable only when the bridge is up or a tablet is already paired. */
+export function isCompanionTabletEnabled(input: {
+  bridgeRunning: boolean;
+  pairedDeviceCount: number;
+  companionBridgeArmed?: boolean;
+  companionSessionLive?: boolean;
+}): boolean {
+  return (
+    input.bridgeRunning ||
+    input.companionBridgeArmed === true ||
+    input.companionSessionLive === true ||
+    input.pairedDeviceCount > 0
+  );
 }

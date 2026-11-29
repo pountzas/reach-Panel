@@ -6,7 +6,7 @@ For the caregiver-facing install and pairing walkthrough (Wi‑Fi + USB tether),
 
 ## Prerequisites
 
-- Node 20+
+- Node 22+
 - Android tablet or emulator (SDK 57 Expo Go **or** a local development build)
 - ReachPanel host running; start the companion bridge from **Settings → Companion** or the Companion mode tablet
 
@@ -72,6 +72,8 @@ npx expo run:android
 - QR scan + paste pairing JSON (host Settings → Companion shows QR)
 - Auth + credential persistence + reconnect
 - Keyboard, trackpad (tap-to-click), numpad
+- Live host input-preview strip on the keyboard tab (between suggestions and keys)
+- Language control that lists/switches installed Windows keyboards
 - Prediction suggestions
 - Collapsed FAB mode
 - Profile sync panel (`profile.snapshot`)
@@ -83,7 +85,24 @@ npx expo run:android
 - iOS TestFlight
 - Play Store listing
 
-Caregivers install the pre-built APK from the public page: **https://reachpanel-companion.vercel.app/** (see root [README](../README.md#install--connect-the-android-companion)).
+Caregivers get Windows installers and the tablet APK from the same downloads page: **https://reachpanel-companion.vercel.app/** (see root [README - Install & connect the Android companion](../README.md#install--connect-the-android-companion)). The APK button and QR stay on that page even if the latest version list is briefly missing Android.
+
+## Regenerating launcher icons
+
+Brand art lives in the repo root at [`design/reachpanel-logo.svg`](../design/reachpanel-logo.svg). From the **repo root** (not `companion/`):
+
+```bash
+npm run generate:brand-icons
+```
+
+That refreshes:
+
+- `assets/icon.png` — 1024×1024 logo on `#121820`
+- `assets/android-icon-foreground.png` — transparent, logo in the central 66% safe zone
+- `assets/android-icon-background.png` — flat `#121820` (keep in sync with `app.config.ts` → `android.adaptiveIcon.backgroundColor`)
+- `assets/android-icon-monochrome.png` — white-on-transparent silhouette for Android 13+ themed icons
+
+`favicon.png` and `splash-icon.png` are separate; this script does not touch them. After changing icons, rebuild a native install (`npx expo run:android` or EAS) so the launcher picks up the new assets.
 
 ## Troubleshooting: `ExponentAV` / native module errors
 

@@ -16,7 +16,7 @@ jobs:
       release_created: ${{ steps.release.outputs.release_created }}
       tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
-      - uses: googleapis/release-please-action@v5
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         id: release
         with:
           config-file: .github/release-please-config.json
@@ -42,6 +42,11 @@ jobs:
     needs: [release-please, validate-release-secrets]
     if: ${{ needs.release-please.outputs.release_created == 'true' }}
     runs-on: windows-latest
+    # Serialize with Android release when both write downloads/latest.json.
+    concurrency:
+      group: downloads-latest-blob
+      queue: max
+      cancel-in-progress: false
 
     steps:
       - name: Checkout
@@ -50,16 +55,18 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: "1.96.0"
 
       - name: Rust cache
-        uses: swatinem/rust-cache@v2
+        uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: src-tauri
 
@@ -70,6 +77,9 @@ jobs:
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # Optional. Empty when unset; unlike the signing key, missing values must not fail the release.
+          REACH_SUPABASE_URL: ${{ secrets.REACH_SUPABASE_URL }}
+          REACH_SUPABASE_ANON_KEY: ${{ secrets.REACH_SUPABASE_ANON_KEY }}
         run: npm run build:tauri:release
 
       - name: Resolve Windows updater artifacts
@@ -92,6 +102,36 @@ jobs:
             src-tauri/target/release/bundle/nsis/*.exe `
             src-tauri/target/release/bundle/nsis/*.exe.sig `
             --clobber
+
+      - name: Upload Windows installers to Blob and merge downloads manifest
+        env:
+          BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+          RELEASE_TAG: ${{ needs.release-please.outputs.tag_name }}
+        shell: pwsh
+        run: |
+          if (-not $env:BLOB_READ_WRITE_TOKEN) {
+            Write-Error "BLOB_READ_WRITE_TOKEN is not configured in repository secrets."
+            exit 1
+          }
+
+          $exe = Get-ChildItem "src-tauri/target/release/bundle/nsis/*-setup.exe" | Select-Object -First 1
+          if (-not $exe) { throw "NSIS installer not found" }
+          $msi = Get-ChildItem "src-tauri/target/release/bundle/msi/*.msi" | Select-Object -First 1
+          if (-not $msi) { throw "MSI installer not found" }
+
+          $exeUrl = (node scripts/upload-to-blob.mjs $exe.FullName ReachPanel-Setup.exe | Select-Object -Last 1).ToString().Trim()
+          if ($LASTEXITCODE -ne 0 -or -not $exeUrl) { throw "Failed to upload ReachPanel-Setup.exe to Blob" }
+
+          $msiUrl = (node scripts/upload-to-blob.mjs $msi.FullName ReachPanel.msi | Select-Object -Last 1).ToString().Trim()
+          if ($LASTEXITCODE -ne 0 -or -not $msiUrl) { throw "Failed to upload ReachPanel.msi to Blob" }
+
+          $version = $env:RELEASE_TAG -replace '^v', ''
+          node scripts/merge-downloads-latest.mjs `
+            --platform windows `
+            --version $version `
+            --exe-url $exeUrl `
+            --msi-url $msiUrl
+          if ($LASTEXITCODE -ne 0) { throw "Failed to merge windows section into downloads/latest.json" }
 
       - name: Upload Windows updater artifact
         uses: actions/upload-artifact@v7

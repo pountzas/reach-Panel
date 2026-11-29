@@ -1,45 +1,42 @@
-import type { LegacySectionLayouts, SectionStackState } from "./sectionStack";
+import type { SectionStackState } from "./sectionStack";
 import type { MouseSpeed } from "./mouseSpeed";
 import type { ColorProfileId } from "./colorProfiles";
 import { COLOR_PROFILE_PRESETS } from "./colorProfiles";
 import type { SynthOctaveCount } from "./music/octaveCount";
+import type { LanguageAgeBand, LessonLanguage } from "./language/types";
 
 export type { MouseSpeed };
 export type { SynthOctaveCount };
 export type MousePanelMode = "mouse" | "numpad";
 export type MousePanelSide = "left" | "right";
 export type FnKeyMode = "one-shot" | "latched";
+/** PC Mic button shortcut preset (Settings → Keyboard). */
+export type PcMicSendMode = "winH" | "rightAlt" | "custom";
 export type KeyboardSectionMode = "keyboard" | "synthesizer";
-/** On-screen key arrangement; `auto` follows the active Windows keyboard layout. */
-export type OnscreenLayout = "auto" | "QWERTY" | "QWERTZ" | "AZERTY" | "Greek";
-/** Outline/label palette for transparent mini-mode keyboard. */
+/** Outline/label palette for transparent focus-mode keyboard. */
 export type TransparentKeyColor = "white" | "dark-gray" | "silver";
 
 export type PointerInputKind = "touch" | "mouse";
-/** Windows taskbar edge preference (applied via system automation). */
-export type TaskbarPosition = "bottom" | "top" | "left" | "right";
+/** Windows taskbar edge preference (top / bottom only). */
+export type TaskbarPosition = "bottom" | "top";
 
-export interface LayoutSnapshot {
+export type LayoutSnapshot = {
   sectionStack?: SectionStackState;
   inputRowRightRatio?: number;
   windowHeightRatio?: number;
-}
+};
 
-export interface AppSettings {
+export type AppSettings = {
   colorProfile: ColorProfileId;
   opacity: number;
   uiLanguage: string;
   typingLanguage: string;
-  /** Preferred on-screen key layout (independent of Windows typing language when not auto). */
-  onscreenLayout?: OnscreenLayout;
   mouseVisible: boolean;
   mousePanelMode: MousePanelMode;
   mousePanelSide: MousePanelSide;
   keyboardFontSize?: number;
-  /** Docked stack + float-layer layout (preferred). */
+  /** Docked stack + float-layer layout. */
   sectionStack?: SectionStackState;
-  /** Legacy free-float layouts; migrated into sectionStack on load. */
-  sectionLayouts?: LegacySectionLayouts;
   keyboardBgColor?: string;
   keyboardKeyColor?: string;
   keyTextColor?: string;
@@ -47,27 +44,33 @@ export interface AppSettings {
   headerBgColor?: string;
   headerTextColor?: string;
   mousePanelBgColor?: string;
-  backgroundImagePath?: string;
-  backgroundImageOpacity?: number;
   mouseSpeed: MouseSpeed;
   mouseCustomSpeed?: number;
-  precisionMode: boolean;
   predictionEnabled: boolean;
-  quickActionsVisible: boolean;
-  phrasesVisible: boolean;
   suggestionsVisible: boolean;
   /** When false, hides the keyboard mic / dictation key. */
   dictationVisible: boolean;
+  /**
+   * When false, hide suggestions, mic, and live input preview while Teaching is active.
+   * Default true.
+   */
+  showTeachingInputHelpers?: boolean;
+  /** Live thumbnail of the focused external input field above the keyboard (Normal mode). */
+  inputPreviewVisible?: boolean;
+  /** Live input preview while Focus mode keyboard is shown. */
+  inputPreviewFocusModeVisible?: boolean;
   /** Preferred Windows taskbar edge; applied when changed in Settings. */
   taskbarPositionPreference?: TaskbarPosition;
   /** Free Groq API key for cloud dictation when Windows speech packs are unavailable (e.g. Greek). */
   groqApiKey?: string;
-  emergencyVisible: boolean;
   accessibilityMonitorId: number;
   collapsed: boolean;
-  headTrackingEnabled: boolean;
   mouseAutoHide?: boolean;
   fnKeyMode: FnKeyMode;
+  /** What the PC Mic button injects into the focused field (default Win+H). */
+  pcMicSendMode?: PcMicSendMode;
+  /** Combo tokens when `pcMicSendMode` is `custom` (e.g. `["win","h"]`). */
+  pcMicCustomKeys?: string[];
   keyboardSectionMode: KeyboardSectionMode;
   keyboardModeToggleVisible: boolean;
   synthesizerVolume?: number;
@@ -83,80 +86,66 @@ export interface AppSettings {
   /** When false, hides drag lock, precision, and scroll buttons on the trackpad. */
   mouseBottomRowVisible: boolean;
   /**
-   * Doubles header heights and header chrome buttons, and turns non-button
-   * header areas into vertical resize grips (sections + OS window).
-   */
-  largeHeaders: boolean;
-  /**
-   * Optional override for OS window height as a fraction of the monitor region.
-   * Combined with visibility-based content ratio via Math.max.
+   * User-set OS window height as a fraction of the monitor layout region
+   * (Normal and Focus share this; clamped 25%–100%). Unset uses the shared default.
    */
   windowHeightRatio?: number;
-  /** true = Mini, false / null = Normal (null migrates to false on load) */
-  miniModeOverride?: boolean | null;
-  miniModeTransparent?: boolean;
+  /** true = Focus, false / null = Normal (null migrates to false on load) */
+  focusModeOverride?: boolean | null;
+  /** Mic mode: Focus internals + mic FAB, no keyboard auto-show. */
+  micMode?: boolean;
+  focusModeTransparent?: boolean;
   /** Outline/label color when transparent keyboard is active. */
   transparentKeyColor?: TransparentKeyColor;
   touchLayout?: LayoutSnapshot;
   mouseLayout?: LayoutSnapshot;
-}
+  /** Teaching → Language: lesson content language (EL / EN). */
+  languageLessonLanguage?: LessonLanguage;
+  /** Teaching → Language: age band for built-in pack filtering. */
+  languageLessonAgeBand?: LanguageAgeBand;
+  /** Teaching → Language: left column width fraction (ResizableSplitPane, ratioSide left). */
+  languageLessonLeftRatio?: number;
+  /** Teaching → Music: left column width fraction (ResizableSplitPane, ratioSide left). */
+  musicLessonLeftRatio?: number;
+  /** Teaching → Language → Free write: left (notepad) width fraction. */
+  freeWriteLeftRatio?: number;
+  /** Teaching → Language → Free write: notepad draft (plain text). */
+  freeWriteNotepadText?: string;
+  /** Teaching → Language → Free write: notepad zoom percent (75–200, 12.5% steps). */
+  freeWriteNotepadZoom?: number;
+  /** Teaching → Language → Free write: word wrap. */
+  freeWriteNotepadWrap?: boolean;
+  /** Teaching → Language → Free write: show line-number gutter. */
+  freeWriteNotepadLineNumbers?: boolean;
+  /** Teaching → Language → Free write: last opened PDF library id. */
+  freeWriteLastPdfId?: string | null;
+  /** Teaching → Language: ignore letter case when checking spelling (default true). */
+  languageLessonIgnoreCase?: boolean;
+  /** Teaching → Language: ignore accent marks / tones when checking (default true). */
+  languageLessonIgnoreTones?: boolean;
+  /** When true, auto-send scrubbed diagnostics once a week. Default false. */
+  autoSendLogsWeekly?: boolean;
+  /** ISO timestamp of the last successful weekly auto-send. */
+  lastAutoSendLogsAt?: string;
+  /** ISO timestamp of the last weekly auto-send attempt (success or failure). */
+  lastAutoSendLogsAttemptAt?: string;
+};
 
-export interface ProfileFileInfo {
+export type ProfileFileInfo = {
   filename: string;
   name: string;
-}
+};
 
 export const INTERNAL_PROFILE_ID = "active";
 
-export interface Profile {
+export type Profile = {
   id: string;
   name: string;
   settings_json: string;
   created_at: string;
-}
+};
 
-export interface QuickAction {
-  id: string;
-  profile_id: string;
-  label: string;
-  target: string;
-  action_type: "app" | "url";
-  category: string;
-  sort_order: number;
-}
-
-export interface Phrase {
-  id: string;
-  profile_id: string;
-  category_id: string;
-  text: string;
-  action: "type" | "speak" | "both";
-  is_favorite: boolean;
-  is_emergency: boolean;
-}
-
-export interface PhraseCategory {
-  id: string;
-  profile_id: string;
-  name: string;
-  sort_order: number;
-}
-
-export interface MacroDef {
-  id: string;
-  profile_id: string;
-  name: string;
-}
-
-export interface MacroStep {
-  id: string;
-  macro_id: string;
-  step_order: number;
-  action_type: string;
-  payload_json: string;
-}
-
-export interface MonitorInfo {
+export type MonitorInfo = {
   id: number;
   name: string;
   x: number;
@@ -168,20 +157,12 @@ export interface MonitorInfo {
   is_mirror_duplicate?: boolean;
   /** Effective DPI scale (96 DPI = 1.0). Physical work-area → logical for Tauri placement. */
   scale_factor?: number;
-}
+};
 
-export interface CommandResult {
+export type CommandResult = {
   success: boolean;
   error?: string;
-}
-
-export interface HeadTrackingSettings {
-  sensitivity: number;
-  deadZone: number;
-  acceleration: number;
-  smoothing: number;
-  calibrated: boolean;
-}
+};
 
 export const DEFAULT_SETTINGS: AppSettings = {
   colorProfile: "dark-grey",
@@ -189,25 +170,21 @@ export const DEFAULT_SETTINGS: AppSettings = {
   opacity: 0.95,
   uiLanguage: "en",
   typingLanguage: "en",
-  onscreenLayout: "auto",
   mouseVisible: true,
   mousePanelMode: "mouse",
   mousePanelSide: "right",
   keyboardFontSize: 18,
-  backgroundImageOpacity: 0.35,
   mouseSpeed: "medium",
-  precisionMode: false,
   predictionEnabled: false,
-  quickActionsVisible: false,
-  phrasesVisible: false,
   suggestionsVisible: false,
   dictationVisible: true,
+  showTeachingInputHelpers: true,
+  inputPreviewVisible: true,
+  inputPreviewFocusModeVisible: true,
   taskbarPositionPreference: "bottom",
   groqApiKey: "",
-  emergencyVisible: false,
   accessibilityMonitorId: 0,
   collapsed: false,
-  headTrackingEnabled: false,
   mouseAutoHide: false,
   fnKeyMode: "one-shot",
   keyboardSectionMode: "keyboard",
@@ -219,7 +196,20 @@ export const DEFAULT_SETTINGS: AppSettings = {
   inputRowRightRatio: 0.28,
   inputAreaCompact: false,
   mouseBottomRowVisible: true,
-  largeHeaders: false,
   transparentKeyColor: "white",
-  miniModeOverride: false,
+  focusModeOverride: false,
+  micMode: false,
+  languageLessonLanguage: "el",
+  languageLessonAgeBand: "primary",
+  languageLessonLeftRatio: 0.4,
+  musicLessonLeftRatio: 0.4,
+  freeWriteLeftRatio: 0.4,
+  freeWriteNotepadText: "",
+  freeWriteNotepadZoom: 100,
+  freeWriteNotepadWrap: true,
+  freeWriteNotepadLineNumbers: true,
+  freeWriteLastPdfId: null,
+  languageLessonIgnoreCase: true,
+  languageLessonIgnoreTones: true,
+  autoSendLogsWeekly: false,
 };

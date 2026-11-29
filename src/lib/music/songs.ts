@@ -1,4 +1,4 @@
-import { requiredOctaveCount, fitPianoRangeToPitches } from "./pianoKeys";
+import { fitPianoRangeToPitches } from "./pianoKeys";
 import type { SynthOctaveCount } from "./octaveCount";
 import type { PianoRangeFit } from "./pianoKeys";
 
@@ -1025,7 +1025,7 @@ export function songPitches(song: MusicSong): string[] {
 }
 
 export function songRequiredOctaveCount(song: MusicSong): SynthOctaveCount {
-  return requiredOctaveCount(songPitches(song)) ?? 5;
+  return fitPianoRangeToPitches(songPitches(song))?.octaveCount ?? 5;
 }
 
 export function songPianoRangeFit(song: MusicSong): PianoRangeFit | null {

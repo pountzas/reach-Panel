@@ -1,35 +1,167 @@
-import { SettingsIcon } from "../common/SectionIcons";
+import {
+  useEffect,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type MouseEvent,
+} from "react";
+import { useShallow } from "zustand/react/shallow";
+import { MicrophoneIcon, SettingsIcon } from "../common/SectionIcons";
 import { useAppStore } from "../../stores/appStore";
 import { useTranslation } from "../../hooks/useTranslation";
 import {
   COLLAPSED_FAB_GAP,
   COLLAPSED_FAB_PAD,
   COLLAPSED_FAB_SIZE,
+  MIC_FAB_ARMED_ICON_COLOR,
   collapsedFabContentMinSize,
+  isMicFabEnabled,
+  micDictateAriaKey,
   type CollapsedFabCount,
-} from "../../lib/miniMode";
+} from "../../lib/focusMode";
+import { MOTION, prefersReducedMotion } from "../../lib/motion";
+import { usePcMicDictationControls } from "../../hooks/usePcMicDictationControls";
+import { FocusModeHintBubble } from "./FocusModeHintBubble";
+import { ModeMenu } from "./ModeMenu";
+import reachPanelLogo from "../../../design/reachpanel-logo.svg";
 
-export interface CollapsedFabProps {
-  /** Show Settings (gear) above Expand (Mini Mode). */
-  showSettings?: boolean;
-  onSettings?: () => void;
-  /** When set, Expand uses this instead of toggleCollapsed (Mini Mode manual expand). */
-  onExpand?: () => void;
+const MODE_FAB_LOGO_SIZE = Math.round(COLLAPSED_FAB_SIZE * 0.7);
+
+const FAB_STAGGER_MS = 40;
+
+function fabAppearStyle(
+  index: number,
+  stackEntered: boolean,
+  promoteLayer: boolean,
+): CSSProperties {
+  const reduce = prefersReducedMotion();
+  const delay = index * FAB_STAGGER_MS;
+  const appear = `${MOTION.fast}ms var(--rp-ease-out) ${delay}ms`;
+  return {
+    opacity: stackEntered ? 1 : 0,
+    transform: stackEntered ? "scale(1)" : "scale(0.92)",
+    transition: reduce
+      ? undefined
+      : `opacity ${appear}, transform ${appear}, background-color 200ms ease, color 200ms ease`,
+    willChange: promoteLayer && !reduce ? "opacity, transform" : undefined,
+  };
 }
+
+export type CollapsedFabProps = {
+  /** Show Settings (gear) above Expand (Focus mode). */
+  showSettings?: boolean;
+  /** Show Mic FAB above Settings (Mic mode). */
+  showDictation?: boolean;
+  onSettings?: () => void;
+  /** When set, Expand uses this instead of toggleCollapsed (Focus mode manual expand). */
+  onExpand?: () => void;
+  /**
+   * When false, size to content instead of filling the parent (used while the
+   * Focus window is full-strip but the FAB must stay at the collapsed corner).
+   */
+  fillWindow?: boolean;
+};
 
 export function CollapsedFab({
   showSettings = false,
+  showDictation = false,
   onSettings,
   onExpand,
+  fillWindow = true,
 }: CollapsedFabProps) {
-  const { settings, toggleCollapsed, isAnimatingWindow } = useAppStore();
+  const { headerBgColor, headerTextColor } = useAppStore(
+    useShallow((s) => ({
+      headerBgColor: s.settings.headerBgColor,
+      headerTextColor: s.settings.headerTextColor,
+    })),
+  );
+  const toggleCollapsed = useAppStore((s) => s.toggleCollapsed);
+  const isAnimatingWindow = useAppStore((s) => s.isAnimatingWindow);
+  const { externalInputFocused, toggleDictation } = usePcMicDictationControls();
+  const modeMenuOpen = useAppStore((s) => s.modeMenuOpen);
+  const openModeMenu = useAppStore((s) => s.openModeMenu);
+  const closeModeMenu = useAppStore((s) => s.closeModeMenu);
+  const focusModeHiddenTipVisible = useAppStore(
+    (s) => s.focusModeHiddenTipVisible,
+  );
+  const dismissFocusModeHiddenTip = useAppStore(
+    (s) => s.dismissFocusModeHiddenTip,
+  );
   const { t } = useTranslation();
+  const [menuMounted, setMenuMounted] = useState(false);
+  const [menuEntered, setMenuEntered] = useState(false);
+  const [stackEntered, setStackEntered] = useState(() =>
+    prefersReducedMotion(),
+  );
+  const [promoteFabLayer, setPromoteFabLayer] = useState(
+    () => !prefersReducedMotion(),
+  );
 
-  const bgColor = settings.headerBgColor ?? "#1e293b";
-  const textColor = settings.headerTextColor ?? "#ffffff";
+  useEffect(() => {
+    if (prefersReducedMotion()) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- sync enter animation to motion preference
+      setStackEntered(true);
+      setPromoteFabLayer(false);
+      return;
+    }
+    setPromoteFabLayer(true);
+    setStackEntered(false);
+    const id = requestAnimationFrame(() => {
+      setStackEntered(true);
+    });
+    return () => {
+      cancelAnimationFrame(id);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!stackEntered || prefersReducedMotion()) return;
+    // Last FAB stagger index is at most 2; clear layer promotion after settle.
+    const id = window.setTimeout(
+      () => {
+        setPromoteFabLayer(false);
+      },
+      MOTION.fast + FAB_STAGGER_MS * 2 + 40,
+    );
+    return () => {
+      window.clearTimeout(id);
+    };
+  }, [stackEntered]);
+
+  useEffect(() => {
+    if (modeMenuOpen) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- mount/enter menu for open animation
+      setMenuMounted(true);
+      setMenuEntered(false);
+      const id = requestAnimationFrame(() => {
+        setMenuEntered(true);
+      });
+      return () => {
+        cancelAnimationFrame(id);
+      };
+    }
+    if (!menuMounted) return;
+    if (prefersReducedMotion()) {
+      setMenuMounted(false);
+      setMenuEntered(false);
+      return;
+    }
+    setMenuEntered(false);
+    const timeoutId = window.setTimeout(() => {
+      setMenuMounted(false);
+    }, MOTION.fast);
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [modeMenuOpen, menuMounted]);
+
+  const bgColor = headerBgColor ?? "#1e293b";
+  const textColor = headerTextColor ?? "#ffffff";
+
+  const micEnabled = isMicFabEnabled({ externalInputFocused });
 
   const fabCount = ((): CollapsedFabCount => {
-    const n = (showSettings ? 1 : 0) + 1;
+    const n = (showSettings ? 1 : 0) + (showDictation ? 1 : 0) + 1;
     if (n === 1 || n === 2 || n === 3) return n;
     return 2;
   })();
@@ -43,49 +175,141 @@ export function CollapsedFab({
     void toggleCollapsed();
   };
 
+  const handleRootClick = (event: MouseEvent<HTMLDivElement>) => {
+    if (event.target === event.currentTarget && modeMenuOpen) {
+      void closeModeMenu();
+    }
+  };
+
+  const handleRootKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Escape" && modeMenuOpen) {
+      event.preventDefault();
+      void closeModeMenu();
+    }
+  };
+
+  const micAriaLabel = t(
+    micDictateAriaKey({
+      externalInputFocused,
+    }),
+  );
+
   return (
     <div
-      className="flex h-full w-full flex-col items-center justify-center overflow-visible"
-      style={{
-        background: "transparent",
-        gap: COLLAPSED_FAB_GAP,
-        padding: COLLAPSED_FAB_PAD,
-        minWidth: contentMin.minWidth,
-        minHeight: contentMin.minHeight,
-      }}
-    >
-      {showSettings && (
+      className={
+        fillWindow
+          ? "flex h-full w-full flex-row items-end justify-end overflow-visible"
+          : "flex flex-row items-end justify-end overflow-visible"
+      }
+      style={{ background: "transparent" }}
+      onClick={handleRootClick}
+      onKeyDown={handleRootKeyDown}>
+      {focusModeHiddenTipVisible && !modeMenuOpen ? (
+        <FocusModeHintBubble
+          onDismiss={() => void dismissFocusModeHiddenTip({ persist: true })}
+        />
+      ) : null}
+      {menuMounted ? (
+        <ModeMenu onShowKeyboard={handleExpand} entered={menuEntered} />
+      ) : null}
+      <div
+        className="flex flex-col items-center justify-center"
+        style={{
+          gap: COLLAPSED_FAB_GAP,
+          padding: COLLAPSED_FAB_PAD,
+          minWidth: contentMin.minWidth,
+          minHeight: contentMin.minHeight,
+        }}>
+        {showDictation && (
+          <button
+            type="button"
+            className="group flex items-center justify-center rounded-full shadow-lg transition-[background-color,color] duration-200 disabled:opacity-50"
+            style={{
+              width: COLLAPSED_FAB_SIZE,
+              height: COLLAPSED_FAB_SIZE,
+              backgroundColor: bgColor,
+              color: micEnabled ? MIC_FAB_ARMED_ICON_COLOR : textColor,
+              ...fabAppearStyle(0, stackEntered, promoteFabLayer),
+            }}
+            disabled={!micEnabled}
+            aria-disabled={!micEnabled}
+            title={micEnabled ? undefined : micAriaLabel}
+            onClick={() => {
+              void toggleDictation();
+            }}
+            aria-label={micAriaLabel}>
+            <span className="flex h-full w-full items-center justify-center transition-transform duration-200 group-hover:scale-[1.03] group-active:scale-95">
+              <MicrophoneIcon className="h-6 w-6 transition-colors duration-200" />
+            </span>
+          </button>
+        )}
+        {showSettings && (
+          <button
+            type="button"
+            className="group flex items-center justify-center rounded-full shadow-lg"
+            style={{
+              width: COLLAPSED_FAB_SIZE,
+              height: COLLAPSED_FAB_SIZE,
+              backgroundColor: bgColor,
+              color: textColor,
+              ...fabAppearStyle(
+                showDictation ? 1 : 0,
+                stackEntered,
+                promoteFabLayer,
+              ),
+            }}
+            onClick={() => {
+              if (modeMenuOpen) {
+                void closeModeMenu().then(() => onSettings?.());
+                return;
+              }
+              onSettings?.();
+            }}
+            aria-label={t("settings")}>
+            <span className="flex h-full w-full items-center justify-center transition-transform group-hover:scale-[1.03] group-active:scale-95">
+              <SettingsIcon className="h-6 w-6" />
+            </span>
+          </button>
+        )}
         <button
           type="button"
-          className="flex items-center justify-center rounded-full shadow-lg transition-transform hover:scale-[1.03] active:scale-95"
+          className="group flex items-center justify-center rounded-full shadow-lg disabled:opacity-50"
           style={{
             width: COLLAPSED_FAB_SIZE,
             height: COLLAPSED_FAB_SIZE,
             backgroundColor: bgColor,
             color: textColor,
+            ...fabAppearStyle(
+              (showDictation ? 1 : 0) + (showSettings ? 1 : 0),
+              stackEntered,
+              promoteFabLayer,
+            ),
           }}
-          onClick={() => onSettings?.()}
-          aria-label={t("settings")}
-        >
-          <SettingsIcon className="h-6 w-6" />
+          onClick={() => void (modeMenuOpen ? closeModeMenu() : openModeMenu())}
+          disabled={isAnimatingWindow}
+          aria-haspopup="menu"
+          aria-expanded={modeMenuOpen}
+          aria-label={t("modeMenuOpen")}>
+          <span className="flex h-full w-full items-center justify-center transition-transform group-hover:scale-[1.03] group-active:scale-95">
+            <span
+              className="flex items-center justify-center rounded-full"
+              style={{
+                width: MODE_FAB_LOGO_SIZE,
+                height: MODE_FAB_LOGO_SIZE,
+                backgroundColor: "#121820",
+              }}>
+              <img
+                src={reachPanelLogo}
+                alt=""
+                aria-hidden="true"
+                width={Math.round(MODE_FAB_LOGO_SIZE * 0.85)}
+                height={Math.round(MODE_FAB_LOGO_SIZE * 0.85)}
+                draggable={false}
+              />
+            </span>
+          </span>
         </button>
-      )}
-      <button
-        type="button"
-        className="flex items-center justify-center rounded-full font-bold shadow-lg transition-transform hover:scale-[1.03] active:scale-95 disabled:opacity-50"
-        style={{
-          width: COLLAPSED_FAB_SIZE,
-          height: COLLAPSED_FAB_SIZE,
-          backgroundColor: bgColor,
-          color: textColor,
-          fontSize: 22,
-        }}
-        onClick={handleExpand}
-        disabled={isAnimatingWindow}
-        aria-label={t("expand")}
-      >
-        R
-      </button>
+      </div>
     </div>
   );
 }

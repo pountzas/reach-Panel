@@ -1,19 +1,21 @@
-export interface KeyDef {
+export type KeyDef = {
   label: string;
   key: string;
+  /** QWERTY-position id before live layout labels are applied. */
+  physicalKey?: string;
   width?: number;
   modifier?: boolean;
   shiftLabel?: string;
-}
+};
 
 /** Symbol + word labels for common action keys (rendered in Keyboard). */
 export const SPECIAL_KEY_LABELS: Record<
   string,
   { symbol: string; word: string; layout?: "stack" | "row" }
 > = {
-  backspace: { symbol: "⌫", word: "Backspace", layout: "stack" },
-  enter: { symbol: "↵", word: "Enter", layout: "stack" },
-  shift: { symbol: "⇧", word: "Shift", layout: "stack" },
+  backspace: { symbol: "⌫", word: "Backspace", layout: "row" },
+  enter: { symbol: "↵", word: "Enter", layout: "row" },
+  shift: { symbol: "⇧", word: "Shift", layout: "row" },
   space: { symbol: "␣", word: "Space", layout: "row" },
 };
 
@@ -21,7 +23,7 @@ export function isSpecialLabeledKey(key: string): boolean {
   return key in SPECIAL_KEY_LABELS;
 }
 
-export interface PhysicalKeyState {
+export type PhysicalKeyState = {
   capsLock: boolean;
   shift: boolean;
   ctrl: boolean;
@@ -33,21 +35,21 @@ export interface PhysicalKeyState {
   systemKlid: string;
   systemHkl: number;
   hasInputTarget: boolean;
-}
+};
 
-export interface InputMethod {
+export type InputMethod = {
   hkl: number;
   langTag: string;
   displayName: string;
   layoutName: string;
   klid: string;
-}
+};
 
-export interface LayoutKeyLabel {
+export type LayoutKeyLabel = {
   key: string;
   label: string;
   shiftLabel?: string | null;
-}
+};
 
 export const DEFAULT_PHYSICAL_KEY_STATE: PhysicalKeyState = {
   capsLock: false,
@@ -95,8 +97,11 @@ function keyNameToVk(key: string): number | null {
 
 /** Maps a layout key to its physical Windows VK using QWERTY key positions. */
 export function vkForLayoutKey(row: number, col: number): number | null {
-  const keyDef = QWERTY_ROWS[row]?.[col];
-  if (!keyDef || keyDef.key === "langswitch" || keyDef.key === "dictate") return null;
+  if (row < 0 || row >= QWERTY_ROWS.length) return null;
+  const rowKeys = QWERTY_ROWS[row];
+  if (col < 0 || col >= rowKeys.length) return null;
+  const keyDef = rowKeys[col];
+  if (keyDef.key === "langswitch" || keyDef.key === "dictate") return null;
   return keyNameToVk(keyDef.key);
 }
 
@@ -188,9 +193,20 @@ export function resolveLetterCase(
 ): string {
   if (!isLetterKey(key)) return key;
   const upper = capsLock !== shift;
-  return upper
-    ? key.toLocaleUpperCase(locale)
-    : key.toLocaleLowerCase(locale);
+  return upper ? key.toLocaleUpperCase(locale) : key.toLocaleLowerCase(locale);
+}
+
+/** Windows EL: QWERTY physical slot → unshifted glyph when ToUnicodeEx returns empty. */
+const GREEK_PHYSICAL_UNSHIFTED: Record<string, string> = {
+  q: ";",
+};
+
+export function greekPhysicalOutput(
+  physicalKey: string,
+  shift: boolean,
+): string | undefined {
+  if (shift) return undefined;
+  return GREEK_PHYSICAL_UNSHIFTED[physicalKey.toLowerCase()];
 }
 
 export function resolveKeyOutput(
@@ -201,6 +217,10 @@ export function resolveKeyOutput(
   locale = "en",
 ): string {
   if (keyDef.modifier || keyDef.key.length > 1) return keyDef.key;
+  if (!keyDef.key && keyDef.physicalKey) {
+    const greek = greekPhysicalOutput(keyDef.physicalKey, shift);
+    if (greek) return greek;
+  }
   if (fnActive) {
     const fnKey = FN_KEY_MAP[keyDef.key];
     if (fnKey) return fnKey;
@@ -383,36 +403,33 @@ export const GREEK_ROWS: KeyDef[][] = [
   ],
 ];
 
-export const ONSCREEN_LAYOUT_OPTIONS = [
-  "auto",
+/** Named on-screen arrangements derived from Windows (no user override). */
+export const ONSCREEN_LAYOUTS = [
   "QWERTY",
   "QWERTZ",
   "AZERTY",
   "Greek",
 ] as const;
 
-export type OnscreenLayoutOption = (typeof ONSCREEN_LAYOUT_OPTIONS)[number];
+export type OnscreenLayoutName = (typeof ONSCREEN_LAYOUTS)[number];
 
-/** Resolve which OSK layout to paint (`auto` follows Windows). */
+/** Resolve which OSK layout to paint from the active Windows layout / language. */
 export function resolveOnscreenLayout(
-  preference: string | undefined,
   windowsLayout: string,
   language: string,
-): Exclude<OnscreenLayoutOption, "auto"> {
+): OnscreenLayoutName {
   if (
-    preference &&
-    preference !== "auto" &&
-    (ONSCREEN_LAYOUT_OPTIONS as readonly string[]).includes(preference)
+    windowsLayout === "QWERTZ" ||
+    windowsLayout === "AZERTY" ||
+    windowsLayout === "Greek"
   ) {
-    return preference as Exclude<OnscreenLayoutOption, "auto">;
-  }
-  if (windowsLayout === "QWERTZ" || windowsLayout === "AZERTY" || windowsLayout === "Greek") {
     return windowsLayout;
   }
   if (windowsLayout === "QWERTY") return "QWERTY";
-  if (language === "el") return "Greek";
-  if (language === "de") return "QWERTZ";
-  if (language === "fr") return "AZERTY";
+  const primary = language.toLowerCase().split("-")[0] ?? "";
+  if (primary === "el") return "Greek";
+  if (primary === "de") return "QWERTZ";
+  if (primary === "fr") return "AZERTY";
   return "QWERTY";
 }
 
@@ -421,19 +438,44 @@ export function applyLayoutKeyLabels(
   rows: KeyDef[][],
   labels: LayoutKeyLabel[],
 ): KeyDef[][] {
-  if (!labels.length) return rows;
+  if (!labels.length) return attachPhysicalKeys(rows);
   const byKey = new Map(labels.map((l) => [l.key.toLowerCase(), l]));
   return rows.map((row) =>
     row.map((k) => {
       if (k.modifier || k.key.length > 1) return k;
       const mapped = byKey.get(k.key.toLowerCase());
-      if (!mapped) return k;
+      const physicalKey = k.key;
+      if (!mapped) {
+        return { ...k, physicalKey };
+      }
+      const greek = greekPhysicalOutput(physicalKey, false);
+      const unshifted = mapped.label !== "" ? mapped.label : (greek ?? k.key);
+      const label = mapped.label !== "" ? mapped.label : (greek ?? k.label);
       return {
         ...k,
-        key: mapped.label,
-        label: mapped.label,
+        physicalKey,
+        key: unshifted,
+        label,
         shiftLabel: mapped.shiftLabel ?? k.shiftLabel,
       };
+    }),
+  );
+}
+
+/** Copy QWERTY-position ids onto a layout grid (for dead-key resolution). */
+export function attachPhysicalKeys(
+  rows: KeyDef[][],
+  template: KeyDef[][] = QWERTY_ROWS,
+): KeyDef[][] {
+  return rows.map((row, ri) =>
+    row.map((k, ci) => {
+      if (k.physicalKey || k.modifier || k.key.length > 1) return k;
+      if (ri < 0 || ri >= template.length) return k;
+      const refRow = template[ri];
+      if (ci < 0 || ci >= refRow.length) return k;
+      const ref = refRow[ci];
+      if (ref.modifier || ref.key.length > 1) return k;
+      return { ...k, physicalKey: ref.key };
     }),
   );
 }
@@ -443,11 +485,13 @@ export function getLayoutRows(
   language: string,
   layoutLabels?: LayoutKeyLabel[],
 ): KeyDef[][] {
-  // Live Windows glyphs only when following the active system layout (auto mode).
+  // Prefer live Windows glyphs from ToUnicodeEx / layout map when available.
   if (layoutLabels && layoutLabels.length > 0) {
     return applyLayoutKeyLabels(QWERTY_ROWS, layoutLabels);
   }
-  if (layoutName === "Greek" || language === "el") return GREEK_ROWS;
+  if (layoutName === "Greek" || language === "el") {
+    return attachPhysicalKeys(GREEK_ROWS);
+  }
   if (layoutName === "AZERTY") {
     return QWERTY_ROWS.map((row) =>
       row.map((k) => {
@@ -465,7 +509,10 @@ export function getLayoutRows(
   if (layoutName === "QWERTZ") {
     return QWERTY_ROWS.map((row) =>
       row.map((k) => {
-        const qwertzMap: Record<string, { label: string; shiftLabel?: string }> = {
+        const qwertzMap: Record<
+          string,
+          { label: string; shiftLabel?: string }
+        > = {
           y: { label: "z" },
           z: { label: "y" },
           ";": { label: "ö" },
@@ -475,8 +522,9 @@ export function getLayoutRows(
           "-": { label: "ß", shiftLabel: "?" },
           "/": { label: "-", shiftLabel: "_" },
         };
-        const mapped = qwertzMap[k.key.toLowerCase()];
-        if (!mapped) return k;
+        const mapKey = k.key.toLowerCase();
+        if (!(mapKey in qwertzMap)) return k;
+        const mapped = qwertzMap[mapKey];
         return {
           ...k,
           key: mapped.label,

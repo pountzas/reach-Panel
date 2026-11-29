@@ -1,14 +1,13 @@
 import { en } from "./en";
 
-
-
-export const el: Record<keyof typeof en, string> = {
-
+export const el = {
   appTitle: "ReachPanel",
 
   collapse: "Σύμπτυξη",
 
   expand: "Ανάπτυξη",
+
+  resizeWindowHeight: "Αλλαγή ύψους παραθύρου",
 
   minimizeSection: "Σμίκρυνση",
 
@@ -20,25 +19,44 @@ export const el: Record<keyof typeof en, string> = {
 
   close: "Κλείσιμο",
 
+  cancel: "Ακύρωση",
+
   add: "Προσθήκη",
-
-  appNotInstalled: "Το {app} δεν είναι εγκατεστημένο.",
-
-  installApp: "Εγκατάσταση",
 
   profile: "Προφίλ",
 
   accessibilityScreen: "Οθόνη προσβασιμότητας",
 
-  miniMode: "Λειτουργία Mini",
+  modesSection: "Λειτουργία",
 
-  modeNormal: "Κανονική",
+  modeNormal: "Τυπική",
 
-  modeMini: "Mini",
+  modeFocus: "Εστίαση",
+
+  modeFocusDescription:
+    "Το πληκτρολόγιο εμφανίζεται όταν πατάτε ένα πεδίο κειμένου",
+
+  focusModeHiddenTip:
+    "Το πληκτρολόγιο κρύφτηκε: δεν έχει επιλεγεί πεδίο κειμένου. Πατήστε ένα πεδίο κειμένου για να εμφανιστεί ξανά.",
+
+  dontShowAgain: "Να μην εμφανιστεί ξανά",
+
+  modeMic: "Μικρόφωνο",
 
   modeTeaching: "Διδασκαλία",
 
   modeCompanion: "Συνοδός",
+
+  modeMenuOpen: "Επιλογή λειτουργίας",
+
+  modeMenuTitle: "Λειτουργίες",
+
+  modeMenuShowKeyboard: "Εμφάνιση πληκτρολογίου",
+
+  modeMenuCloseApp: "Κλείσιμο εφαρμογής",
+
+  modeCompanionUnavailable:
+    "Μη διαθέσιμο μέχρι να ξεκινήσει η γέφυρα companion ή να συνδεθεί tablet (Ρυθμίσεις → Συνοδός).",
 
   teachingLessonMusic: "Μουσική",
 
@@ -46,29 +64,132 @@ export const el: Record<keyof typeof en, string> = {
 
   teachingLessonLanguage: "Γλώσσα",
 
+  teachingTabSpelling: "Ορθογραφία",
+  teachingTabFreeWrite: "Ελεύθερη γραφή",
+  freeWriteNotepad: "Σημειωματάριο",
+  freeWriteClearAll: "Διαγραφή όλων",
+  freeWriteClearConfirm: "Διαγραφή ολόκληρου του προσχεδίου;",
+  freeWriteZoomIn: "Μεγέθυνση",
+  freeWriteZoomOut: "Σμίκρυνση",
+  freeWriteWordWrap: "Αναδίπλωση κειμένου",
+  freeWriteLineNumbers: "Αριθμοί γραμμών",
+  freeWriteNotepadEmpty: "Πληκτρολογήστε σημειώσεις εδώ…",
+  freeWriteOpenPdf: "Άνοιγμα PDF…",
+  freeWriteClosePdf: "Κλείσιμο PDF",
+  freeWritePdfMissing: "Αυτό το αρχείο PDF δεν βρέθηκε.",
+  freeWritePdfEmpty: "Ανοίξτε ένα PDF για ανάγνωση δίπλα στις σημειώσεις σας.",
+  freeWritePdfPrevPage: "Προηγούμενη σελίδα",
+
+  freeWritePdfGoToPage: "Μετάβαση στη σελίδα",
+  freeWritePdfNextPage: "Επόμενη σελίδα",
+  freeWritePdfPointer: "Δείκτης",
+  freeWritePdfPen: "Πένα",
+  freeWritePdfEraser: "Σβήστρα",
+  freeWritePdfTextTool: "Κείμενο",
+  freeWritePdfUndo: "Αναίρεση",
+  freeWritePdfRedo: "Επανάληψη",
+  freeWritePdfClearAll: "Εκκαθάριση όλων",
+  freeWritePdfClearAllConfirm:
+    "Εκκαθάριση όλων των επισημάνσεων και κειμένων για αυτό το PDF; Διαγράφεται το αντίγραφο εργασίας Reach.",
+  freeWritePdfDeleteText: "Διαγραφή κειμένου",
+
+  freeWritePdfExport: "Εξαγωγή PDF…",
+  freeWritePdfExportFrom: "Από",
+  freeWritePdfExportTo: "Έως",
+  freeWritePdfExportAll: "Όλες οι σελίδες",
+  freeWritePdfExportCurrent: "Τρέχουσα σελίδα",
+  freeWritePdfExportSave: "Εξαγωγή…",
+  freeWritePdfExportCancel: "Ακύρωση",
+  freeWritePdfExportInvalidRange: "Εισαγάγετε έγκυρο εύρος σελίδων Από/Έως.",
+  freeWritePdfExportSuccess: "Το PDF εξήχθη.",
+
   comingSoon: "Σύντομα",
 
   mathLessonTitle: "Μαθηματικά",
 
   languageLessonTitle: "Γλώσσα",
 
+  languageLesson: "Μάθημα γλώσσας",
+
+  selectLanguagePack: "Επιλογή λίστας λέξεων",
+
+  languagePackBuiltIn: "Ενσωματωμένες λίστες",
+
+  languagePrompt: "Γράψε αυτή τη λέξη",
+
+  languageYourAnswer: "Η ορθογραφία σου",
+
+  languageCheck: "Έλεγχος",
+
+  languageIncorrect: "Όχι ακόμα — δοκίμασε ξανά",
+
+  languageUpcomingTasks: "Επόμενες λέξεις",
+
+  languageAgeBand: "Ηλικιακή ομάδα",
+
+  languageLessonLanguage: "Γλώσσα",
+
+  languageLessonLangEl: "Ελληνικά",
+
+  languageLessonLangEn: "Αγγλικά",
+
+  languageAgeBandEarly: "Μικρή (6–8)",
+
+  languageAgeBandPrimary: "Δημοτικό (9–11)",
+
+  languageAgeBandLowerSecondary: "Γυμνάσιο (12–14)",
+
+  languageAgeBandUpperSecondary: "Λύκειο (15+)",
+
+  languageLessonIgnoreCase: "Αγνόηση πεζών/κεφαλαίων στον έλεγχο",
+
+  languageLessonIgnoreTones: "Αγνόηση τόνων στον έλεγχο",
+
+  languageLessonTonesOff: "Τόνοι: όχι απαραίτητοι",
+
+  languageLessonTonesOn: "Τόνοι: απαιτούνται",
+
+  languageNewList: "Νέα λίστα λέξεων",
+
+  languageNewListTitle: "Τίτλος λίστας",
+
+  languageNewListWords: "Λέξεις (μία ανά γραμμή)",
+
+  languageNewListSave: "Αποθήκευση λίστας",
+
+  languageNewListCancel: "Άκυρο",
+
+  languageNewListEmpty: "Πρόσθεσε τουλάχιστον μία λέξη",
+  languagePressPlayToSpell: "Πάτα Αναπαραγωγή για να ξεκινήσεις την ορθογραφία",
+  languageNewListKeyboardHint:
+    "Χρησιμοποίησε το πληκτρολόγιο για τον τίτλο και τις λέξεις στα αριστερά",
+
+  languagePackMyLists: "Οι λίστες μου",
+
+  deleteLanguagePack: "Διαγραφή λίστας",
+
+  confirmDeleteLanguagePack: "Διαγραφή «{title}»;",
+
   modeTabletsHint:
-    "Κανονική και Mini είναι πληκτρολόγιο. Η Διδασκαλία ανοίγει μαθήματα· η Μουσική δείχνει τον συνθετητή. Ο Συνοδός ξεκινά τη γέφυρα του tablet· επιλέγεται μόνο όσο είναι συνδεδεμένο ένα tablet.",
+    "Τυπική και Εστίαση είναι πληκτρολόγιο. Η Διδασκαλία ανοίγει μαθήματα· η Μουσική δείχνει τον συνθετητή. Ο Συνοδός είναι μη διαθέσιμος μέχρι να ξεκινήσει η γέφυρα ή να συνδεθεί tablet· επιλέγεται όσο είναι συνδεδεμένο.",
 
-  miniModeAutoDescription:
-    "Σε μία οθόνη ή σε κατοπτρική διάταξη, το πληκτρολόγιο εμφανίζεται αυτόματα όταν πατάτε ένα πεδίο εισαγωγής.",
+  showTeachingInputHelpers: "Εμφάνιση βοηθημάτων εισόδου στη Διδασκαλία",
 
-  miniModeOverrideLabel: "Λειτουργία Mini",
+  showTeachingInputHelpersDescription:
+    "Γραμμή προτάσεων και μικρόφωνο όσο είναι ενεργή η Διδασκαλία.",
 
-  miniModeOverrideAuto: "Αυτόματο",
+  focusModeOverrideLabel: "Λειτουργία εστίασης",
 
-  miniModeOverrideOn: "Ενεργό",
+  focusModeTransparent: "Διαφανές πληκτρολόγιο",
 
-  miniModeOverrideOff: "Ανενεργό",
+  inputPreviewLabel: "Πεδίο προορισμού",
 
-  miniModeTransparent: "Διαφανές πληκτρολόγιο",
+  inputPreviewWaiting: "Αναμονή προεπισκόπησης…",
 
-  miniModeTransparentDescription:
+  inputPreviewPanelOccluded: "Η προεπισκόπηση δεν είναι διαθέσιμη",
+  inputPreviewNoInput: "Δεν έχει επιλεγεί πεδίο κειμένου",
+
+  focusModeTransparentDescription:
     "Εμφάνιση πλήκτρων μόνο με περίγραμμα ώστε να φαίνονται οι εφαρμογές από πίσω.",
 
   transparentKeyColor: "Χρώμα διαφανών πλήκτρων",
@@ -79,12 +200,7 @@ export const el: Record<keyof typeof en, string> = {
 
   transparentKeyColorSilver: "Ασημί",
 
-  miniModeCollapse: "Επιστροφή στη λειτουργία Mini",
-
-  largeHeaders: "Μεγάλα headers για εύκολη αλλαγή μεγέθους",
-
-  largeHeadersHint:
-    "Διπλασιάζει το ύψος των headers και τα κουμπιά τους. Σύρετε την κενή περιοχή του header για να αλλάξετε το ύψος ενότητας ή παραθύρου.",
+  focusModeCollapse: "Επιστροφή στη λειτουργία εστίασης",
 
   primary: "Κύρια",
 
@@ -111,14 +227,6 @@ export const el: Record<keyof typeof en, string> = {
   speedFast: "Γρήγορη",
 
   speedVeryFast: "Πολύ γρήγορη",
-
-  quickActions: "Γρήγορες ενέργειες",
-
-  showQuickActionsBar: "Εμφάνιση γρήγορων ενεργειών",
-
-  phrasesAndSuggestions: "Φράσεις & Προτάσεις",
-
-  showPhrasesSection: "Εμφάνιση φράσεων",
 
   showSuggestionsBar: "Εμφάνιση προτάσεων",
 
@@ -147,20 +255,22 @@ export const el: Record<keyof typeof en, string> = {
 
   showDictationControl: "Εμφάνιση υπαγόρευσης (μικρόφωνο)",
 
+  showInputPreview: "Ζωντανή προεπισκόπηση εισόδου",
+
+  showInputPreviewFocusMode:
+    "Ζωντανή προεπισκόπηση εισόδου (λειτουργία εστίασης)",
+
   taskbarPosition: "Θέση γραμμής εργασιών",
 
   taskbarPositionHint:
-    "Μετακινεί τη γραμμή εργασιών Windows σε άλλη άκρη της οθόνης. Στα Windows 11 δεν υποστηρίζονται αριστερά ή δεξιά.",
+    "Ισχύει για την οθόνη προσβασιμότητας παραπάνω. Μόνο πάνω ή κάτω. Τα Windows 11 μπορεί να αρνηθούν το πάνω· τότε: Ρυθμίσεις → Εξατομίκευση → Γραμμή εργασιών.",
 
   taskbarPositionBottom: "Κάτω",
 
   taskbarPositionTop: "Πάνω",
 
-  taskbarPositionLeft: "Αριστερά",
-
-  taskbarPositionRight: "Δεξιά",
-
-  taskbarPositionApplied: "Η θέση της γραμμής εργασιών ενημερώθηκε. Ο Explorer επανεκκινήθηκε.",
+  taskbarPositionApplied:
+    "Η θέση της γραμμής εργασιών ενημερώθηκε. Ο Explorer επανεκκινήθηκε.",
 
   taskbarPositionUnsupported:
     "Αυτή η θέση γραμμής εργασιών δεν υποστηρίζεται σε αυτή την έκδοση Windows.",
@@ -168,10 +278,17 @@ export const el: Record<keyof typeof en, string> = {
   taskbarPositionFailed: "Δεν ήταν δυνατή η αλλαγή θέσης γραμμής εργασιών.",
 
   opacity: "Διαφάνεια",
+  keyboardFontSize: "Μέγεθος γραμματοσειράς πληκτρολογίου",
 
   appLanguage: "Γλώσσα εφαρμογής",
 
   appLanguageHint: "Μενού, φράσεις και ομιλία",
+
+  launchAtWindowsSignIn: "Εκκίνηση του ReachPanel με την είσοδο στα Windows",
+  launchAtWindowsSignInHint:
+    "Απενεργοποιήστε για αφαίρεση από την εκκίνηση των Windows",
+  launchAtWindowsSignInError:
+    "Δεν ήταν δυνατή η ενημέρωση της εκκίνησης των Windows",
 
   typingLanguage: "Γλώσσα πληκτρολογίου",
 
@@ -179,9 +296,7 @@ export const el: Record<keyof typeof en, string> = {
 
   onscreenLayout: "Διάταξη οθόνης",
 
-  onscreenLayoutHint: "Διάταξη πλήκτρων στο εικονικό πληκτρολόγιο",
-
-  onscreenLayoutAuto: "Αυτόματο (ακολουθεί Windows)",
+  onscreenLayoutHint: "Ακολουθεί την ενεργή διάταξη πληκτρολογίου των Windows",
 
   languageEnglish: "English",
 
@@ -197,12 +312,6 @@ export const el: Record<keyof typeof en, string> = {
 
   languagePortuguese: "Πορτογαλικά",
 
-  resetSettings: "Επαναφορά ρυθμίσεων",
-
-  resetSettingsHint:
-
-    "Επαναφέρει διάταξη, θέση οθόνης, μεγέθη πάνελ και όλες τις ρυθμίσεις στις προεπιλογές.",
-
   resetUi: "Επαναφορά διεπαφής",
 
   resetUiHint:
@@ -215,6 +324,56 @@ export const el: Record<keyof typeof en, string> = {
 
   wipeProfileConfirm:
     "Εκκαθάριση αυτού του προφίλ; Όλες οι γρήγορες ενέργειες, μακροεντολές, φράσεις, προβλέψεις και ρυθμίσεις θα επαναφερθούν.",
+
+  openLogsFolder: "Άνοιγμα φακέλου αρχείων καταγραφής",
+
+  copyDiagnostics: "Αντιγραφή διαγνωστικών",
+
+  diagnosticsCopied: "Τα διαγνωστικά αντιγράφηκαν",
+
+  openLogsFolderFailed:
+    "Δεν ήταν δυνατό το άνοιγμα του φακέλου αρχείων καταγραφής",
+
+  copyDiagnosticsFailed: "Δεν ήταν δυνατή η αντιγραφή των διαγνωστικών",
+
+  sendLogs: "Αποστολή αρχείων καταγραφής",
+
+  sendLogsConsentTitle: "Αποστολή αυτών των διαγνωστικών;",
+
+  sendLogsPrivacyTyped:
+    "Το πληκτρολογημένο και υπαγορευμένο κείμενο δεν καταγράφεται ποτέ.",
+
+  sendLogsPrivacyUsername:
+    "Το όνομα χρήστη των Windows αφαιρείται από τις διαδρομές.",
+
+  sendLogsDestination:
+    "Στέλνεται στο hosting διαγνωστικών του ReachPanel στην ΕΕ (Supabase) και φυλάσσεται 30 ημέρες.",
+
+  sendLogsNoteLabel: "Προαιρετική σημείωση",
+
+  sendLogsNoteHint:
+    "Μην συμπεριλάβετε ονόματα, διευθύνσεις ή άλλα προσωπικά στοιχεία.",
+
+  sendLogsSend: "Αποστολή",
+
+  sendLogsSending: "Αποστολή…",
+
+  sendLogsSuccessTitle: "Τα αρχεία καταγραφής στάλθηκαν",
+
+  sendLogsCopyId: "Αντιγραφή",
+
+  sendLogsReportCopied: "Το αναγνωριστικό αναφοράς αντιγράφηκε",
+
+  sendLogsFailed: "Δεν ήταν δυνατή η αποστολή των αρχείων καταγραφής.",
+
+  sendLogsFailedRateLimited: "Πάρα πολλές αναφορές. Δοκιμάστε ξανά αργότερα.",
+
+  autoSendLogsWeekly: "Αυτόματη αποστολή αρχείων καταγραφής κάθε εβδομάδα",
+
+  autoSendLogsWeeklyDescription:
+    "Στέλνει την ίδια καθαρισμένη διαγνωστική αναφορά με την Αποστολή αρχείων καταγραφής, μία φορά την εβδομάδα. Ανενεργό μέχρι να το ενεργοποιήσετε.",
+
+  autoSendLogsLastSent: "Τελευταία αποστολή: {date}",
 
   saveProfile: "Αποθήκευση προφίλ",
 
@@ -229,29 +388,9 @@ export const el: Record<keyof typeof en, string> = {
 
   profileWiped: "Το προφίλ εκκαθαρίστηκε.",
 
-  layoutEdit: "Επεξεργασία διάταξης",
-
-  layoutEditDone: "Τέλος",
-
   dragToMove: "Σύρετε για μετακίνηση",
 
-  macroBuilder: "Δημιουργός μακροεντολών",
-
-  headTracking: "Παρακολούθηση κεφαλής",
-
-  phrases: "Φράσεις",
-
-  emergency: "Επείγον",
-
-  showEmergency: "Επείγον",
-
-  predictionsOff: "Οι προτάσεις είναι απενεργοποιημένες",
-
   enable: "Ενεργοποίηση",
-
-  suggest: "Πρόταση:",
-
-  turnOff: "Απενεργοποίηση",
 
   inputError: "Σφάλμα εισόδου:",
 
@@ -283,23 +422,33 @@ export const el: Record<keyof typeof en, string> = {
 
   fnKeyModeLatched: "Κλειδωμένο (το Fn μένει ενεργό μέχρι να το πατήσετε ξανά)",
 
-  synthesizer: "Συνθετητής",
+  pcMicSendMode: "Το κουμπί μικροφώνου στέλνει",
+  pcMicSendWinH: "Win+H (φωνητική πληκτρολόγηση Windows)",
+  pcMicSendRightAlt: "Δεξί Alt (FU Flow)",
+  pcMicSendCustom: "Προσαρμοσμένο πλήκτρο…",
+  pcMicSendHint:
+    "Το πλήκτρο Mic του πληκτρολογίου και το συμπτυγμένο κουμπί μικροφώνου στέλνουν αυτή τη συντόμευση στο πεδίο με εστίαση. Η προεπιλογή Δεξί Alt μπορεί να ζητήσει επιβεβαίωση κωδικού από τα Windows (FU Flow).",
+  pcMicCustomShortcut: "Προσαρμοσμένη συντόμευση",
+  pcMicCustomRecord: "Καταγραφή συντόμευσης…",
+  pcMicCustomRecording: "Πατήστε πλήκτρα… (κλικ για ακύρωση)",
 
-  synthesizerHint: "Πατήστε πλήκτρα για να παίξετε νότες",
+  groqApiKeyLabel: "Κλειδί Groq API (υπαγόρευση companion)",
+
+  groqApiKeyHint:
+    "Για την υπαγόρευση του tablet companion. Μπορείτε επίσης να ορίσετε τη μεταβλητή περιβάλλοντος GROQ_API_KEY. Το κλειδί μένει σε αυτόν τον υπολογιστή.",
+
+  groqApiKeyLink: "Λήψη δωρεάν κλειδιού Groq API",
+
+  synthesizer: "Συνθετητής",
 
   synthesizerVolume: "Ένταση",
 
-  dictationStart: "Έναρξη υπαγόρευσης",
+  dictationStart: "Φωνητική πληκτρολόγηση",
 
-  dictationStop: "Διακοπή υπαγόρευσης",
-
-  dictationListening: "Ακούει…",
+  micModeSelectInput: "Επιλέξτε ένα πεδίο κειμένου για υπαγόρευση",
 
   dictationErrorNoLanguage:
     "Η αναγνώριση ομιλίας για αυτή τη γλώσσα πληκτρολόγησης δεν είναι εγκατεστημένη. Προσθέστε το πακέτο ομιλίας στις Ρυθμίσεις Windows → Ώρα και γλώσσα → Ομιλία (ή Γλώσσα και περιοχή) και δοκιμάστε ξανά.",
-
-  dictationErrorUnavailable:
-    "Η υπαγόρευση φωνής είναι διαθέσιμη μόνο στα Windows.",
 
   dictationErrorSpeechPrivacy:
     "Η διαδικτυακή αναγνώριση ομιλίας είναι απενεργοποιημένη στα Windows. Ενεργοποιήστε την στις Ρυθμίσεις → Απόρρητο και ασφάλεια → Ομιλία και δοκιμάστε ξανά. (Δεν είναι αίτημα άδειας μικροφώνου.)",
@@ -310,32 +459,15 @@ export const el: Record<keyof typeof en, string> = {
   dictationErrorGroqApi:
     "Η υπαγόρευση cloud απέτυχε. Ελέγξτε τη σύνδεση στο διαδίκτυο και το κλειδί Groq και δοκιμάστε ξανά.",
 
-  dictationUnavailableUnsupported:
-    "Η υπαγόρευση δεν είναι διαθέσιμη — προσθέστε ένα δωρεάν κλειδί Groq στις Ρυθμίσεις για αυτή τη γλώσσα",
-
-  dictationUnavailableOffline:
-    "Η υπαγόρευση δεν είναι διαθέσιμη — απαιτείται σύνδεση στο διαδίκτυο",
-
-  dictationGroqRemainingToday: "Υπολειπόμενα αιτήματα Groq σήμερα",
-
   dictationOpenSpeechSettings: "Άνοιγμα ρυθμίσεων ομιλίας",
 
   dictationOpenSpeechLanguageSettings: "Εγκατάσταση γλώσσας ομιλίας",
 
   dictationOpenAppSettings: "Άνοιγμα ρυθμίσεων",
 
-  groqApiKeyLabel: "Κλειδί Groq API (υπαγόρευση cloud)",
-
-  groqApiKeyHint:
-    "Απαιτείται για γλώσσες που δεν υποστηρίζουν τα Windows (π.χ. ελληνικά). Δωρεάν κλειδί στο console.groq.com. Μπορείτε επίσης να ορίσετε τη μεταβλητή περιβάλλοντος GROQ_API_KEY.",
-
   mute: "Σίγαση",
 
   unmute: "Ξεσίγαση",
-
-  teachMusic: "Διδασκαλία",
-
-  stopTeaching: "Διακοπή διδασκαλίας",
 
   musicLesson: "Μάθημα μουσικής",
 
@@ -359,15 +491,12 @@ export const el: Record<keyof typeof en, string> = {
 
   importedSongs: "Εισαγμένα",
 
-  playingNote: "Παίζει",
-
-  waitingForNote: "Παίξε",
-
   lessonComplete: "Το τραγούδι ολοκληρώθηκε!",
 
   upcomingNotes: "Επόμενες νότες",
 
-  songNeedsOctaves: "Μετακινήστε το πιάνο στο {range} για να καλύψει το τραγούδι",
+  songNeedsOctaves:
+    "Μετακινήστε το πιάνο στο {range} για να καλύψει το τραγούδι",
 
   songWiderThanPiano:
     "Το τραγούδι είναι μεγαλύτερο από 5 οκτάβες — κάποιες νότες είναι εκτός. Χρησιμοποιήστε ◀ ▶ για μετατόπιση.",
@@ -392,11 +521,11 @@ export const el: Record<keyof typeof en, string> = {
 
   octaveCount5: "5 οκτάβες",
 
-  showKeyboardModeToggle: "Εμφάνιση εναλλαγής πληκτρολογίου / συνθετητή",
-
   keyboardSectionMode: "Λειτουργία τμήματος πληκτρολογίου",
 
   inputAreaNormal: "Κανονική προβολή",
+
+  teachingKeyboardFocus: "Εστίαση",
 
   inputAreaCompact: "Μεγιστοποίηση πληκτρολογίου και trackpad",
 
@@ -409,12 +538,6 @@ export const el: Record<keyof typeof en, string> = {
   keyTextColor: "Χρώμα κειμένου πλήκτρων",
 
   mousePanelColor: "Πάνελ ποντικιού",
-
-  chooseBackgroundImage: "Επιλογή εικόνας φόντου",
-
-  removeBackgroundImage: "Αφαίρεση εικόνας φόντου",
-
-  backgroundImageOpacity: "Ορατότητα εικόνας φόντου",
 
   newProfileFileName: "Όνομα νέου αρχείου προφίλ",
 
@@ -436,14 +559,11 @@ export const el: Record<keyof typeof en, string> = {
 
   updateFailed: "Η ενημέρωση απέτυχε:",
 
-  updateRetry: "Επανάληψη",
-
   checkForUpdates: "Έλεγχος για ενημερώσεις",
 
   updateUpToDate: "Έχετε την τελευταία έκδοση.",
 
   updateCheckFailed: "Δεν ήταν δυνατός ο έλεγχος για ενημερώσεις.",
-
 
   settingsVisibleSections: "Ορατά τμήματα",
 
@@ -451,60 +571,51 @@ export const el: Record<keyof typeof en, string> = {
 
   settingsToolsMaintenance: "Εργαλεία & Συντήρηση",
 
-  quickActionLabel: "Ετικέτα",
-
-  quickActionTarget: "Στόχος (εφαρμογή ή URL)",
-
-  quickActionTypeApp: "Εφαρμογή",
-
-  quickActionTypeUrl: "URL",
-
-  quickActionAdd: "Προσθήκη ενέργειας",
-
-  quickActionDelete: "Διαγραφή",
-
-  quickActionSearchApps: "Αναζήτηση εγκατεστημένων προγραμμάτων…",
-
-  quickActionBrowse: "Εξερεύνηση…",
-
-  quickActionLoadingApps: "Φόρτωση εγκατεστημένων προγραμμάτων…",
-
-  quickActionNoApps: "Δεν βρέθηκαν προγράμματα.",
-
   settingsAbout: "Σχετικά",
 
-  settingsCompanion: "Companion",
-  companionDescription: "Pair an Android tablet to control this PC over Wi-Fi. The tablet becomes the control surface while connected.",
-  companionBridgeRunning: "Bridge running",
-  companionBridgeStopped: "Bridge stopped",
-  companionPort: "Port",
-  companionSession: "Session",
-  companionSessionIdle: "Idle",
-  companionSessionActive: "Active",
-  companionSessionReconnecting: "Reconnecting",
-  companionConnectedDevice: "Connected device",
-  companionAudioRouting: "Audio routing",
-  companionAudioHost: "Host PC",
+  settingsCompanion: "Συνοδός",
+  companionDescription:
+    "Συνδέστε ένα tablet Android για να ελέγχετε αυτόν τον υπολογιστή μέσω Wi‑Fi. Το tablet γίνεται η επιφάνεια ελέγχου όσο είναι συνδεδεμένο.",
+  companionDownloadsHint:
+    "Κατεβάστε το APK του tablet και τους εγκαταστάτες Windows από τον ιστότοπο λήψεων.",
+  companionOpenDownloads: "Άνοιγμα ιστότοπου λήψεων",
+  companionBridgeRunning: "Η γέφυρα εκτελείται",
+  companionBridgeStopped: "Η γέφυρα σταμάτησε",
+  companionPort: "Θύρα",
+  companionSession: "Συνεδρία",
+  companionSessionIdle: "Αδρανής",
+  companionSessionActive: "Ενεργή",
+  companionSessionReconnecting: "Επανασύνδεση",
+  companionConnectedDevice: "Συνδεδεμένη συσκευή",
+  companionAudioRouting: "Δρομολόγηση ήχου",
+  companionAudioHost: "Υπολογιστής",
   companionAudioTablet: "Tablet",
-  companionStart: "Start bridge",
-  companionStop: "Stop bridge",
-  companionRefreshQr: "New pairing code",
-  companionQrHint: "Scan this QR with ReachPanel Companion on your tablet.",
-  companionCopyPayload: "Copy pairing JSON",
-  companionCopied: "Pairing JSON copied",
-  companionPairedDevices: "Paired devices",
-  companionNoDevices: "No tablets paired yet.",
-  companionRevoke: "Revoke",
-  companionRevoked: "Device revoked",
-  companionDeviceRevokedBadge: "Revoked",
-  companionLastSeen: "Last seen",
-  companionCandidateIps: "Detected local IPs",
-  companionUsbTitle: "USB tether (no Wi-Fi)",
-  companionUsbStep1: "On the Android tablet: Settings ? Network ? Hotspot & tethering ? enable USB tethering.",
-  companionUsbStep2: "Connect the tablet to this PC with a data USB cable (not charge-only).",
-  companionUsbStep3: "Click New pairing code so the QR uses the USB network IP (often 192.168.42.x or 192.168.137.x).",
-  companionUsbStep4: "On the tablet, scan the updated QR (or paste JSON). Same protocol as Wi-Fi.",
-  companionUsbStep5: "Already paired? Scanning the new QR updates the IP and reconnects when the host ID matches.",
+  companionStart: "Έναρξη γέφυρας",
+  companionStop: "Διακοπή γέφυρας",
+  companionRefreshQr: "Νέος κωδικός σύζευξης",
+  companionQrHint:
+    "Σαρώστε αυτό το QR με το ReachPanel Συνοδός στο tablet σας.",
+  companionQrAlt: "QR σύζευξης Συνοδού",
+  companionCopyPayload: "Αντιγραφή JSON σύζευξης",
+  companionCopied: "Το JSON σύζευξης αντιγράφηκε",
+  companionPairedDevices: "Συζευγμένες συσκευές",
+  companionNoDevices: "Δεν υπάρχουν ακόμη συζευγμένα tablet.",
+  companionRevoke: "Ανάκληση",
+  companionRevoked: "Η συσκευή ανακλήθηκε",
+  companionDeviceRevokedBadge: "Ανακλημένη",
+  companionLastSeen: "Τελευταία εμφάνιση",
+  companionCandidateIps: "Ανιχνευμένες τοπικές IP",
+  companionUsbTitle: "Σύνδεση USB (χωρίς Wi‑Fi)",
+  companionUsbStep1:
+    "Στο tablet Android: Ρυθμίσεις → Δίκτυο → Hotspot και κοινή χρήση → ενεργοποιήστε το USB tethering.",
+  companionUsbStep2:
+    "Συνδέστε το tablet σε αυτόν τον υπολογιστή με καλώδιο USB δεδομένων (όχι μόνο φόρτισης).",
+  companionUsbStep3:
+    "Κάντε κλικ στο «Νέος κωδικός σύζευξης» ώστε το QR να χρησιμοποιεί την IP του δικτύου USB (συχνά 192.168.42.x ή 192.168.137.x).",
+  companionUsbStep4:
+    "Στο tablet, σαρώστε το ενημερωμένο QR (ή επικολλήστε JSON). Ίδιο πρωτόκολλο με το Wi‑Fi — χωρίς ειδικό πρόγραμμα οδήγησης USB.",
+  companionUsbStep5:
+    "Ήδη συζευγμένο; Η σάρωση του νέου QR ενημερώνει την IP και επανασυνδέει χωρίς πλήρη επανασύζευξη όταν ταιριάζει το host ID.",
 
   aboutDescription:
     "Εικονικό πληκτρολόγιο και ποντίκι προσβασιμότητας για Windows.",
@@ -523,6 +634,7 @@ export const el: Record<keyof typeof en, string> = {
 
   aboutWebsite: "Ιστοσελίδα",
 
-  aboutEmail: "Email",
+  aboutDownloads: "Downloads",
 
-};
+  aboutEmail: "Email",
+} satisfies Record<keyof typeof en, string>;

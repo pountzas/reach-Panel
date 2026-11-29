@@ -1,11 +1,13 @@
 import { en } from "./en";
 
-export const fr: Record<keyof typeof en, string> = {
+export const fr = {
   appTitle: "ReachPanel",
 
   collapse: "Réduire",
 
   expand: "Développer",
+
+  resizeWindowHeight: "Redimensionner la hauteur de la fenêtre",
 
   minimizeSection: "Réduire",
 
@@ -17,25 +19,44 @@ export const fr: Record<keyof typeof en, string> = {
 
   close: "Fermer",
 
+  cancel: "Annuler",
+
   add: "Ajouter",
-
-  appNotInstalled: "{app} n’est pas installé.",
-
-  installApp: "Installer",
 
   profile: "Profil",
 
   accessibilityScreen: "Écran d’accessibilité",
 
-  miniMode: "Mode Mini",
+  modesSection: "Mode",
 
   modeNormal: "Normal",
 
-  modeMini: "Mini",
+  modeFocus: "Focus",
+
+  modeFocusDescription:
+    "Le clavier apparaît lorsque vous touchez un champ de texte",
+
+  focusModeHiddenTip:
+    "Clavier masqué : aucun champ de texte sélectionné. Touchez un champ de texte pour le réafficher.",
+
+  dontShowAgain: "Ne plus afficher",
+
+  modeMic: "Micro",
 
   modeTeaching: "Enseignement",
 
   modeCompanion: "Compagnon",
+
+  modeMenuOpen: "Choisir le mode",
+
+  modeMenuTitle: "Modes",
+
+  modeMenuShowKeyboard: "Afficher le clavier",
+
+  modeMenuCloseApp: "Fermer l’application",
+
+  modeCompanionUnavailable:
+    "Indisponible tant que le pont companion n’est pas démarré ou qu’aucune tablette n’est appariée (Réglages → Compagnon).",
 
   teachingLessonMusic: "Musique",
 
@@ -43,29 +64,131 @@ export const fr: Record<keyof typeof en, string> = {
 
   teachingLessonLanguage: "Langue",
 
+  teachingTabSpelling: "Orthographe",
+  teachingTabFreeWrite: "Écriture libre",
+  freeWriteNotepad: "Bloc-notes",
+  freeWriteClearAll: "Tout effacer",
+  freeWriteClearConfirm: "Effacer tout le brouillon du bloc-notes ?",
+  freeWriteZoomIn: "Zoom avant",
+  freeWriteZoomOut: "Zoom arrière",
+  freeWriteWordWrap: "Retour à la ligne",
+  freeWriteLineNumbers: "Numéros de ligne",
+  freeWriteNotepadEmpty: "Tapez des notes ici…",
+  freeWriteOpenPdf: "Ouvrir un PDF…",
+  freeWriteClosePdf: "Fermer le PDF",
+  freeWritePdfMissing: "Ce fichier PDF est introuvable.",
+  freeWritePdfEmpty: "Ouvrez un PDF à lire à côté de vos notes.",
+  freeWritePdfPrevPage: "Page précédente",
+  freeWritePdfGoToPage: "Aller à la page",
+  freeWritePdfNextPage: "Page suivante",
+  freeWritePdfPointer: "Pointeur",
+  freeWritePdfPen: "Stylo",
+  freeWritePdfEraser: "Gomme",
+  freeWritePdfTextTool: "Texte",
+  freeWritePdfUndo: "Annuler",
+  freeWritePdfRedo: "Rétablir",
+  freeWritePdfClearAll: "Tout effacer",
+  freeWritePdfClearAllConfirm:
+    "Effacer toute l’encre et le texte de ce PDF ? La copie de travail Reach sera supprimée.",
+  freeWritePdfDeleteText: "Supprimer le texte",
+  freeWritePdfExport: "Exporter le PDF…",
+  freeWritePdfExportFrom: "De",
+  freeWritePdfExportTo: "À",
+  freeWritePdfExportAll: "Toutes les pages",
+  freeWritePdfExportCurrent: "Page actuelle",
+  freeWritePdfExportSave: "Exporter…",
+  freeWritePdfExportCancel: "Annuler",
+  freeWritePdfExportInvalidRange: "Entrez une plage De/À valide.",
+  freeWritePdfExportSuccess: "PDF exporté.",
+
   comingSoon: "Bientôt disponible",
 
   mathLessonTitle: "Mathématiques",
 
   languageLessonTitle: "Langue",
 
+  languageLesson: "Leçon de langue",
+
+  selectLanguagePack: "Choisir une liste de mots",
+
+  languagePackBuiltIn: "Listes intégrées",
+
+  languagePrompt: "Épelez ce mot",
+
+  languageYourAnswer: "Votre réponse",
+
+  languageCheck: "Vérifier",
+
+  languageIncorrect: "Pas encore — réessayez",
+
+  languageUpcomingTasks: "Mots suivants",
+
+  languageAgeBand: "Tranche d'âge",
+
+  languageLessonLanguage: "Langue",
+
+  languageLessonLangEl: "Grec",
+
+  languageLessonLangEn: "Anglais",
+
+  languageAgeBandEarly: "Jeune (6–8)",
+
+  languageAgeBandPrimary: "Primaire (9–11)",
+
+  languageAgeBandLowerSecondary: "Collège (12–14)",
+
+  languageAgeBandUpperSecondary: "Lycée (15+)",
+
+  languageLessonIgnoreCase: "Ignorer la casse",
+
+  languageLessonIgnoreTones: "Ignorer les accents à la vérification",
+
+  languageLessonTonesOff: "Accents : non exigés",
+
+  languageLessonTonesOn: "Accents : exigés",
+
+  languageNewList: "Nouvelle liste de mots",
+
+  languageNewListTitle: "Titre de la liste",
+
+  languageNewListWords: "Mots (un par ligne)",
+
+  languageNewListSave: "Enregistrer la liste",
+
+  languageNewListCancel: "Annuler",
+
+  languageNewListEmpty: "Ajoutez au moins un mot",
+  languagePressPlayToSpell: "Appuyez sur Lire pour commencer l'orthographe",
+  languageNewListKeyboardHint:
+    "Utilisez le clavier pour saisir le titre et les mots à gauche",
+
+  languagePackMyLists: "Mes listes",
+
+  deleteLanguagePack: "Supprimer la liste",
+
+  confirmDeleteLanguagePack: "Supprimer « {title} » ?",
+
   modeTabletsHint:
-    "Normal et Mini sont un clavier de saisie. Enseignement ouvre les leçons ; Musique affiche le synthétiseur. Compagnon démarre le pont tablette ; il n'est sélectionné que lorsqu'une tablette est connectée.",
+    "Normal et Focus sont un clavier de saisie. Enseignement ouvre les leçons ; Musique affiche le synthétiseur. Compagnon reste indisponible tant que le pont n’est pas démarré ou qu’aucune tablette n’est appariée ; sélectionné quand une tablette est connectée.",
 
-  miniModeAutoDescription:
-    "Sur un seul écran ou une configuration en miroir, le clavier apparaît automatiquement lorsque vous touchez un champ de saisie.",
+  showTeachingInputHelpers:
+    "Afficher les aides à la saisie en mode Enseignement",
 
-  miniModeOverrideLabel: "Mode Mini",
+  showTeachingInputHelpersDescription:
+    "Barre de suggestions et micro pendant l’enseignement.",
 
-  miniModeOverrideAuto: "Automatique",
+  focusModeOverrideLabel: "Mode Focus",
 
-  miniModeOverrideOn: "Activé",
+  focusModeTransparent: "Clavier transparent",
 
-  miniModeOverrideOff: "Désactivé",
+  inputPreviewLabel: "Champ cible",
 
-  miniModeTransparent: "Clavier transparent",
+  inputPreviewWaiting: "Aperçu en attente…",
 
-  miniModeTransparentDescription:
+  inputPreviewPanelOccluded: "Aperçu indisponible",
+  inputPreviewNoInput: "Aucun champ de texte sélectionné",
+
+  focusModeTransparentDescription:
     "Afficher les touches avec des contours uniquement pour voir les applications en arrière-plan.",
 
   transparentKeyColor: "Couleur des touches transparentes",
@@ -76,12 +199,7 @@ export const fr: Record<keyof typeof en, string> = {
 
   transparentKeyColorSilver: "Argent",
 
-  miniModeCollapse: "Retour au Mode Mini",
-
-  largeHeaders: "En-têtes larges pour un redimensionnement plus facile",
-
-  largeHeadersHint:
-    "Double la hauteur des en-têtes et des boutons. Faites glisser la zone vide de l’en-tête pour changer la hauteur de la section ou de la fenêtre.",
+  focusModeCollapse: "Retour au mode Focus",
 
   primary: "Principal",
 
@@ -108,14 +226,6 @@ export const fr: Record<keyof typeof en, string> = {
   speedFast: "Rapide",
 
   speedVeryFast: "Très rapide",
-
-  quickActions: "Actions rapides",
-
-  showQuickActionsBar: "Afficher la barre d’actions rapides",
-
-  phrasesAndSuggestions: "Phrases et suggestions",
-
-  showPhrasesSection: "Afficher la section phrases",
 
   showSuggestionsBar: "Afficher la barre de suggestions",
 
@@ -144,31 +254,40 @@ export const fr: Record<keyof typeof en, string> = {
 
   showDictationControl: "Afficher la dictée (micro)",
 
+  showInputPreview: "Aperçu en direct du champ",
+
+  showInputPreviewFocusMode: "Aperçu en direct du champ (mode Focus)",
+
   taskbarPosition: "Position de la barre des tâches",
 
   taskbarPositionHint:
-    "Déplace la barre des tâches Windows vers un autre bord de l'écran. Windows 11 ne prend pas en charge gauche ni droite.",
+    "S'applique au moniteur d'accessibilité sélectionné ci-dessus. Haut ou bas uniquement. Windows 11 peut refuser le haut ; alors : Paramètres → Personnalisation → Barre des tâches.",
 
   taskbarPositionBottom: "Bas",
 
   taskbarPositionTop: "Haut",
 
-  taskbarPositionLeft: "Gauche",
-
-  taskbarPositionRight: "Droite",
-
-  taskbarPositionApplied: "Position de la barre des tâches mise à jour. Explorer a redémarré.",
+  taskbarPositionApplied:
+    "Position de la barre des tâches mise à jour. Explorer a redémarré.",
 
   taskbarPositionUnsupported:
     "Cette position de barre des tâches n'est pas prise en charge sur cette version de Windows.",
 
-  taskbarPositionFailed: "Impossible de modifier la position de la barre des tâches.",
+  taskbarPositionFailed:
+    "Impossible de modifier la position de la barre des tâches.",
 
   opacity: "Opacité",
+  keyboardFontSize: "Taille de police du clavier",
 
   appLanguage: "Langue de l’application",
 
   appLanguageHint: "Menus, phrases et parole",
+
+  launchAtWindowsSignIn: "Démarrer ReachPanel à la connexion Windows",
+  launchAtWindowsSignInHint:
+    "Désactiver retire ReachPanel du démarrage Windows",
+  launchAtWindowsSignInError:
+    "Impossible de mettre à jour le démarrage Windows",
 
   typingLanguage: "Langue de saisie",
 
@@ -176,9 +295,7 @@ export const fr: Record<keyof typeof en, string> = {
 
   onscreenLayout: "Disposition à l’écran",
 
-  onscreenLayoutHint: "Disposition des touches du clavier virtuel",
-
-  onscreenLayoutAuto: "Auto (suivre Windows)",
+  onscreenLayoutHint: "Correspond à la disposition clavier Windows active",
 
   languageEnglish: "Anglais",
 
@@ -194,12 +311,6 @@ export const fr: Record<keyof typeof en, string> = {
 
   languagePortuguese: "Portugais",
 
-
-  resetSettings: "Réinitialiser les paramètres",
-
-  resetSettingsHint:
-    "Restaure la disposition, la position du moniteur, les tailles des panneaux et tous les autres paramètres par défaut.",
-
   resetUi: "Réinitialiser l’interface",
 
   resetUiHint:
@@ -213,41 +324,70 @@ export const fr: Record<keyof typeof en, string> = {
   wipeProfileConfirm:
     "Effacer ce profil ? Toutes les actions rapides, macros, phrases, prédictions et paramètres seront réinitialisés.",
 
+  openLogsFolder: "Ouvrir le dossier des journaux",
+
+  copyDiagnostics: "Copier le diagnostic",
+
+  diagnosticsCopied: "Diagnostic copié",
+
+  openLogsFolderFailed: "Impossible d’ouvrir le dossier des journaux",
+
+  copyDiagnosticsFailed: "Impossible de copier le diagnostic",
+
+  sendLogs: "Envoyer les journaux",
+
+  sendLogsConsentTitle: "Envoyer ce diagnostic ?",
+
+  sendLogsPrivacyTyped: "Le texte saisi ou dicté n’est jamais consigné.",
+
+  sendLogsPrivacyUsername:
+    "Votre nom d’utilisateur Windows est retiré des chemins.",
+
+  sendLogsDestination:
+    "Envoyé vers l’hébergement de diagnostic ReachPanel dans l’UE (Supabase) et conservé 30 jours.",
+
+  sendLogsNoteLabel: "Note facultative",
+
+  sendLogsNoteHint:
+    "N’incluez pas de noms, d’adresses ni d’autres informations personnelles.",
+
+  sendLogsSend: "Envoyer",
+
+  sendLogsSending: "Envoi…",
+
+  sendLogsSuccessTitle: "Journaux envoyés",
+
+  sendLogsCopyId: "Copier",
+
+  sendLogsReportCopied: "Identifiant de rapport copié",
+
+  sendLogsFailed: "Impossible d’envoyer les journaux.",
+
+  sendLogsFailedRateLimited: "Trop de rapports. Réessayez plus tard.",
+
+  autoSendLogsWeekly: "Envoyer les journaux automatiquement chaque semaine",
+
+  autoSendLogsWeeklyDescription:
+    "Envoie le même rapport de diagnostic nettoyé que « Envoyer les journaux », une fois par semaine. Désactivé jusqu’à ce que vous l’activiez.",
+
+  autoSendLogsLastSent: "Dernier envoi : {date}",
+
   saveProfile: "Enregistrer le profil",
 
   profileSaved: "Profil enregistré.",
 
   deleteProfile: "Supprimer le profil",
 
-  deleteProfileConfirm: "Supprimer ce profil ? S’il est actif, un nouveau profil par défaut sera créé.",
+  deleteProfileConfirm:
+    "Supprimer ce profil ? S’il est actif, un nouveau profil par défaut sera créé.",
 
   profileDeleted: "Profil supprimé.",
 
   profileWiped: "Profil effacé.",
 
-  layoutEdit: "Modifier la disposition",
-
-  layoutEditDone: "Terminé",
-
   dragToMove: "Glisser pour déplacer",
 
-  macroBuilder: "Créateur de macros",
-
-  headTracking: "Suivi de tête",
-
-  phrases: "Phrases",
-
-  emergency: "Urgence",
-
-  showEmergency: "Urgence",
-
-  predictionsOff: "Prédictions désactivées",
-
   enable: "Activer",
-
-  suggest: "Suggestion :",
-
-  turnOff: "Désactiver",
 
   inputError: "Erreur de saisie :",
 
@@ -279,22 +419,33 @@ export const fr: Record<keyof typeof en, string> = {
 
   fnKeyModeLatched: "Verrouillé (Fn reste actif jusqu’à un nouvel appui)",
 
-  synthesizer: "Synthétiseur",
+  pcMicSendMode: "Le bouton micro envoie",
+  pcMicSendWinH: "Win+H (dictée vocale Windows)",
+  pcMicSendRightAlt: "Alt droit (FU Flow)",
+  pcMicSendCustom: "Touche personnalisée…",
+  pcMicSendHint:
+    "La touche Mic du clavier et le bouton micro réduit envoient ce raccourci au champ actif. Le préréglage Alt droit peut déclencher la confirmation de mot de passe Windows (FU Flow).",
+  pcMicCustomShortcut: "Raccourci personnalisé",
+  pcMicCustomRecord: "Enregistrer un raccourci…",
+  pcMicCustomRecording: "Appuyez sur des touches… (clic pour annuler)",
 
-  synthesizerHint: "Appuyez sur les touches pour jouer des notes",
+  groqApiKeyLabel: "Clé API Groq (dictée du companion)",
+
+  groqApiKeyHint:
+    "Utilisée pour la dictée de la tablette companion. Vous pouvez aussi définir la variable d’environnement GROQ_API_KEY. La clé reste sur ce PC.",
+
+  groqApiKeyLink: "Obtenir une clé API Groq gratuite",
+
+  synthesizer: "Synthétiseur",
 
   synthesizerVolume: "Volume",
 
-  dictationStart: "Démarrer la dictée",
+  dictationStart: "Saisie vocale",
 
-  dictationStop: "Arrêter la dictée",
-
-  dictationListening: "Écoute…",
+  micModeSelectInput: "Sélectionnez un champ de texte pour dicter",
 
   dictationErrorNoLanguage:
     "La reconnaissance vocale pour cette langue de saisie n’est pas installée. Ajoutez le pack vocal dans Paramètres Windows → Heure et langue → Parole, puis réessayez.",
-
-  dictationErrorUnavailable: "La dictée vocale n’est disponible que sous Windows.",
 
   dictationErrorSpeechPrivacy:
     "La reconnaissance vocale en ligne est désactivée dans Windows. Activez-la dans Confidentialité et sécurité → Parole, puis réessayez. (Ce n’est pas une demande d’autorisation du micro.)",
@@ -305,31 +456,15 @@ export const fr: Record<keyof typeof en, string> = {
   dictationErrorGroqApi:
     "Échec de la dictée cloud. Vérifiez votre connexion Internet et votre clé API Groq, puis réessayez.",
 
-  dictationUnavailableUnsupported:
-    "Dictée indisponible — ajoutez une clé API Groq gratuite dans les Paramètres pour cette langue",
-
-  dictationUnavailableOffline: "Dictée indisponible — une connexion Internet est requise",
-
-  dictationGroqRemainingToday: "Requêtes Groq restantes aujourd'hui",
-
   dictationOpenSpeechSettings: "Ouvrir les paramètres de parole",
 
   dictationOpenSpeechLanguageSettings: "Installer la langue de parole",
 
   dictationOpenAppSettings: "Ouvrir les Paramètres",
 
-  groqApiKeyLabel: "Clé API Groq (dictée cloud)",
-
-  groqApiKeyHint:
-    "Nécessaire pour les langues non prises en charge par Windows (ex. grec). Clé gratuite sur console.groq.com. Vous pouvez aussi définir la variable d’environnement GROQ_API_KEY.",
-
   mute: "Muet",
 
   unmute: "Réactiver le son",
-
-  teachMusic: "Enseigner",
-
-  stopTeaching: "Arrêter l’enseignement",
 
   musicLesson: "Leçon de musique",
 
@@ -352,10 +487,6 @@ export const fr: Record<keyof typeof en, string> = {
   builtInSongs: "Intégrées",
 
   importedSongs: "Importées",
-
-  playingNote: "Lecture",
-
-  waitingForNote: "Jouer",
 
   lessonComplete: "Chanson terminée !",
 
@@ -386,11 +517,11 @@ export const fr: Record<keyof typeof en, string> = {
 
   octaveCount5: "5 octaves",
 
-  showKeyboardModeToggle: "Afficher la bascule clavier / synthétiseur",
-
   keyboardSectionMode: "Mode de la section clavier",
 
   inputAreaNormal: "Vue normale",
+
+  teachingKeyboardFocus: "Focus",
 
   inputAreaCompact: "Maximiser clavier et pavé tactile",
 
@@ -403,12 +534,6 @@ export const fr: Record<keyof typeof en, string> = {
   keyTextColor: "Couleur du texte des touches",
 
   mousePanelColor: "Panneau souris",
-
-  chooseBackgroundImage: "Choisir une image de fond",
-
-  removeBackgroundImage: "Supprimer l’image de fond",
-
-  backgroundImageOpacity: "Visibilité de l’image de fond",
 
   newProfileFileName: "Nom du nouveau fichier de profil",
 
@@ -430,8 +555,6 @@ export const fr: Record<keyof typeof en, string> = {
 
   updateFailed: "Échec de la mise à jour :",
 
-  updateRetry: "Réessayer",
-
   checkForUpdates: "Rechercher les mises à jour",
 
   updateUpToDate: "Vous avez la dernière version.",
@@ -444,60 +567,51 @@ export const fr: Record<keyof typeof en, string> = {
 
   settingsToolsMaintenance: "Outils et maintenance",
 
-  quickActionLabel: "Libellé",
-
-  quickActionTarget: "Cible (app ou URL)",
-
-  quickActionTypeApp: "App",
-
-  quickActionTypeUrl: "URL",
-
-  quickActionAdd: "Ajouter une action",
-
-  quickActionDelete: "Supprimer",
-
-  quickActionSearchApps: "Rechercher des programmes installés…",
-
-  quickActionBrowse: "Parcourir…",
-
-  quickActionLoadingApps: "Chargement des programmes installés…",
-
-  quickActionNoApps: "Aucun programme correspondant.",
-
   settingsAbout: "À propos",
 
-  settingsCompanion: "Companion",
-  companionDescription: "Pair an Android tablet to control this PC over Wi-Fi. The tablet becomes the control surface while connected.",
-  companionBridgeRunning: "Bridge running",
-  companionBridgeStopped: "Bridge stopped",
+  settingsCompanion: "Compagnon",
+  companionDescription:
+    "Associez une tablette Android pour contrôler ce PC via Wi‑Fi. La tablette devient la surface de contrôle tant qu’elle est connectée.",
+  companionDownloadsHint:
+    "Téléchargez l’APK tablette et les installateurs Windows depuis le site de téléchargements.",
+  companionOpenDownloads: "Ouvrir le site de téléchargements",
+  companionBridgeRunning: "Pont en cours d’exécution",
+  companionBridgeStopped: "Pont arrêté",
   companionPort: "Port",
   companionSession: "Session",
-  companionSessionIdle: "Idle",
-  companionSessionActive: "Active",
-  companionSessionReconnecting: "Reconnecting",
-  companionConnectedDevice: "Connected device",
-  companionAudioRouting: "Audio routing",
-  companionAudioHost: "Host PC",
-  companionAudioTablet: "Tablet",
-  companionStart: "Start bridge",
-  companionStop: "Stop bridge",
-  companionRefreshQr: "New pairing code",
-  companionQrHint: "Scan this QR with ReachPanel Companion on your tablet.",
-  companionCopyPayload: "Copy pairing JSON",
-  companionCopied: "Pairing JSON copied",
-  companionPairedDevices: "Paired devices",
-  companionNoDevices: "No tablets paired yet.",
-  companionRevoke: "Revoke",
-  companionRevoked: "Device revoked",
-  companionDeviceRevokedBadge: "Revoked",
-  companionLastSeen: "Last seen",
-  companionCandidateIps: "Detected local IPs",
-  companionUsbTitle: "USB tether (no Wi-Fi)",
-  companionUsbStep1: "On the Android tablet: Settings ? Network ? Hotspot & tethering ? enable USB tethering.",
-  companionUsbStep2: "Connect the tablet to this PC with a data USB cable (not charge-only).",
-  companionUsbStep3: "Click New pairing code so the QR uses the USB network IP (often 192.168.42.x or 192.168.137.x).",
-  companionUsbStep4: "On the tablet, scan the updated QR (or paste JSON). Same protocol as Wi-Fi.",
-  companionUsbStep5: "Already paired? Scanning the new QR updates the IP and reconnects when the host ID matches.",
+  companionSessionIdle: "Inactif",
+  companionSessionActive: "Actif",
+  companionSessionReconnecting: "Reconnexion",
+  companionConnectedDevice: "Appareil connecté",
+  companionAudioRouting: "Routage audio",
+  companionAudioHost: "PC hôte",
+  companionAudioTablet: "Tablette",
+  companionStart: "Démarrer le pont",
+  companionStop: "Arrêter le pont",
+  companionRefreshQr: "Nouveau code d’association",
+  companionQrHint:
+    "Scannez ce QR avec ReachPanel Compagnon sur votre tablette.",
+  companionQrAlt: "QR d’association Compagnon",
+  companionCopyPayload: "Copier le JSON d’association",
+  companionCopied: "JSON d’association copié",
+  companionPairedDevices: "Appareils associés",
+  companionNoDevices: "Aucune tablette associée pour l’instant.",
+  companionRevoke: "Révoquer",
+  companionRevoked: "Appareil révoqué",
+  companionDeviceRevokedBadge: "Révoqué",
+  companionLastSeen: "Dernière activité",
+  companionCandidateIps: "IP locales détectées",
+  companionUsbTitle: "Partage USB (sans Wi‑Fi)",
+  companionUsbStep1:
+    "Sur la tablette Android : Paramètres → Réseau → Point d’accès et partage → activer le partage de connexion USB.",
+  companionUsbStep2:
+    "Connectez la tablette à ce PC avec un câble USB de données (pas charge seule).",
+  companionUsbStep3:
+    "Cliquez sur « Nouveau code d’association » pour que le QR utilise l’IP du réseau USB (souvent 192.168.42.x ou 192.168.137.x).",
+  companionUsbStep4:
+    "Sur la tablette, scannez le QR mis à jour (ou collez le JSON). Même protocole que le Wi‑Fi — pas de pile de pilotes USB spéciale.",
+  companionUsbStep5:
+    "Déjà associé ? Scanner le nouveau QR met à jour l’IP et reconnecte sans une nouvelle association complète lorsque l’ID hôte correspond.",
 
   aboutDescription: "Clavier et souris virtuels d’assistance pour Windows.",
 
@@ -515,6 +629,7 @@ export const fr: Record<keyof typeof en, string> = {
 
   aboutWebsite: "Site web",
 
-  aboutEmail: "E-mail",
+  aboutDownloads: "Downloads",
 
-};
+  aboutEmail: "E-mail",
+} satisfies Record<keyof typeof en, string>;

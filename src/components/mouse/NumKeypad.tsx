@@ -3,6 +3,9 @@ import { useAppStore } from "../../stores/appStore";
 import { KeyButton } from "../keyboard/KeyButton";
 import { useContainerSize } from "../../hooks/useContainerSize";
 import { computeKeyMetrics } from "../../lib/keyMetrics";
+import { effectiveKeyboardFontSize } from "../../lib/keyboardFontSize";
+import { commandFailure } from "../../lib/logIpc";
+import type { CommandResult } from "../../lib/types";
 
 const NUMPAD_ROW_COUNT = 5;
 
@@ -34,29 +37,33 @@ const NUMPAD_KEYS: NumpadKeyDef[] = [
 
 export function NumKeypad() {
   const settings = useAppStore((s) => s.settings);
-  const pollError = useAppStore((s) => s.pollError);
+  const setLastError = useAppStore((s) => s.setLastError);
   const { ref, height } = useContainerSize<HTMLDivElement>();
   const { keyHeight, spacing } = computeKeyMetrics(height, NUMPAD_ROW_COUNT);
-  const fontSize = settings.keyboardFontSize ?? 18;
+  const fontSize = effectiveKeyboardFontSize(
+    settings.keyboardFontSize,
+    keyHeight,
+  );
 
   const handleKey = async (key: string) => {
-    await invoke("cmd_press_key", { request: { key, modifiers: [] } });
-    await pollError();
+    const result = await invoke<CommandResult>("cmd_press_key", {
+      request: { key, modifiers: [] },
+    });
+    const failure = commandFailure(result);
+    if (failure) setLastError(failure);
   };
 
   return (
     <div
       ref={ref}
-      className="flex h-full min-h-0 w-full flex-col justify-center p-2"
-    >
+      className="flex h-full min-h-0 w-full flex-col justify-center p-2">
       <div
         className="grid w-full"
         style={{
           gridTemplateColumns: "repeat(4, 1fr)",
           gridTemplateRows: `repeat(${NUMPAD_ROW_COUNT}, ${keyHeight}px)`,
           gap: spacing,
-        }}
-      >
+        }}>
         {NUMPAD_KEYS.map((k) => (
           <KeyButton
             key={`${k.gridColumn}-${k.gridRow}-${k.key}`}

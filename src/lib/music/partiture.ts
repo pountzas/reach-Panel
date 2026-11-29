@@ -6,7 +6,7 @@ const TREBLE_TOP_DIATONIC = 5 * 7 + 3; // F5
 /** Bottom staff line is E4 → 8 steps below F5. */
 export const STAFF_STEP_COUNT = 8;
 
-const LETTER_INDEX: Record<string, number> = {
+const LETTER_INDEX: Partial<Record<string, number>> = {
   C: 0,
   D: 1,
   E: 2,
@@ -16,7 +16,8 @@ const LETTER_INDEX: Record<string, number> = {
   B: 6,
 };
 
-export type PartitureDuration = "whole" | "half" | "quarter" | "eighth" | "sixteenth";
+export type PartitureDuration =
+  "whole" | "half" | "quarter" | "eighth" | "sixteenth";
 
 export type PartitureNoteLayout = {
   pitch: string;
@@ -87,7 +88,9 @@ export function chooseDisplayOctaveShift(pitches: string[]): number {
     .filter((v): v is number => v != null);
   if (indices.length === 0) return 0;
 
-  const median = [...indices].sort((a, b) => a - b)[Math.floor(indices.length / 2)]!;
+  const median = [...indices].sort((a, b) => a - b)[
+    Math.floor(indices.length / 2)
+  ];
   // Staff center ≈ B4 (diatonic 4*7+6 = 34)
   const staffCenter = 4 * 7 + 6;
   const delta = median - staffCenter;
@@ -96,7 +99,10 @@ export function chooseDisplayOctaveShift(pitches: string[]): number {
   return 0;
 }
 
-export function pitchToStaffPos(pitch: string, displayOctaveShift: number): number | null {
+export function pitchToStaffPos(
+  pitch: string,
+  displayOctaveShift: number,
+): number | null {
   const idx = diatonicIndex(pitch);
   if (idx == null) return null;
   const shifted = idx + displayOctaveShift * 7;
@@ -125,12 +131,15 @@ export function ledgerLinePositions(staffPos: number): number[] {
 }
 
 export function layoutPartiture(notes: MusicNoteEvent[]): PartitureLayout {
-  const displayOctaveShift = chooseDisplayOctaveShift(notes.map((n) => n.pitch));
+  const displayOctaveShift = chooseDisplayOctaveShift(
+    notes.map((n) => n.pitch),
+  );
   const laidOut: PartitureNoteLayout[] = [];
 
   for (const note of notes) {
     // Keep 1:1 index alignment with song.notes for lesson highlight sync.
-    const staffPos = pitchToStaffPos(note.pitch, displayOctaveShift) ?? STAFF_STEP_COUNT / 2;
+    const staffPos =
+      pitchToStaffPos(note.pitch, displayOctaveShift) ?? STAFF_STEP_COUNT / 2;
     const duration = beatsToDuration(note.beats);
     laidOut.push({
       pitch: note.pitch,

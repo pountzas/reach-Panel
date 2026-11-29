@@ -13,6 +13,9 @@ import { useAppStore } from "../../stores/appStore";
 const STEP_PX = 6;
 const STAFF_PAD_TOP = 28;
 const STAFF_PAD_BOTTOM = 28;
+/** Clearance for note head + active ring beyond the extreme staff position. */
+const VERTICAL_CLEARANCE_PX = 14;
+const STEM_LEN_STEPS = 3.2;
 const NOTE_START_X = 52;
 const UNIT_ADVANCE_PX = 22;
 const NOTE_HEAD_RX = 5;
@@ -30,15 +33,59 @@ type PartitureViewProps = {
   completed: boolean;
 };
 
-function staffY(staffPos: number): number {
-  return STAFF_PAD_TOP + staffPos * STEP_PX;
+function staffY(staffPos: number, padTop: number): number {
+  return padTop + staffPos * STEP_PX;
 }
 
 function noteStemUp(staffPos: number): boolean {
   return staffPos >= STAFF_STEP_COUNT / 2;
 }
 
-function scrollDurationMs(song: MusicSong, activeIndex: number, indexDelta: number): number {
+/** Pads so ledger lines and stems for this song fit inside the SVG. */
+function computeStaffVerticalPads(notes: PartitureNoteLayout[]): {
+  padTop: number;
+  padBottom: number;
+  contentHeight: number;
+} {
+  let minStaff = 0;
+  let maxStaff = STAFF_STEP_COUNT;
+  for (const note of notes) {
+    minStaff = Math.min(minStaff, note.staffPos);
+    maxStaff = Math.max(maxStaff, note.staffPos);
+    for (const ledger of ledgerLinePositions(note.staffPos)) {
+      minStaff = Math.min(minStaff, ledger);
+      maxStaff = Math.max(maxStaff, ledger);
+    }
+    if (note.duration !== "whole") {
+      if (noteStemUp(note.staffPos)) {
+        minStaff = Math.min(minStaff, note.staffPos - STEM_LEN_STEPS);
+      } else {
+        maxStaff = Math.max(maxStaff, note.staffPos + STEM_LEN_STEPS);
+      }
+    }
+  }
+
+  const staffBlock = STAFF_STEP_COUNT * STEP_PX;
+  const padTop = Math.max(
+    STAFF_PAD_TOP,
+    VERTICAL_CLEARANCE_PX - minStaff * STEP_PX,
+  );
+  const padBottom = Math.max(
+    STAFF_PAD_BOTTOM,
+    maxStaff * STEP_PX + VERTICAL_CLEARANCE_PX - staffBlock,
+  );
+  return {
+    padTop,
+    padBottom,
+    contentHeight: padTop + staffBlock + padBottom,
+  };
+}
+
+function scrollDurationMs(
+  song: MusicSong,
+  activeIndex: number,
+  indexDelta: number,
+): number {
   if (indexDelta === 0) return SCROLL_MS_MIN;
   if (Math.abs(indexDelta) > 1) return SCROLL_MS_JUMP;
 
@@ -53,18 +100,20 @@ function NoteGlyph({
   color,
   opacity,
   active,
+  padTop,
 }: {
   note: PartitureNoteLayout;
   x: number;
   color: string;
   opacity: number;
   active: boolean;
+  padTop: number;
 }) {
-  const cy = staffY(note.staffPos);
+  const cy = staffY(note.staffPos, padTop);
   const filled = note.duration !== "whole" && note.duration !== "half";
   const hasStem = note.duration !== "whole";
   const stemUp = noteStemUp(note.staffPos);
-  const stemLen = STEP_PX * 3.2;
+  const stemLen = STEP_PX * STEM_LEN_STEPS;
   const stemX = stemUp ? x + NOTE_HEAD_RX - 1 : x - NOTE_HEAD_RX + 1;
   const stemY1 = cy;
   const stemY2 = stemUp ? cy - stemLen : cy + stemLen;
@@ -76,15 +125,14 @@ function NoteGlyph({
     <g
       className={`partiture-note${active ? " partiture-note-active" : ""}`}
       style={{ opacity, color }}
-      data-active={active ? "true" : undefined}
-    >
+      data-active={active ? "true" : undefined}>
       {ledgers.map((pos) => (
         <line
           key={`ledger-${pos}`}
           x1={x - 9}
           x2={x + 9}
-          y1={staffY(pos)}
-          y2={staffY(pos)}
+          y1={staffY(pos, padTop)}
+          y2={staffY(pos, padTop)}
           stroke="currentColor"
           strokeWidth={1.25}
         />
@@ -96,8 +144,7 @@ function NoteGlyph({
           fill="currentColor"
           fontSize={14}
           fontFamily="serif"
-          textAnchor="middle"
-        >
+          textAnchor="middle">
           ♯
         </text>
       )}
@@ -149,13 +196,18 @@ function NoteGlyph({
   );
 }
 
-export function PartitureView({ song, activeIndex, completed }: PartitureViewProps) {
+export function PartitureView({
+  song,
+  activeIndex,
+  completed,
+}: PartitureViewProps) {
   const settings = useAppStore((s) => s.settings);
   const surface = getSurfaceColors(settings.appBgColor);
   const { t } = useTranslation();
   const viewportRef = useRef<HTMLDivElement>(null);
   const prevIndexRef = useRef(activeIndex);
   const [viewportWidth, setViewportWidth] = useState(0);
+  const [viewportHeight, setViewportHeight] = useState(0);
   const [transitionMs, setTransitionMs] = useState(320);
 
   const layout = useMemo(
@@ -174,20 +226,40 @@ export function PartitureView({ song, activeIndex, completed }: PartitureViewPro
     return xs;
   }, [layout]);
 
+  const vertical = useMemo(
+    () =>
+      layout && layout.notes.length > 0
+        ? computeStaffVerticalPads(layout.notes)
+        : {
+            padTop: STAFF_PAD_TOP,
+            padBottom: STAFF_PAD_BOTTOM,
+            contentHeight:
+              STAFF_PAD_TOP + STAFF_STEP_COUNT * STEP_PX + STAFF_PAD_BOTTOM,
+          },
+    [layout],
+  );
+
   const svgWidth = Math.max(
     200,
     (positions[positions.length - 1] ?? NOTE_START_X) + 40,
   );
-  const svgHeight = STAFF_PAD_TOP + STAFF_STEP_COUNT * STEP_PX + STAFF_PAD_BOTTOM;
+  const svgHeight = Math.max(vertical.contentHeight, viewportHeight);
+  const padTop =
+    vertical.padTop + Math.max(0, (svgHeight - vertical.contentHeight) / 2);
 
   useLayoutEffect(() => {
     const viewport = viewportRef.current;
     if (!viewport) return;
-    const measure = () => setViewportWidth(viewport.clientWidth);
+    const measure = () => {
+      setViewportWidth(viewport.clientWidth);
+      setViewportHeight(viewport.clientHeight);
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(viewport);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+    };
   }, [song?.id]);
 
   useLayoutEffect(() => {
@@ -217,8 +289,7 @@ export function PartitureView({ song, activeIndex, completed }: PartitureViewPro
         backgroundColor: surface.panelBg,
         borderColor: surface.panelBorder,
         color: surface.panelText,
-      }}
-    >
+      }}>
       <div className="flex items-baseline justify-between gap-2">
         <span className="text-sm font-semibold">{t("partiture")}</span>
         {octaveMark && (
@@ -230,32 +301,28 @@ export function PartitureView({ song, activeIndex, completed }: PartitureViewPro
       {!song || !layout || layout.notes.length === 0 ? (
         <div
           className="flex flex-1 items-center justify-center text-xs"
-          style={{ color: surface.panelMutedText }}
-        >
+          style={{ color: surface.panelMutedText }}>
           —
         </div>
       ) : (
         <div
           ref={viewportRef}
-          className="partiture-viewport relative min-h-0 flex-1 overflow-hidden"
-        >
+          className="partiture-viewport relative min-h-0 flex-1 overflow-hidden">
           <div
             className="partiture-track absolute inset-y-0 left-0"
             style={{
               width: svgWidth,
               transform: `translate3d(${trackOffsetPx}px, 0, 0)`,
               transitionDuration: `${transitionMs}ms`,
-            }}
-          >
+            }}>
             <svg
               width={svgWidth}
               height={svgHeight}
               viewBox={`0 0 ${svgWidth} ${svgHeight}`}
               role="img"
-              aria-label={t("partiture")}
-            >
+              aria-label={t("partiture")}>
               {Array.from({ length: 5 }, (_, i) => {
-                const y = staffY(i * 2);
+                const y = staffY(i * 2, padTop);
                 return (
                   <line
                     key={`staff-${i}`}
@@ -271,11 +338,10 @@ export function PartitureView({ song, activeIndex, completed }: PartitureViewPro
               })}
               <text
                 x={14}
-                y={staffY(6) + 2}
+                y={staffY(6, padTop) + 2}
                 fill={surface.panelText}
                 fontSize={36}
-                fontFamily="serif"
-              >
+                fontFamily="serif">
                 𝄞
               </text>
               {layout.notes.map((note, index) => {
@@ -290,6 +356,7 @@ export function PartitureView({ song, activeIndex, completed }: PartitureViewPro
                     color={isActive ? "#92400e" : surface.panelText}
                     opacity={isActive ? 1 : isPast ? 0.35 : 0.85}
                     active={isActive}
+                    padTop={padTop}
                   />
                 );
               })}

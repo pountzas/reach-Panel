@@ -1,10 +1,11 @@
-﻿export const en = {
-
+export const en = {
   appTitle: "ReachPanel",
 
   collapse: "Collapse",
 
   expand: "Expand",
+
+  resizeWindowHeight: "Resize window height",
 
   minimizeSection: "Minimize",
 
@@ -16,25 +17,43 @@
 
   close: "Close",
 
+  cancel: "Cancel",
+
   add: "Add",
-
-  appNotInstalled: "{app} is not installed.",
-
-  installApp: "Install",
 
   profile: "Profile",
 
   accessibilityScreen: "Accessibility Screen",
 
-  miniMode: "Mini Mode",
+  modesSection: "Mode",
 
-  modeNormal: "Normal",
+  modeNormal: "Standard",
 
-  modeMini: "Mini",
+  modeFocus: "Focus",
+
+  modeFocusDescription: "Keyboard appears when you tap a text field",
+
+  focusModeHiddenTip:
+    "Keyboard hidden: no text field selected. Tap a text field to bring it back.",
+
+  dontShowAgain: "Don't show again",
+
+  modeMic: "Mic",
 
   modeTeaching: "Teaching",
 
   modeCompanion: "Companion",
+
+  modeMenuOpen: "Choose mode",
+
+  modeMenuTitle: "Modes",
+
+  modeMenuShowKeyboard: "Show keyboard",
+
+  modeMenuCloseApp: "Close app",
+
+  modeCompanionUnavailable:
+    "Unavailable until you start the companion bridge or pair a tablet (Settings → Companion).",
 
   teachingLessonMusic: "Music",
 
@@ -42,29 +61,165 @@
 
   teachingLessonLanguage: "Language",
 
+  teachingTabSpelling: "Spelling",
+
+  teachingTabFreeWrite: "Free write",
+
+  freeWriteNotepad: "Notepad",
+
+  freeWriteClearAll: "Clear all",
+
+  freeWriteClearConfirm: "Clear the entire notepad draft?",
+
+  freeWriteZoomIn: "Zoom in",
+
+  freeWriteZoomOut: "Zoom out",
+
+  freeWriteWordWrap: "Word wrap",
+
+  freeWriteLineNumbers: "Line numbers",
+
+  freeWriteNotepadEmpty: "Type notes here…",
+
+  freeWriteOpenPdf: "Open PDF…",
+
+  freeWriteClosePdf: "Close PDF",
+
+  freeWritePdfMissing: "This PDF file could not be found.",
+
+  freeWritePdfEmpty: "Open a PDF to read beside your notes.",
+
+  freeWritePdfPrevPage: "Previous page",
+
+  freeWritePdfNextPage: "Next page",
+
+  freeWritePdfGoToPage: "Go to page",
+
+  freeWritePdfPointer: "Pointer",
+
+  freeWritePdfPen: "Pen",
+
+  freeWritePdfEraser: "Eraser",
+
+  freeWritePdfTextTool: "Text",
+
+  freeWritePdfUndo: "Undo",
+
+  freeWritePdfRedo: "Redo",
+
+  freeWritePdfClearAll: "Clear all",
+
+  freeWritePdfClearAllConfirm:
+    "Clear all ink and text for this PDF? This deletes the Reach working copy.",
+
+  freeWritePdfDeleteText: "Delete text",
+
+  freeWritePdfExport: "Export PDF…",
+
+  freeWritePdfExportFrom: "From",
+
+  freeWritePdfExportTo: "To",
+
+  freeWritePdfExportAll: "All pages",
+
+  freeWritePdfExportCurrent: "Current page",
+
+  freeWritePdfExportSave: "Export…",
+
+  freeWritePdfExportCancel: "Cancel",
+
+  freeWritePdfExportInvalidRange: "Enter a valid From/To page range.",
+
+  freeWritePdfExportSuccess: "PDF exported.",
+
   comingSoon: "Coming soon",
 
   mathLessonTitle: "Mathematics",
 
   languageLessonTitle: "Language",
 
+  languageLesson: "Language lesson",
+
+  selectLanguagePack: "Select word list",
+
+  languagePackBuiltIn: "Built-in lists",
+
+  languagePrompt: "Spell this word",
+
+  languageYourAnswer: "Your spelling",
+
+  languageCheck: "Check",
+
+  languageIncorrect: "Not quite — try again",
+
+  languageUpcomingTasks: "Upcoming words",
+
+  languageAgeBand: "Age band",
+
+  languageLessonLanguage: "Language",
+
+  languageLessonLangEl: "Greek",
+
+  languageLessonLangEn: "English",
+
+  languageAgeBandEarly: "Early (6–8)",
+
+  languageAgeBandPrimary: "Primary (9–11)",
+
+  languageAgeBandLowerSecondary: "Lower secondary (12–14)",
+
+  languageAgeBandUpperSecondary: "Upper secondary (15+)",
+
+  languageLessonIgnoreCase: "Ignore letter case when checking",
+
+  languageLessonIgnoreTones: "Ignore accent marks (tones) when checking",
+
+  languageLessonTonesOff: "Tones: not required",
+
+  languageLessonTonesOn: "Tones: required",
+
+  languageNewList: "New word list",
+
+  languageNewListTitle: "List title",
+
+  languageNewListWords: "Words (one per line)",
+
+  languageNewListSave: "Save list",
+
+  languageNewListCancel: "Cancel",
+
+  languageNewListEmpty: "Add at least one word",
+  languagePressPlayToSpell: "Press Play to start spelling",
+  languageNewListKeyboardHint:
+    "Use the keyboard to type in the title and word fields on the left",
+
+  languagePackMyLists: "My lists",
+
+  deleteLanguagePack: "Delete list",
+
+  confirmDeleteLanguagePack: "Delete “{title}”?",
+
   modeTabletsHint:
-    "Normal and Mini are typing keyboard. Teaching opens lessons; Music shows the synthesizer. Companion starts the tablet bridge; it is selected only while a tablet is connected.",
+    "Standard and Focus are typing keyboard. Teaching opens lessons; Music shows the synthesizer. Companion stays unavailable until the bridge is started or a tablet is paired; it becomes the selected mode while a tablet is connected.",
 
-  miniModeAutoDescription:
-    "On a single display or mirrored setup, the keyboard appears automatically when you tap an input field.",
+  showTeachingInputHelpers: "Show input helpers in Teaching mode",
 
-  miniModeOverrideLabel: "Mini Mode",
+  showTeachingInputHelpersDescription:
+    "Suggestions bar and mic while Teaching is active.",
 
-  miniModeOverrideAuto: "Auto",
+  focusModeOverrideLabel: "Focus mode",
 
-  miniModeOverrideOn: "On",
+  focusModeTransparent: "Transparent keyboard",
 
-  miniModeOverrideOff: "Off",
+  inputPreviewLabel: "Target input",
 
-  miniModeTransparent: "Transparent keyboard",
+  inputPreviewWaiting: "Waiting for preview…",
 
-  miniModeTransparentDescription:
+  inputPreviewPanelOccluded: "Preview unavailable",
+
+  inputPreviewNoInput: "No text field selected",
+
+  focusModeTransparentDescription:
     "Show keys with outlines only so you can see through to your apps.",
 
   transparentKeyColor: "Transparent key color",
@@ -75,12 +230,7 @@
 
   transparentKeyColorSilver: "Silver",
 
-  miniModeCollapse: "Back to Mini Mode",
-
-  largeHeaders: "Large headers for easier resize",
-
-  largeHeadersHint:
-    "Doubles header height and header buttons. Drag the empty header area to change section or window height.",
+  focusModeCollapse: "Back to Focus mode",
 
   primary: "Primary",
 
@@ -107,14 +257,6 @@
   speedFast: "Fast",
 
   speedVeryFast: "Very fast",
-
-  quickActions: "Quick Actions",
-
-  showQuickActionsBar: "Show quick actions bar",
-
-  phrasesAndSuggestions: "Phrases & Suggestions",
-
-  showPhrasesSection: "Show phrases section",
 
   showSuggestionsBar: "Show suggestions bar",
 
@@ -143,18 +285,18 @@
 
   showDictationControl: "Show dictation (mic)",
 
+  showInputPreview: "Live input preview",
+
+  showInputPreviewFocusMode: "Live input preview (Focus mode)",
+
   taskbarPosition: "Taskbar position",
 
   taskbarPositionHint:
-    "Applies to the accessibility monitor selected above. Extended displays: only that screen's taskbar changes. Mirrored/duplicate displays: all copies of that screen update together. Windows 11 stable may refuse top/left/right.",
+    "Applies to the accessibility monitor selected above. Extended displays: only that screen's taskbar changes. Mirrored/duplicate displays: all copies of that screen update together. Top or bottom only. Windows 11 may refuse top; if the move does not stick, use Settings → Personalization → Taskbar when a position control is available.",
 
   taskbarPositionBottom: "Bottom",
 
   taskbarPositionTop: "Top",
-
-  taskbarPositionLeft: "Left",
-
-  taskbarPositionRight: "Right",
 
   taskbarPositionApplied: "Taskbar position updated. Explorer restarted.",
 
@@ -164,10 +306,18 @@
   taskbarPositionFailed: "Could not change taskbar position.",
 
   opacity: "Opacity",
+  keyboardFontSize: "Keyboard font size",
 
   appLanguage: "App language",
 
-  appLanguageHint: "Menus, phrases, and speech",
+  appLanguageHint: "Menus and speech",
+
+  launchAtWindowsSignIn: "Start ReachPanel when Windows starts",
+
+  launchAtWindowsSignInHint:
+    "Turn off to remove ReachPanel from Windows startup",
+
+  launchAtWindowsSignInError: "Could not update Windows startup",
 
   typingLanguage: "Typing language",
 
@@ -175,9 +325,7 @@
 
   onscreenLayout: "On-screen layout",
 
-  onscreenLayoutHint: "Key arrangement shown on the virtual keyboard",
-
-  onscreenLayoutAuto: "Auto (follow Windows)",
+  onscreenLayoutHint: "Matches the active Windows keyboard layout",
 
   languageEnglish: "English",
 
@@ -193,24 +341,64 @@
 
   languagePortuguese: "Portuguese",
 
-  resetSettings: "Reset settings to defaults",
-
-  resetSettingsHint:
-
-    "Restores layout, monitor position, panel sizes, and all other settings to their defaults.",
-
   resetUi: "Reset UI",
 
   resetUiHint:
-    "Restores all settings (theme, visibility, layout, languages) to defaults. Keeps quick actions, macros, phrases, and predictions.",
+    "Restores all settings (theme, visibility, layout, languages) to defaults. Keeps predictions.",
 
   wipeProfile: "Wipe profile",
 
-  wipeProfileHint:
-    "Clears quick actions, macros, phrases, predictions, and head tracking, and resets all settings to defaults.",
+  wipeProfileHint: "Clears predictions and resets all settings to defaults.",
 
   wipeProfileConfirm:
-    "Wipe this profile? All quick actions, macros, phrases, predictions, and settings will be reset.",
+    "Wipe this profile? All predictions and settings will be reset.",
+
+  openLogsFolder: "Open logs folder",
+
+  copyDiagnostics: "Copy diagnostics",
+
+  diagnosticsCopied: "Diagnostics copied",
+
+  openLogsFolderFailed: "Couldn't open the logs folder",
+
+  copyDiagnosticsFailed: "Couldn't copy diagnostics",
+
+  sendLogs: "Send logs",
+
+  sendLogsConsentTitle: "Send these diagnostics?",
+
+  sendLogsPrivacyTyped: "Typed and dictated text is never logged.",
+
+  sendLogsPrivacyUsername: "Your Windows user name is removed from paths.",
+
+  sendLogsDestination:
+    "Sent to ReachPanel diagnostics hosting in the EU (Supabase) and kept for 30 days.",
+
+  sendLogsNoteLabel: "Optional note",
+
+  sendLogsNoteHint:
+    "Don't include names, addresses, or other personal information.",
+
+  sendLogsSend: "Send",
+
+  sendLogsSending: "Sending…",
+
+  sendLogsSuccessTitle: "Logs sent",
+
+  sendLogsCopyId: "Copy",
+
+  sendLogsReportCopied: "Report ID copied",
+
+  sendLogsFailed: "Couldn't send logs.",
+
+  sendLogsFailedRateLimited: "Too many reports. Try again later.",
+
+  autoSendLogsWeekly: "Send logs automatically every week",
+
+  autoSendLogsWeeklyDescription:
+    "Sends the same scrubbed diagnostic report as Send logs, once a week. Off until you turn this on.",
+
+  autoSendLogsLastSent: "Last sent: {date}",
 
   saveProfile: "Save profile",
 
@@ -225,29 +413,9 @@
 
   profileWiped: "Profile wiped.",
 
-  layoutEdit: "Edit layout",
-
-  layoutEditDone: "Done",
-
   dragToMove: "Drag to move",
 
-  macroBuilder: "Macro Builder",
-
-  headTracking: "Head Tracking",
-
-  phrases: "Phrases",
-
-  emergency: "Emergency",
-
-  showEmergency: "Emergency",
-
-  predictionsOff: "Predictions off",
-
   enable: "Enable",
-
-  suggest: "Suggest:",
-
-  turnOff: "Turn off",
 
   inputError: "Input error:",
 
@@ -279,23 +447,40 @@
 
   fnKeyModeLatched: "Latched (Fn stays on until tapped again)",
 
-  synthesizer: "Synthesizer",
+  pcMicSendMode: "Mic button sends",
 
-  synthesizerHint: "Tap keys to play notes",
+  pcMicSendWinH: "Win+H (Windows Voice typing)",
+
+  pcMicSendRightAlt: "Right Alt (FU Flow)",
+
+  pcMicSendCustom: "Custom key…",
+
+  pcMicSendHint:
+    "The keyboard Mic key and collapsed mic button send this shortcut to the focused field. The Right Alt preset may trigger Windows password confirmation (FU Flow).",
+
+  pcMicCustomShortcut: "Custom shortcut",
+
+  pcMicCustomRecord: "Record shortcut…",
+
+  pcMicCustomRecording: "Press keys… (click to cancel)",
+
+  groqApiKeyLabel: "Groq API key (companion dictation)",
+
+  groqApiKeyHint:
+    "Used for companion tablet dictation. You can also set the GROQ_API_KEY environment variable. The key stays on this PC.",
+
+  groqApiKeyLink: "Get a free Groq API key",
+
+  synthesizer: "Synthesizer",
 
   synthesizerVolume: "Volume",
 
-  dictationStart: "Start dictation",
+  dictationStart: "Voice typing",
 
-  dictationStop: "Stop dictation",
-
-  dictationListening: "Listening…",
+  micModeSelectInput: "Select a text field to dictate",
 
   dictationErrorNoLanguage:
     "Speech recognition for this typing language is not installed. Add the speech pack in Windows Settings → Time & language → Speech (or Language & region), then try again.",
-
-  dictationErrorUnavailable:
-    "Voice dictation is only available on Windows.",
 
   dictationErrorSpeechPrivacy:
     "Online speech recognition is turned off in Windows. Turn it on in Privacy & security → Speech, then try again. (This is not a microphone permission prompt.)",
@@ -306,31 +491,14 @@
   dictationErrorGroqApi:
     "Cloud dictation failed. Check your internet connection and Groq API key, then try again.",
 
-  dictationUnavailableUnsupported:
-    "Dictation unavailable — add a free Groq API key in Settings for this language",
-
-  dictationUnavailableOffline:
-    "Dictation unavailable — an internet connection is required",
-
-  dictationGroqRemainingToday: "Groq requests remaining today",
-
   dictationOpenSpeechSettings: "Open Speech settings",
   dictationOpenSpeechLanguageSettings: "Install speech language",
 
   dictationOpenAppSettings: "Open Settings",
 
-  groqApiKeyLabel: "Groq API key (cloud dictation)",
-
-  groqApiKeyHint:
-    "Needed for languages Windows doesn’t support (e.g. Greek). Get a free key at console.groq.com. You can also set the GROQ_API_KEY environment variable.",
-
   mute: "Mute",
 
   unmute: "Unmute",
-
-  teachMusic: "Teach",
-
-  stopTeaching: "Stop teaching",
 
   musicLesson: "Music lesson",
 
@@ -353,10 +521,6 @@
   builtInSongs: "Built-in",
 
   importedSongs: "Imported",
-
-  playingNote: "Playing",
-
-  waitingForNote: "Play",
 
   lessonComplete: "Song complete!",
 
@@ -387,11 +551,11 @@
 
   octaveCount5: "5 octaves",
 
-  showKeyboardModeToggle: "Show keyboard / synthesizer toggle",
-
   keyboardSectionMode: "Keyboard section mode",
 
   inputAreaNormal: "Normal view",
+
+  teachingKeyboardFocus: "Focus",
 
   inputAreaCompact: "Maximize keyboard and trackpad",
 
@@ -404,12 +568,6 @@
   keyTextColor: "Key text color",
 
   mousePanelColor: "Mouse panel",
-
-  chooseBackgroundImage: "Choose background image",
-
-  removeBackgroundImage: "Remove background image",
-
-  backgroundImageOpacity: "Background image visibility",
 
   newProfileFileName: "New profile file name",
 
@@ -431,8 +589,6 @@
 
   updateFailed: "Update failed:",
 
-  updateRetry: "Retry",
-
   checkForUpdates: "Check for updates",
 
   updateUpToDate: "You are on the latest version.",
@@ -445,32 +601,17 @@
 
   settingsToolsMaintenance: "Tools & Maintenance",
 
-  quickActionLabel: "Label",
-
-  quickActionTarget: "Target (app or URL)",
-
-  quickActionTypeApp: "App",
-
-  quickActionTypeUrl: "URL",
-
-  quickActionAdd: "Add action",
-
-  quickActionDelete: "Delete",
-
-  quickActionSearchApps: "Search installed programs…",
-
-  quickActionBrowse: "Browse…",
-
-  quickActionLoadingApps: "Loading installed programs…",
-
-  quickActionNoApps: "No matching programs found.",
-
   settingsAbout: "About",
 
   settingsCompanion: "Companion",
 
   companionDescription:
     "Pair an Android tablet to control this PC over Wi‑Fi. The tablet becomes the control surface while connected.",
+
+  companionDownloadsHint:
+    "Get the tablet APK and Windows installers from the downloads site.",
+
+  companionOpenDownloads: "Open downloads site",
 
   companionBridgeRunning: "Bridge running",
 
@@ -501,6 +642,8 @@
   companionRefreshQr: "New pairing code",
 
   companionQrHint: "Scan this QR with ReachPanel Companion on your tablet.",
+
+  companionQrAlt: "Companion pairing QR",
 
   companionCopyPayload: "Copy pairing JSON",
 
@@ -553,7 +696,7 @@
 
   aboutWebsite: "Website",
 
+  aboutDownloads: "Downloads",
+
   aboutEmail: "Email",
-
 } as const;
-

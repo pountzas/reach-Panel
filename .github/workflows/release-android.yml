@@ -4,19 +4,25 @@ on:
   push:
     branches: [main]
     paths:
-      - 'companion/**'
-      - 'docs/install/**'
-      - '.github/workflows/release-android.yml'
-      - '.github/workflows/deploy-install-site.yml'
+      - "companion/**"
+      - "docs/install/**"
+      - ".github/workflows/release-android.yml"
+      - ".github/workflows/deploy-install-site.yml"
 
 concurrency:
   group: release-android-${{ github.ref }}
+  queue: max
   cancel-in-progress: false
 
 jobs:
   release:
     if: "!contains(github.event.head_commit.message, '[skip ci]')"
     runs-on: ubuntu-latest
+    # Serialize with Windows release when both write downloads/latest.json.
+    concurrency:
+      group: downloads-latest-blob
+      queue: max
+      cancel-in-progress: false
     permissions:
       contents: write
 
@@ -26,9 +32,10 @@ jobs:
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          # eas-cli@latest (oclif autocomplete) requires Node >= 22
+          node-version: 22
           cache: npm
           cache-dependency-path: companion/package-lock.json
 
@@ -56,10 +63,10 @@ jobs:
             exit 1
           fi
 
-      - uses: expo/expo-github-action@v8
+      - uses: expo/expo-github-action@5273c2136bd09c2a341fe3340d3e767ce5a13015 # 9.0.2
         if: steps.bump.outputs.should_release == 'true'
         with:
-          eas-version: latest
+          eas-version: 25.2.0
           token: ${{ secrets.EXPO_TOKEN }}
 
       - name: Bump version files
@@ -115,7 +122,6 @@ jobs:
       - name: Upload APK to Vercel Blob (public download)
         if: steps.bump.outputs.should_release == 'true'
         id: blob
-        continue-on-error: true
         env:
           BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
         run: |
@@ -125,18 +131,31 @@ jobs:
             exit 1
           fi
           STABLE_URL=$(node companion/scripts/upload-apk-to-blob.mjs ReachPanel-Companion.apk ReachPanel-Companion.apk)
-          node companion/scripts/upload-apk-to-blob.mjs "ReachPanel-Companion-${{ steps.bump.outputs.new_version }}.apk" "ReachPanel-Companion-${{ steps.bump.outputs.new_version }}.apk" >/dev/null
           echo "apk_url=$STABLE_URL" >> "$GITHUB_OUTPUT"
           echo "Public APK URL (stable pathname): $STABLE_URL"
-          echo "Optional: set GitHub Actions variable INSTALL_APK_PUBLIC_URL to this URL for manual Deploy install site runs."
 
-      - name: Deploy install site with APK URL
-        if: steps.bump.outputs.should_release == 'true' && steps.blob.outcome == 'success'
+      - name: Install root dependencies
+        if: steps.bump.outputs.should_release == 'true'
+        run: npm ci
+
+      - name: Merge android into downloads manifest
+        if: steps.bump.outputs.should_release == 'true'
+        id: merge_downloads
+        env:
+          BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+        run: |
+          node scripts/merge-downloads-latest.mjs \
+            --platform android \
+            --version "${{ steps.bump.outputs.new_version }}" \
+            --apk-url "${{ steps.blob.outputs.apk_url }}"
+
+      - name: Deploy install site
+        if: steps.bump.outputs.should_release == 'true'
+        id: deploy_install
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-          APK_URL: ${{ steps.blob.outputs.apk_url }}
         run: |
           missing=()
           [ -z "$VERCEL_TOKEN" ] && missing+=("VERCEL_TOKEN")
@@ -146,12 +165,12 @@ jobs:
             echo "::error::Missing Vercel secrets for install site deploy: ${missing[*]}"
             exit 1
           fi
-          sed -i "s|__INSTALL_APK_PUBLIC_URL__|${APK_URL}|g" docs/install/index.html
-          npx vercel@latest deploy docs/install --prod --yes --token="$VERCEL_TOKEN"
+          npx vercel@64.5.0 deploy docs/install --prod --yes --token="$VERCEL_TOKEN"
 
       - name: Create GitHub pre-release
         if: steps.bump.outputs.should_release == 'true'
-        uses: softprops/action-gh-release@v2
+        id: github_release
+        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
           tag_name: companion-v${{ steps.bump.outputs.new_version }}
           name: ReachPanel Companion v${{ steps.bump.outputs.new_version }}
@@ -161,3 +180,19 @@ jobs:
           files: |
             ReachPanel-Companion-${{ steps.bump.outputs.new_version }}.apk
             ReachPanel-Companion.apk
+
+      - name: Remove old versioned APKs from Vercel Blob
+        if: >
+          steps.bump.outputs.should_release == 'true' &&
+          steps.blob.outcome == 'success' &&
+          steps.merge_downloads.outcome == 'success' &&
+          steps.deploy_install.outcome == 'success' &&
+          steps.github_release.outcome == 'success'
+        continue-on-error: true
+        env:
+          BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+          PREVIOUS_VERSION: ${{ steps.bump.outputs.previous_version }}
+        run: |
+          node scripts/cleanup-old-apk-blobs.mjs \
+            --previous-version "$PREVIOUS_VERSION" \
+            --sweep

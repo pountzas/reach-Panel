@@ -15,6 +15,7 @@ dist-ssr
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
+!.vscode/settings.json
 .idea
 .DS_Store
 *.suo
@@ -23,9 +24,17 @@ dist-ssr
 *.sln
 *.sw?
 
+# ESLint
+.eslintcache
+.tmp-eslint*
+
 # Rust / Tauri
 src-tauri/target/
 src-tauri/.tauri/
+# tauri icon regenerates non-Windows sets we never ship (Windows-only: nsis/msi)
+src-tauri/icons/android/
+src-tauri/icons/ios/
+src-tauri/icons/icon.icns
 
 # Local patched tauri-mcp source (binary installed via cargo)
 .cursor/*
@@ -35,8 +44,18 @@ src-tauri/.tauri/
 # Git worktrees
 .worktrees/
 
+# Local agent orchestrator state
+.orca-orchestrator/
+
 # Subagent-driven development scratch (briefs, reports, diffs)
 .superpowers/
 
 # Expo local state
 companion/.expo/
+
+# Cargo target dir when builds land at repo root
+target/
+
+# Local build-time secrets (see .env.example). Never commit real keys.
+.env
+

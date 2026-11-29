@@ -1,11 +1,13 @@
 import { en } from "./en";
 
-export const it: Record<keyof typeof en, string> = {
+export const it = {
   appTitle: "ReachPanel",
 
   collapse: "Comprimi",
 
   expand: "Espandi",
+
+  resizeWindowHeight: "Ridimensiona altezza finestra",
 
   minimizeSection: "Riduci",
 
@@ -17,25 +19,43 @@ export const it: Record<keyof typeof en, string> = {
 
   close: "Chiudi",
 
+  cancel: "Annulla",
+
   add: "Aggiungi",
-
-  appNotInstalled: "{app} non è installato.",
-
-  installApp: "Installa",
 
   profile: "Profilo",
 
   accessibilityScreen: "Schermo di accessibilità",
 
-  miniMode: "Modalità Mini",
+  modesSection: "Modalità",
 
   modeNormal: "Normale",
 
-  modeMini: "Mini",
+  modeFocus: "Focus",
+
+  modeFocusDescription: "La tastiera appare quando tocchi un campo di testo",
+
+  focusModeHiddenTip:
+    "Tastiera nascosta: nessun campo di testo selezionato. Tocca un campo di testo per mostrarla di nuovo.",
+
+  dontShowAgain: "Non mostrare più",
+
+  modeMic: "Microfono",
 
   modeTeaching: "Insegnamento",
 
   modeCompanion: "Compagno",
+
+  modeMenuOpen: "Scegli modalità",
+
+  modeMenuTitle: "Modalità",
+
+  modeMenuShowKeyboard: "Mostra tastiera",
+
+  modeMenuCloseApp: "Chiudi app",
+
+  modeCompanionUnavailable:
+    "Non disponibile finché non avvii il bridge companion o associ un tablet (Impostazioni → Compagno).",
 
   teachingLessonMusic: "Musica",
 
@@ -43,29 +63,130 @@ export const it: Record<keyof typeof en, string> = {
 
   teachingLessonLanguage: "Lingua",
 
+  teachingTabSpelling: "Ortografia",
+  teachingTabFreeWrite: "Scrittura libera",
+  freeWriteNotepad: "Blocco note",
+  freeWriteClearAll: "Cancella tutto",
+  freeWriteClearConfirm: "Cancellare l'intero bozza del blocco note?",
+  freeWriteZoomIn: "Ingrandisci",
+  freeWriteZoomOut: "Riduci",
+  freeWriteWordWrap: "A capo automatico",
+  freeWriteLineNumbers: "Numeri di riga",
+  freeWriteNotepadEmpty: "Digita note qui…",
+  freeWriteOpenPdf: "Apri PDF…",
+  freeWriteClosePdf: "Chiudi PDF",
+  freeWritePdfMissing: "Questo file PDF non è stato trovato.",
+  freeWritePdfEmpty: "Apri un PDF da leggere accanto alle note.",
+  freeWritePdfPrevPage: "Pagina precedente",
+  freeWritePdfGoToPage: "Vai alla pagina",
+  freeWritePdfNextPage: "Pagina successiva",
+  freeWritePdfPointer: "Puntatore",
+  freeWritePdfPen: "Penna",
+  freeWritePdfEraser: "Gomma",
+  freeWritePdfTextTool: "Testo",
+  freeWritePdfUndo: "Annulla",
+  freeWritePdfRedo: "Ripeti",
+  freeWritePdfClearAll: "Cancella tutto",
+  freeWritePdfClearAllConfirm:
+    "Cancellare tutta l’inchiostro e il testo di questo PDF? La copia di lavoro Reach verrà eliminata.",
+  freeWritePdfDeleteText: "Elimina testo",
+  freeWritePdfExport: "Esporta PDF…",
+  freeWritePdfExportFrom: "Da",
+  freeWritePdfExportTo: "A",
+  freeWritePdfExportAll: "Tutte le pagine",
+  freeWritePdfExportCurrent: "Pagina corrente",
+  freeWritePdfExportSave: "Esporta…",
+  freeWritePdfExportCancel: "Annulla",
+  freeWritePdfExportInvalidRange: "Inserisci un intervallo Da/A valido.",
+  freeWritePdfExportSuccess: "PDF esportato.",
+
   comingSoon: "Prossimamente",
 
   mathLessonTitle: "Matematica",
 
   languageLessonTitle: "Lingua",
 
+  languageLesson: "Lezione di lingua",
+
+  selectLanguagePack: "Seleziona lista di parole",
+
+  languagePackBuiltIn: "Liste integrate",
+
+  languagePrompt: "Scrivi questa parola",
+
+  languageYourAnswer: "La tua risposta",
+
+  languageCheck: "Controlla",
+
+  languageIncorrect: "Non ancora — riprova",
+
+  languageUpcomingTasks: "Parole successive",
+
+  languageAgeBand: "Fascia d'età",
+
+  languageLessonLanguage: "Lingua",
+
+  languageLessonLangEl: "Greco",
+
+  languageLessonLangEn: "Inglese",
+
+  languageAgeBandEarly: "Primini (6–8)",
+
+  languageAgeBandPrimary: "Primaria (9–11)",
+
+  languageAgeBandLowerSecondary: "Secondaria I (12–14)",
+
+  languageAgeBandUpperSecondary: "Secondaria II (15+)",
+
+  languageLessonIgnoreCase: "Ignora maiuscole/minuscole",
+
+  languageLessonIgnoreTones: "Ignora gli accenti nel controllo",
+
+  languageLessonTonesOff: "Accenti: non obbligatori",
+
+  languageLessonTonesOn: "Accenti: obbligatori",
+
+  languageNewList: "Nuova lista di parole",
+
+  languageNewListTitle: "Titolo della lista",
+
+  languageNewListWords: "Parole (una per riga)",
+
+  languageNewListSave: "Salva lista",
+
+  languageNewListCancel: "Annulla",
+
+  languageNewListEmpty: "Aggiungi almeno una parola",
+  languagePressPlayToSpell: "Premi Riproduci per iniziare a scrivere",
+  languageNewListKeyboardHint: "Usa la tastiera per titolo e parole a sinistra",
+
+  languagePackMyLists: "Le mie liste",
+
+  deleteLanguagePack: "Elimina lista",
+
+  confirmDeleteLanguagePack: "Eliminare “{title}”?",
+
   modeTabletsHint:
-    "Normale e Mini sono tastiera. Insegnamento apre le lezioni; Musica mostra il sintetizzatore. Compagno avvia il ponte del tablet; è selezionato solo mentre un tablet è connesso.",
+    "Normale e Focus sono tastiera. Insegnamento apre le lezioni; Musica mostra il sintetizzatore. Compagno resta non disponibile finché il bridge non è avviato o un tablet non è associato; selezionato mentre un tablet è connesso.",
 
-  miniModeAutoDescription:
-    "Su un singolo display o in configurazione speculare, la tastiera appare automaticamente quando tocchi un campo di input.",
+  showTeachingInputHelpers:
+    "Mostra gli aiuti di input in modalità Insegnamento",
 
-  miniModeOverrideLabel: "Modalità Mini",
+  showTeachingInputHelpersDescription:
+    "Barra dei suggerimenti e microfono mentre l'insegnamento è attivo.",
 
-  miniModeOverrideAuto: "Automatica",
+  focusModeOverrideLabel: "Modalità Focus",
 
-  miniModeOverrideOn: "Attiva",
+  focusModeTransparent: "Tastiera trasparente",
 
-  miniModeOverrideOff: "Disattiva",
+  inputPreviewLabel: "Campo di destinazione",
 
-  miniModeTransparent: "Tastiera trasparente",
+  inputPreviewWaiting: "In attesa dell'anteprima…",
 
-  miniModeTransparentDescription:
+  inputPreviewPanelOccluded: "Anteprima non disponibile",
+  inputPreviewNoInput: "Nessun campo di testo selezionato",
+
+  focusModeTransparentDescription:
     "Mostra i tasti solo con contorno per vedere le app sottostanti.",
 
   transparentKeyColor: "Colore tasti trasparenti",
@@ -76,12 +197,7 @@ export const it: Record<keyof typeof en, string> = {
 
   transparentKeyColorSilver: "Argento",
 
-  miniModeCollapse: "Torna alla Modalità Mini",
-
-  largeHeaders: "Intestazioni grandi per ridimensionare più facilmente",
-
-  largeHeadersHint:
-    "Raddoppia l’altezza delle intestazioni e dei pulsanti. Trascina l’area vuota dell’intestazione per cambiare l’altezza della sezione o della finestra.",
+  focusModeCollapse: "Torna alla modalità Focus",
 
   primary: "Principale",
 
@@ -108,14 +224,6 @@ export const it: Record<keyof typeof en, string> = {
   speedFast: "Veloce",
 
   speedVeryFast: "Molto veloce",
-
-  quickActions: "Azioni rapide",
-
-  showQuickActionsBar: "Mostra barra azioni rapide",
-
-  phrasesAndSuggestions: "Frasi e suggerimenti",
-
-  showPhrasesSection: "Mostra sezione frasi",
 
   showSuggestionsBar: "Mostra barra suggerimenti",
 
@@ -144,18 +252,18 @@ export const it: Record<keyof typeof en, string> = {
 
   showDictationControl: "Mostra dettatura (microfono)",
 
+  showInputPreview: "Anteprima live del campo",
+
+  showInputPreviewFocusMode: "Anteprima live del campo (modalità Focus)",
+
   taskbarPosition: "Posizione barra delle applicazioni",
 
   taskbarPositionHint:
-    "Sposta la barra delle applicazioni di Windows su un altro bordo dello schermo. Windows 11 non supporta sinistra o destra.",
+    "Si applica al monitor di accessibilità selezionato sopra. Solo in alto o in basso. Windows 11 può rifiutare l'alto; allora: Impostazioni → Personalizzazione → Barra delle applicazioni.",
 
   taskbarPositionBottom: "In basso",
 
   taskbarPositionTop: "In alto",
-
-  taskbarPositionLeft: "A sinistra",
-
-  taskbarPositionRight: "A destra",
 
   taskbarPositionApplied: "Posizione barra aggiornata. Explorer riavviato.",
 
@@ -165,10 +273,16 @@ export const it: Record<keyof typeof en, string> = {
   taskbarPositionFailed: "Impossibile cambiare la posizione della barra.",
 
   opacity: "Opacità",
+  keyboardFontSize: "Dimensione carattere tastiera",
 
   appLanguage: "Lingua dell’app",
 
   appLanguageHint: "Menu, frasi e parlato",
+
+  launchAtWindowsSignIn: "Avvia ReachPanel all'accesso di Windows",
+  launchAtWindowsSignInHint:
+    "Disattivare rimuove ReachPanel dall'avvio di Windows",
+  launchAtWindowsSignInError: "Impossibile aggiornare l'avvio di Windows",
 
   typingLanguage: "Lingua di digitazione",
 
@@ -176,9 +290,7 @@ export const it: Record<keyof typeof en, string> = {
 
   onscreenLayout: "Layout sullo schermo",
 
-  onscreenLayoutHint: "Disposizione dei tasti sulla tastiera virtuale",
-
-  onscreenLayoutAuto: "Auto (segui Windows)",
+  onscreenLayoutHint: "Corrisponde al layout tastiera Windows attivo",
 
   languageEnglish: "Inglese",
 
@@ -194,12 +306,6 @@ export const it: Record<keyof typeof en, string> = {
 
   languagePortuguese: "Portoghese",
 
-
-  resetSettings: "Reimposta impostazioni",
-
-  resetSettingsHint:
-    "Ripristina layout, posizione del monitor, dimensioni dei pannelli e tutte le altre impostazioni predefinite.",
-
   resetUi: "Reimposta interfaccia",
 
   resetUiHint:
@@ -212,6 +318,54 @@ export const it: Record<keyof typeof en, string> = {
 
   wipeProfileConfirm:
     "Cancellare questo profilo? Tutte le azioni rapide, macro, frasi, previsioni e impostazioni verranno reimpostate.",
+
+  openLogsFolder: "Apri cartella dei log",
+
+  copyDiagnostics: "Copia diagnostica",
+
+  diagnosticsCopied: "Diagnostica copiata",
+
+  openLogsFolderFailed: "Impossibile aprire la cartella dei log",
+
+  copyDiagnosticsFailed: "Impossibile copiare la diagnostica",
+
+  sendLogs: "Invia i log",
+
+  sendLogsConsentTitle: "Inviare questa diagnostica?",
+
+  sendLogsPrivacyTyped: "Il testo digitato o dettato non viene mai registrato.",
+
+  sendLogsPrivacyUsername:
+    "Il nome utente di Windows viene rimosso dai percorsi.",
+
+  sendLogsDestination:
+    "Inviata all’hosting diagnostico di ReachPanel nell’UE (Supabase) e conservata 30 giorni.",
+
+  sendLogsNoteLabel: "Nota facoltativa",
+
+  sendLogsNoteHint:
+    "Non includere nomi, indirizzi o altre informazioni personali.",
+
+  sendLogsSend: "Invia",
+
+  sendLogsSending: "Invio…",
+
+  sendLogsSuccessTitle: "Log inviati",
+
+  sendLogsCopyId: "Copia",
+
+  sendLogsReportCopied: "ID report copiato",
+
+  sendLogsFailed: "Impossibile inviare i log.",
+
+  sendLogsFailedRateLimited: "Troppi report. Riprova più tardi.",
+
+  autoSendLogsWeekly: "Invia i log automaticamente ogni settimana",
+
+  autoSendLogsWeeklyDescription:
+    "Invia lo stesso report diagnostico depurato di «Invia i log», una volta a settimana. Disattivato finché non lo attivi.",
+
+  autoSendLogsLastSent: "Ultimo invio: {date}",
 
   saveProfile: "Salva profilo",
 
@@ -226,29 +380,9 @@ export const it: Record<keyof typeof en, string> = {
 
   profileWiped: "Profilo cancellato.",
 
-  layoutEdit: "Modifica layout",
-
-  layoutEditDone: "Fatto",
-
   dragToMove: "Trascina per spostare",
 
-  macroBuilder: "Generatore di macro",
-
-  headTracking: "Tracciamento della testa",
-
-  phrases: "Frasi",
-
-  emergency: "Emergenza",
-
-  showEmergency: "Emergenza",
-
-  predictionsOff: "Previsioni disattivate",
-
   enable: "Attiva",
-
-  suggest: "Suggerimento:",
-
-  turnOff: "Disattiva",
 
   inputError: "Errore di input:",
 
@@ -280,22 +414,33 @@ export const it: Record<keyof typeof en, string> = {
 
   fnKeyModeLatched: "Bloccato (Fn resta attivo finché non lo tocchi di nuovo)",
 
-  synthesizer: "Sintetizzatore",
+  pcMicSendMode: "Il pulsante micro invia",
+  pcMicSendWinH: "Win+H (digitazione vocale Windows)",
+  pcMicSendRightAlt: "Alt destro (FU Flow)",
+  pcMicSendCustom: "Tasto personalizzato…",
+  pcMicSendHint:
+    "Il tasto Mic della tastiera e il pulsante micro compresso inviano questa scorciatoia al campo con focus. L’impostazione Alt destro può richiedere la conferma password di Windows (FU Flow).",
+  pcMicCustomShortcut: "Scorciatoia personalizzata",
+  pcMicCustomRecord: "Registra scorciatoia…",
+  pcMicCustomRecording: "Premi i tasti… (clic per annullare)",
 
-  synthesizerHint: "Tocca i tasti per suonare le note",
+  groqApiKeyLabel: "Chiave API Groq (dettatura companion)",
+
+  groqApiKeyHint:
+    "Usata per la dettatura del tablet companion. Puoi anche impostare la variabile d’ambiente GROQ_API_KEY. La chiave resta su questo PC.",
+
+  groqApiKeyLink: "Ottieni chiave API Groq gratuita",
+
+  synthesizer: "Sintetizzatore",
 
   synthesizerVolume: "Volume",
 
-  dictationStart: "Avvia dettatura",
+  dictationStart: "Digitazione vocale",
 
-  dictationStop: "Interrompi dettatura",
-
-  dictationListening: "In ascolto…",
+  micModeSelectInput: "Seleziona un campo di testo per dettare",
 
   dictationErrorNoLanguage:
     "Il riconoscimento vocale per questa lingua di digitazione non è installato. Aggiungi il pacchetto vocale in Impostazioni Windows → Ora e lingua → Voce, poi riprova.",
-
-  dictationErrorUnavailable: "La dettatura vocale è disponibile solo su Windows.",
 
   dictationErrorSpeechPrivacy:
     "Il riconoscimento vocale online è disattivato in Windows. Attivalo in Privacy e sicurezza → Voce, poi riprova. (Non è una richiesta di permesso del microfono.)",
@@ -306,31 +451,15 @@ export const it: Record<keyof typeof en, string> = {
   dictationErrorGroqApi:
     "Dettatura cloud non riuscita. Controlla la connessione Internet e la chiave API Groq, poi riprova.",
 
-  dictationUnavailableUnsupported:
-    "Dettatura non disponibile — aggiungi una chiave API Groq gratuita nelle Impostazioni per questa lingua",
-
-  dictationUnavailableOffline: "Dettatura non disponibile — è richiesta una connessione Internet",
-
-  dictationGroqRemainingToday: "Richieste Groq rimanenti oggi",
-
   dictationOpenSpeechSettings: "Apri impostazioni voce",
 
   dictationOpenSpeechLanguageSettings: "Installa lingua vocale",
 
   dictationOpenAppSettings: "Apri Impostazioni",
 
-  groqApiKeyLabel: "Chiave API Groq (dettatura cloud)",
-
-  groqApiKeyHint:
-    "Necessaria per le lingue non supportate da Windows (es. greco). Chiave gratuita su console.groq.com. Puoi anche impostare la variabile d’ambiente GROQ_API_KEY.",
-
   mute: "Silenzia",
 
   unmute: "Riattiva audio",
-
-  teachMusic: "Insegna",
-
-  stopTeaching: "Interrompi insegnamento",
 
   musicLesson: "Lezione di musica",
 
@@ -353,10 +482,6 @@ export const it: Record<keyof typeof en, string> = {
   builtInSongs: "Integrati",
 
   importedSongs: "Importati",
-
-  playingNote: "In riproduzione",
-
-  waitingForNote: "Suona",
 
   lessonComplete: "Brano completato!",
 
@@ -387,11 +512,11 @@ export const it: Record<keyof typeof en, string> = {
 
   octaveCount5: "5 ottave",
 
-  showKeyboardModeToggle: "Mostra commutatore tastiera / sintetizzatore",
-
   keyboardSectionMode: "Modalità sezione tastiera",
 
   inputAreaNormal: "Vista normale",
+
+  teachingKeyboardFocus: "Focus",
 
   inputAreaCompact: "Ingrandisci tastiera e trackpad",
 
@@ -404,12 +529,6 @@ export const it: Record<keyof typeof en, string> = {
   keyTextColor: "Colore testo tasti",
 
   mousePanelColor: "Pannello mouse",
-
-  chooseBackgroundImage: "Scegli immagine di sfondo",
-
-  removeBackgroundImage: "Rimuovi immagine di sfondo",
-
-  backgroundImageOpacity: "Visibilità immagine di sfondo",
 
   newProfileFileName: "Nome nuovo file profilo",
 
@@ -431,8 +550,6 @@ export const it: Record<keyof typeof en, string> = {
 
   updateFailed: "Aggiornamento non riuscito:",
 
-  updateRetry: "Riprova",
-
   checkForUpdates: "Controlla aggiornamenti",
 
   updateUpToDate: "Hai l’ultima versione.",
@@ -445,60 +562,50 @@ export const it: Record<keyof typeof en, string> = {
 
   settingsToolsMaintenance: "Strumenti e manutenzione",
 
-  quickActionLabel: "Etichetta",
-
-  quickActionTarget: "Destinazione (app o URL)",
-
-  quickActionTypeApp: "App",
-
-  quickActionTypeUrl: "URL",
-
-  quickActionAdd: "Aggiungi azione",
-
-  quickActionDelete: "Elimina",
-
-  quickActionSearchApps: "Cerca programmi installati…",
-
-  quickActionBrowse: "Sfoglia…",
-
-  quickActionLoadingApps: "Caricamento programmi installati…",
-
-  quickActionNoApps: "Nessun programma corrispondente.",
-
   settingsAbout: "Informazioni",
 
-  settingsCompanion: "Companion",
-  companionDescription: "Pair an Android tablet to control this PC over Wi-Fi. The tablet becomes the control surface while connected.",
-  companionBridgeRunning: "Bridge running",
-  companionBridgeStopped: "Bridge stopped",
-  companionPort: "Port",
-  companionSession: "Session",
-  companionSessionIdle: "Idle",
-  companionSessionActive: "Active",
-  companionSessionReconnecting: "Reconnecting",
-  companionConnectedDevice: "Connected device",
-  companionAudioRouting: "Audio routing",
-  companionAudioHost: "Host PC",
+  settingsCompanion: "Compagno",
+  companionDescription:
+    "Associa un tablet Android per controllare questo PC via Wi‑Fi. Il tablet diventa la superficie di controllo mentre è connesso.",
+  companionDownloadsHint:
+    "Scarica l’APK del tablet e gli installer Windows dal sito dei download.",
+  companionOpenDownloads: "Apri il sito dei download",
+  companionBridgeRunning: "Ponte in esecuzione",
+  companionBridgeStopped: "Ponte arrestato",
+  companionPort: "Porta",
+  companionSession: "Sessione",
+  companionSessionIdle: "Inattivo",
+  companionSessionActive: "Attivo",
+  companionSessionReconnecting: "Riconnessione",
+  companionConnectedDevice: "Dispositivo connesso",
+  companionAudioRouting: "Instradamento audio",
+  companionAudioHost: "PC host",
   companionAudioTablet: "Tablet",
-  companionStart: "Start bridge",
-  companionStop: "Stop bridge",
-  companionRefreshQr: "New pairing code",
-  companionQrHint: "Scan this QR with ReachPanel Companion on your tablet.",
-  companionCopyPayload: "Copy pairing JSON",
-  companionCopied: "Pairing JSON copied",
-  companionPairedDevices: "Paired devices",
-  companionNoDevices: "No tablets paired yet.",
-  companionRevoke: "Revoke",
-  companionRevoked: "Device revoked",
-  companionDeviceRevokedBadge: "Revoked",
-  companionLastSeen: "Last seen",
-  companionCandidateIps: "Detected local IPs",
-  companionUsbTitle: "USB tether (no Wi-Fi)",
-  companionUsbStep1: "On the Android tablet: Settings ? Network ? Hotspot & tethering ? enable USB tethering.",
-  companionUsbStep2: "Connect the tablet to this PC with a data USB cable (not charge-only).",
-  companionUsbStep3: "Click New pairing code so the QR uses the USB network IP (often 192.168.42.x or 192.168.137.x).",
-  companionUsbStep4: "On the tablet, scan the updated QR (or paste JSON). Same protocol as Wi-Fi.",
-  companionUsbStep5: "Already paired? Scanning the new QR updates the IP and reconnects when the host ID matches.",
+  companionStart: "Avvia ponte",
+  companionStop: "Arresta ponte",
+  companionRefreshQr: "Nuovo codice di associazione",
+  companionQrHint: "Scansiona questo QR con ReachPanel Compagno sul tablet.",
+  companionQrAlt: "QR di associazione Compagno",
+  companionCopyPayload: "Copia JSON di associazione",
+  companionCopied: "JSON di associazione copiato",
+  companionPairedDevices: "Dispositivi associati",
+  companionNoDevices: "Nessun tablet associato ancora.",
+  companionRevoke: "Revoca",
+  companionRevoked: "Dispositivo revocato",
+  companionDeviceRevokedBadge: "Revocato",
+  companionLastSeen: "Ultima attività",
+  companionCandidateIps: "IP locali rilevati",
+  companionUsbTitle: "Tethering USB (senza Wi‑Fi)",
+  companionUsbStep1:
+    "Sul tablet Android: Impostazioni → Rete → Hotspot e tethering → attiva il tethering USB.",
+  companionUsbStep2:
+    "Collega il tablet a questo PC con un cavo USB dati (non solo carica).",
+  companionUsbStep3:
+    "Fai clic su «Nuovo codice di associazione» così il QR usa l’IP della rete USB (spesso 192.168.42.x o 192.168.137.x).",
+  companionUsbStep4:
+    "Sul tablet, scansiona il QR aggiornato (o incolla il JSON). Stesso protocollo del Wi‑Fi — nessuno stack driver USB speciale.",
+  companionUsbStep5:
+    "Già associato? La scansione del nuovo QR aggiorna l’IP e riconnette senza una nuova associazione completa quando l’ID host corrisponde.",
 
   aboutDescription: "Tastiera e mouse virtuali assistivi per Windows.",
 
@@ -516,6 +623,7 @@ export const it: Record<keyof typeof en, string> = {
 
   aboutWebsite: "Sito web",
 
-  aboutEmail: "Email",
+  aboutDownloads: "Downloads",
 
-};
+  aboutEmail: "Email",
+} satisfies Record<keyof typeof en, string>;

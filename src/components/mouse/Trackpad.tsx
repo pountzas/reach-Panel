@@ -6,10 +6,12 @@ import { usePressableButton } from "../../hooks/usePressableButton";
 import { HoverTooltip } from "../common/HoverTooltip";
 import { PRESSABLE_BUTTON_CLASS } from "../../lib/buttonClasses";
 import { getSurfaceColors } from "../../lib/colorProfiles";
+import { commandFailure, logIpc } from "../../lib/logIpc";
 import {
   MOUSE_SPEED_MULTIPLIERS,
   resolveMouseSpeed,
 } from "../../lib/mouseSpeed";
+import type { CommandResult } from "../../lib/types";
 import {
   DoubleClickIcon,
   DragLockIcon,
@@ -51,7 +53,7 @@ function computeButtonMetrics(containerWidth: number, compact: boolean) {
   return { iconSize, paddingY, gap };
 }
 
-interface TrackpadButtonProps {
+type TrackpadButtonProps = {
   label: string;
   icon: ComponentType<{ className?: string }>;
   iconSize: number;
@@ -60,7 +62,7 @@ interface TrackpadButtonProps {
   textColor: string;
   active?: boolean;
   onClick: () => void | Promise<void>;
-}
+};
 
 function TrackpadButton({
   label,
@@ -87,9 +89,10 @@ function TrackpadButton({
         backgroundColor: bgColor,
       }}
       onClick={() => void onClick()}
-      {...pointerHandlers}
-    >
-      <span className="inline-flex shrink-0" style={{ width: iconSize, height: iconSize }}>
+      {...pointerHandlers}>
+      <span
+        className="inline-flex shrink-0"
+        style={{ width: iconSize, height: iconSize }}>
         <Icon className="h-full w-full" />
       </span>
       <HoverTooltip label={label} />
@@ -99,7 +102,7 @@ function TrackpadButton({
 
 export function Trackpad() {
   const settings = useAppStore((s) => s.settings);
-  const pollError = useAppStore((s) => s.pollError);
+  const setLastError = useAppStore((s) => s.setLastError);
   const { ref, width } = useContainerSize<HTMLDivElement>();
   const compact = settings.inputAreaCompact;
   const showBottomRow = settings.mouseBottomRowVisible;
@@ -123,8 +126,8 @@ export function Trackpad() {
   const surface = getSurfaceColors(settings.appBgColor);
 
   const speed =
-    (SPEED_MAP[resolveMouseSpeed(settings.mouseSpeed)] ?? 1) *
-    (precision || settings.precisionMode ? 0.4 : 1) *
+    SPEED_MAP[resolveMouseSpeed(settings.mouseSpeed)] *
+    (precision ? 0.4 : 1) *
     (settings.mouseCustomSpeed ?? 1);
 
   const clearPendingClick = () => {
@@ -142,7 +145,12 @@ export function Trackpad() {
       gestureReady.current = false;
       if (dragging.current) {
         dragging.current = false;
-        void invoke("cmd_trackpad_gesture_end").catch(() => {});
+        void invoke<CommandResult>("cmd_trackpad_gesture_end")
+          .then((result) => {
+            const failure = commandFailure(result);
+            if (failure) logIpc("cmd_trackpad_gesture_end")(failure);
+          })
+          .catch(logIpc("cmd_trackpad_gesture_end"));
       }
     };
   }, []);
@@ -157,21 +165,29 @@ export function Trackpad() {
     if (dx === 0 && dy === 0) return;
     pendingDelta.current = { dx: 0, dy: 0 };
     ipcInFlight.current = true;
-    void invoke("cmd_move_cursor_relative", { dx, dy })
-      .catch(() => {})
+    void invoke<CommandResult>("cmd_move_cursor_relative", { dx, dy })
+      .then((result) => {
+        const failure = commandFailure(result);
+        if (failure) logIpc("cmd_move_cursor_relative")(failure);
+      })
+      .catch(logIpc("cmd_move_cursor_relative"))
       .finally(() => {
         ipcInFlight.current = false;
       });
   };
 
   const fireLeftClick = async () => {
-    await invoke("cmd_mouse_click", { button: "left" });
-    await pollError();
+    const result = await invoke<CommandResult>("cmd_mouse_click", {
+      button: "left",
+    });
+    const failure = commandFailure(result);
+    if (failure) setLastError(failure);
   };
 
   const fireDoubleClick = async () => {
-    await invoke("cmd_mouse_double_click");
-    await pollError();
+    const result = await invoke<CommandResult>("cmd_mouse_double_click");
+    const failure = commandFailure(result);
+    if (failure) setLastError(failure);
   };
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -185,19 +201,37 @@ export function Trackpad() {
     const gen = ++gestureGen.current;
     dragging.current = true;
     gestureReady.current = false;
-    void invoke("cmd_trackpad_gesture_begin")
-      .then(() => {
+    void invoke<CommandResult>("cmd_trackpad_gesture_begin")
+      .then((result) => {
+        const failure = commandFailure(result);
+        if (failure) {
+          if (gestureGen.current === gen) {
+            dragging.current = false;
+            gestureReady.current = false;
+            setLastError(failure);
+          }
+          return;
+        }
         if (gestureGen.current !== gen) {
-          void invoke("cmd_trackpad_gesture_end").catch(() => {});
+          void invoke<CommandResult>("cmd_trackpad_gesture_end")
+            .then((endResult) => {
+              const endFailure = commandFailure(endResult);
+              if (endFailure) {
+                logIpc("cmd_trackpad_gesture_end")(endFailure);
+                setLastError(endFailure);
+              }
+            })
+            .catch(logIpc("cmd_trackpad_gesture_end"));
           return;
         }
         gestureReady.current = true;
       })
-      .catch(() => {
+      .catch((error: unknown) => {
+        logIpc("cmd_trackpad_gesture_begin")(error);
         if (gestureGen.current === gen) {
           dragging.current = false;
           gestureReady.current = false;
-          void pollError();
+          setLastError(error instanceof Error ? error.message : String(error));
         }
       });
   };
@@ -224,9 +258,7 @@ export function Trackpad() {
     if (!gestureReady.current || (dx === 0 && dy === 0)) return;
     pendingDelta.current.dx += dx;
     pendingDelta.current.dy += dy;
-    if (rafId.current === null) {
-      rafId.current = requestAnimationFrame(flushPendingMove);
-    }
+    rafId.current ??= requestAnimationFrame(flushPendingMove);
   };
 
   const handleTap = () => {
@@ -250,9 +282,10 @@ export function Trackpad() {
     // pointerup and lostpointercapture can both fire; end only once.
     if (!dragging.current) return;
     const start = pressStart.current;
-    const duration = start ? performance.now() - start.t : Number.POSITIVE_INFINITY;
-    const wasTap =
-      travelPx.current <= TAP_SLOP_PX && duration <= TAP_MAX_MS;
+    const duration = start
+      ? performance.now() - start.t
+      : Number.POSITIVE_INFINITY;
+    const wasTap = travelPx.current <= TAP_SLOP_PX && duration <= TAP_MAX_MS;
     const endedGen = ++gestureGen.current;
 
     dragging.current = false;
@@ -268,8 +301,18 @@ export function Trackpad() {
 
     const endBackend = () => {
       if (gestureGen.current !== endedGen) return;
-      void invoke("cmd_trackpad_gesture_end")
-        .catch(() => {})
+      void invoke<CommandResult>("cmd_trackpad_gesture_end")
+        .then((result) => {
+          const failure = commandFailure(result);
+          if (failure) {
+            logIpc("cmd_trackpad_gesture_end")(failure);
+            setLastError(failure);
+          }
+        })
+        .catch((error: unknown) => {
+          logIpc("cmd_trackpad_gesture_end")(error);
+          setLastError(error instanceof Error ? error.message : String(error));
+        })
         .finally(() => {
           if (gestureGen.current !== endedGen) return;
           if (wasTap) handleTap();
@@ -289,8 +332,12 @@ export function Trackpad() {
       }
       pendingDelta.current = { dx: 0, dy: 0 };
       ipcInFlight.current = true;
-      void invoke("cmd_move_cursor_relative", { dx, dy })
-        .catch(() => {})
+      void invoke<CommandResult>("cmd_move_cursor_relative", { dx, dy })
+        .then((result) => {
+          const failure = commandFailure(result);
+          if (failure) logIpc("cmd_move_cursor_relative")(failure);
+        })
+        .catch(logIpc("cmd_move_cursor_relative"))
         .finally(() => {
           ipcInFlight.current = false;
           if (gestureGen.current !== endedGen) return;
@@ -309,23 +356,29 @@ export function Trackpad() {
   const onLostPointerCapture = () => {
     endGesture();
   };
-  const buttonProps = { iconSize, paddingY, bgColor: keyBgColor, textColor: keyTextColor };
+  const buttonProps = {
+    iconSize,
+    paddingY,
+    bgColor: keyBgColor,
+    textColor: keyTextColor,
+  };
 
   return (
     <div ref={ref} className="flex h-full min-h-0 flex-col" style={{ gap }}>
       <div
         className="min-h-0 flex-1 rounded-xl border-2 border-dashed touch-none"
-        style={{ backgroundColor: surface.insetBg, borderColor: surface.insetBorder }}
+        style={{
+          backgroundColor: surface.insetBg,
+          borderColor: surface.insetBorder,
+        }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        onLostPointerCapture={onLostPointerCapture}
-      >
+        onLostPointerCapture={onLostPointerCapture}>
         <div
           className="flex h-full items-center justify-center"
-          style={{ color: surface.insetText }}
-        >
+          style={{ color: surface.insetText }}>
           Trackpad
         </div>
       </div>
@@ -335,8 +388,11 @@ export function Trackpad() {
           icon={LeftClickIcon}
           {...buttonProps}
           onClick={async () => {
-            await invoke("cmd_mouse_click", { button: "left" });
-            await pollError();
+            const result = await invoke<CommandResult>("cmd_mouse_click", {
+              button: "left",
+            });
+            const failure = commandFailure(result);
+            if (failure) setLastError(failure);
           }}
         />
         <TrackpadButton
@@ -344,8 +400,11 @@ export function Trackpad() {
           icon={DoubleClickIcon}
           {...buttonProps}
           onClick={async () => {
-            await invoke("cmd_mouse_double_click");
-            await pollError();
+            const result = await invoke<CommandResult>(
+              "cmd_mouse_double_click",
+            );
+            const failure = commandFailure(result);
+            if (failure) setLastError(failure);
           }}
         />
         <TrackpadButton
@@ -353,8 +412,11 @@ export function Trackpad() {
           icon={RightClickIcon}
           {...buttonProps}
           onClick={async () => {
-            await invoke("cmd_mouse_click", { button: "right" });
-            await pollError();
+            const result = await invoke<CommandResult>("cmd_mouse_click", {
+              button: "right",
+            });
+            const failure = commandFailure(result);
+            if (failure) setLastError(failure);
           }}
         />
         {showBottomRow && (
@@ -364,21 +426,30 @@ export function Trackpad() {
               icon={DragLockIcon}
               {...buttonProps}
               active={dragLock}
-              onClick={() => setDragLock(!dragLock)}
+              onClick={() => {
+                setDragLock(!dragLock);
+              }}
             />
             <TrackpadButton
               label="Precision mode"
               icon={PrecisionIcon}
               {...buttonProps}
               active={precision}
-              onClick={() => setPrecision(!precision)}
+              onClick={() => {
+                setPrecision(!precision);
+              }}
             />
             <TrackpadButton
               label="Scroll"
               icon={ScrollIcon}
               {...buttonProps}
               onClick={async () => {
-                await invoke("cmd_mouse_scroll", { delta: 120, horizontal: false });
+                const result = await invoke<CommandResult>("cmd_mouse_scroll", {
+                  delta: 120,
+                  horizontal: false,
+                });
+                const failure = commandFailure(result);
+                if (failure) setLastError(failure);
               }}
             />
           </>

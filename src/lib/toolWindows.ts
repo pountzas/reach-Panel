@@ -1,15 +1,19 @@
 import { invoke } from "@tauri-apps/api/core";
 import { LogicalPosition, LogicalSize } from "@tauri-apps/api/dpi";
 import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { monitorsOverlap } from "./miniMode";
+import { monitorsOverlap } from "./focusMode";
+import { logError } from "./log";
 import type { MonitorInfo } from "./types";
-import { isV1ToolWindowHidden } from "./v1HiddenFeatures";
 
-export const TOOL_WINDOW_LABELS = [
-  "settings",
-  "macro-builder",
-  "head-tracking",
-] as const;
+function tauriErrorMessage(payload: unknown, fallback: string): string {
+  if (typeof payload === "string") return payload;
+  if (typeof payload === "number" || typeof payload === "boolean") {
+    return String(payload);
+  }
+  return fallback;
+}
+
+export const TOOL_WINDOW_LABELS = ["settings"] as const;
 
 export type ToolWindowLabel = (typeof TOOL_WINDOW_LABELS)[number];
 
@@ -23,12 +27,11 @@ export type ToolWindowRequest = {
   show: boolean;
 };
 
+/** Keep in sync with the settings branch of `recreate_window` in `src-tauri/src/diagnostics/webview.rs`. */
 export const TOOL_WINDOW_SIZE = { width: 900, height: 700 } as const;
 
 export const TOOL_WINDOW_TITLES: Record<ToolWindowLabel, string> = {
   settings: "Settings",
-  "macro-builder": "Macro Builder",
-  "head-tracking": "Head Tracking",
 };
 
 export function isToolWindowLabel(label: string): label is ToolWindowLabel {
@@ -83,7 +86,7 @@ export function resolveToolWindowMonitor(
   const primary = monitors.find((m) => m.is_primary);
   const candidate = preferred ?? primary ?? monitors[0];
 
-  if (!candidate?.is_mirror_duplicate) {
+  if (!candidate.is_mirror_duplicate) {
     return candidate;
   }
 
@@ -95,8 +98,7 @@ export function resolveToolWindowMonitor(
     overlapping.find((m) => m.is_primary) ??
     overlapping.reduce((best, m) =>
       m.width * m.height > best.width * best.height ? m : best,
-    ) ??
-    candidate
+    )
   );
 }
 
@@ -135,7 +137,7 @@ async function resolvePlacement(optionsMonitor?: MonitorInfo): Promise<{
 } | null> {
   const monitors = await getMonitors();
   const monitor = optionsMonitor
-    ? resolveToolWindowMonitor(monitors, optionsMonitor.id) ?? optionsMonitor
+    ? (resolveToolWindowMonitor(monitors, optionsMonitor.id) ?? optionsMonitor)
     : await resolveMainWindowMonitor(monitors);
   if (!monitor) return null;
   return centerOnMonitor(
@@ -179,9 +181,6 @@ export async function openToolWindow(
     onDestroyed?: () => void;
   },
 ): Promise<void> {
-  if (isV1ToolWindowHidden(label)) {
-    return;
-  }
   const placement = await resolvePlacement(options.monitor);
   const existing = await WebviewWindow.getByLabel(label);
   if (existing) {
@@ -190,7 +189,7 @@ export async function openToolWindow(
       try {
         await applyToolWindowPlacement(existing, placement);
       } catch (error) {
-        console.error("Failed to reposition tool window", error);
+        logError("toolWindows", "Failed to reposition tool window", { error });
       }
     }
     await existing.setAlwaysOnTop(true);
@@ -204,9 +203,7 @@ export async function openToolWindow(
     title: options.title,
     width: placement?.width ?? TOOL_WINDOW_SIZE.width,
     height: placement?.height ?? TOOL_WINDOW_SIZE.height,
-    ...(placement
-      ? { x: placement.x, y: placement.y }
-      : { center: true }),
+    ...(placement ? { x: placement.x, y: placement.y } : { center: true }),
     // Owned by main: stays above main in z-order on Windows.
     parent: "main",
     decorations: false,
@@ -219,12 +216,16 @@ export async function openToolWindow(
   });
 
   await new Promise<void>((resolve, reject) => {
-    void webview.once("tauri://created", () => resolve());
+    void webview.once("tauri://created", () => {
+      resolve();
+    });
     void webview.once("tauri://error", (event) => {
       reject(
         event.payload instanceof Error
           ? event.payload
-          : new Error(String(event.payload ?? "Failed to create tool window")),
+          : new Error(
+              tauriErrorMessage(event.payload, "Failed to create tool window"),
+            ),
       );
     });
   });
@@ -233,7 +234,7 @@ export async function openToolWindow(
     try {
       await applyToolWindowPlacement(webview, placement);
     } catch (error) {
-      console.error("Failed to place tool window", error);
+      logError("toolWindows", "Failed to place tool window", { error });
     }
   }
 

@@ -1,14 +1,12 @@
-import { useEffect } from "react";
+import { useEffect, type ReactElement } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
 import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { AppShell } from "./components/layout/AppShell";
 import { SettingsPanel } from "./components/settings/SettingsPanel";
-import { MacroBuilder } from "./components/macros/MacroBuilder";
-import { HeadTrackingWizard } from "./components/head-tracking/HeadTrackingWizard";
 import { AppToaster } from "./components/common/AppToaster";
 import { UpdatePrompt } from "./components/common/UpdatePrompt";
-import { computeContentHeightRatioFromSettings } from "./lib/sectionLayouts";
+import { resolveWindowHeightRatio } from "./lib/sectionLayouts";
 import {
   isToolWindowLabel,
   PROFILE_UPDATED_EVENT,
@@ -29,16 +27,18 @@ import {
   type CompanionSessionEventPayload,
   type CompanionUiState,
 } from "./lib/companionSession";
-import {
-  isMusicLessonSlotVisible,
-  isTeachingFullWorkArea,
-  isV1ToolWindowHidden,
-} from "./lib/v1HiddenFeatures";
+import { reconcileAutostartOnLoad } from "./lib/autostart";
+import { mountAutoSendLogs } from "./lib/autoSendLogsMount";
+import { startAutoSendLogsScheduler } from "./lib/autoSendLogsScheduler";
+import { logWarn } from "./lib/log";
+import { logIpc, logLayoutIpc } from "./lib/logIpc";
+import { isTeachingFullWorkArea } from "./lib/v1HiddenFeatures";
 import { useAppStore } from "./stores/appStore";
 
 const KEYBOARD_POLL_MS = 100;
 
 function MainApp() {
+  const profileHydrated = useAppStore((s) => s.profileHydrated);
   const loadProfileFiles = useAppStore((s) => s.loadProfileFiles);
   const loadMonitors = useAppStore((s) => s.loadMonitors);
   const loadKeyboardLayout = useAppStore((s) => s.loadKeyboardLayout);
@@ -46,44 +46,41 @@ function MainApp() {
   const refreshLayoutKeyLabels = useAppStore((s) => s.refreshLayoutKeyLabels);
   const pollKeyboardState = useAppStore((s) => s.pollKeyboardState);
   const checkForUpdates = useAppStore((s) => s.checkForUpdates);
-  const setDictationState = useAppStore((s) => s.setDictationState);
-  const refreshSttCapability = useAppStore((s) => s.refreshSttCapability);
-  const appendTyped = useAppStore((s) => s.appendTyped);
-  const loadSuggestions = useAppStore((s) => s.loadSuggestions);
   const setLastError = useAppStore((s) => s.setLastError);
   const loadImportedSongs = useAppStore((s) => s.loadImportedSongs);
+  const loadCustomLanguagePacks = useAppStore((s) => s.loadCustomLanguagePacks);
 
   useEffect(() => {
     let cancelled = false;
+    const isCancelled = () => cancelled;
     let pollId: number | null = null;
     const init = async () => {
       try {
         await loadProfileFiles();
-        if (cancelled) return;
+        if (isCancelled()) return;
         await loadImportedSongs();
+        await loadCustomLanguagePacks();
         await loadMonitors();
-        if (cancelled) return;
-        await useAppStore.getState().refreshMiniModeState({ animate: false });
-        if (cancelled) return;
-        if (!useAppStore.getState().miniModeActive) {
+        if (isCancelled()) return;
+        await useAppStore.getState().refreshFocusModeState({ animate: false });
+        if (isCancelled()) return;
+        if (!useAppStore.getState().focusModeActive) {
           const { settings, musicTeachingEnabled } = useAppStore.getState();
-          const lessonSlotVisible = isMusicLessonSlotVisible({
-            musicTeachingEnabled,
-            keyboardSectionMode: settings.keyboardSectionMode,
-          });
           const fullWorkArea = isTeachingFullWorkArea({
             musicTeachingEnabled,
             keyboardSectionMode: settings.keyboardSectionMode,
           });
-          await invoke("cmd_apply_window_layout", {
+          const bootLayoutArgs = {
             monitorId: settings.accessibilityMonitorId,
             collapsed: settings.collapsed,
             collapsedDictation: false,
-            heightRatio: fullWorkArea
-              ? 1.0
-              : computeContentHeightRatioFromSettings(settings, lessonSlotVisible),
+            heightRatio: resolveWindowHeightRatio(settings.windowHeightRatio, {
+              teachingFullWorkArea: fullWorkArea,
+            }),
             fullWorkArea,
-          });
+          };
+          logLayoutIpc("cmd_apply_window_layout", bootLayoutArgs);
+          await invoke("cmd_apply_window_layout", bootLayoutArgs);
         }
         await loadKeyboardLayout();
         await loadInputMethods();
@@ -92,19 +89,22 @@ function MainApp() {
         await invoke("cmd_set_always_on_top", { enabled: true });
         await invoke("cmd_set_window_focusable", { focusable: false });
         void checkForUpdates();
-        await refreshSttCapability();
+        void reconcileAutostartOnLoad().catch((error: unknown) => {
+          logWarn("autostart", "autostart reconcile failed", { error });
+        });
       } catch (error) {
-        if (!cancelled) {
+        if (!isCancelled()) {
           setLastError(error instanceof Error ? error.message : String(error));
         }
       } finally {
-        if (cancelled) return;
-        // Start polling even if earlier setup steps failed so keyboard state
-        // stays fresh; profile hydration errors are surfaced via setLastError.
-        pollId = window.setInterval(() => {
-          if (document.hidden) return;
-          void pollKeyboardState();
-        }, KEYBOARD_POLL_MS);
+        if (!isCancelled()) {
+          // Start polling even if earlier setup steps failed so keyboard state
+          // stays fresh; profile hydration errors are surfaced via setLastError.
+          pollId = window.setInterval(() => {
+            if (document.hidden) return;
+            void pollKeyboardState();
+          }, KEYBOARD_POLL_MS);
+        }
       }
     };
     void init();
@@ -115,63 +115,89 @@ function MainApp() {
   }, [
     loadProfileFiles,
     loadImportedSongs,
+    loadCustomLanguagePacks,
     loadMonitors,
     loadKeyboardLayout,
     loadInputMethods,
     refreshLayoutKeyLabels,
     pollKeyboardState,
     checkForUpdates,
-    refreshSttCapability,
     setLastError,
   ]);
 
   useEffect(() => {
+    if (!profileHydrated) return;
+    let cancelled = false;
+    let stop: (() => void) | undefined;
+    void mountAutoSendLogs({
+      invoke: (cmd, args) => invoke(cmd, args),
+      startScheduler: startAutoSendLogsScheduler,
+      getSettings: () => useAppStore.getState().settings,
+      updateSettings: (partial) => {
+        void useAppStore
+          .getState()
+          .updateSettings(partial)
+          .catch((error: unknown) => {
+            logWarn(
+              "autoSendLogs",
+              `persist ${Object.keys(partial).join(",")} failed: ${String(error)}`,
+            );
+          });
+      },
+      now: () => new Date(),
+      log: {
+        warn: (message) => {
+          logWarn("autoSendLogs", message);
+        },
+      },
+    })
+      .then((unmount) => {
+        if (cancelled) {
+          unmount();
+          return;
+        }
+        stop = unmount;
+      })
+      .catch(logIpc("cmd_diagnostics_upload_available"));
+    return () => {
+      cancelled = true;
+      stop?.();
+    };
+  }, [profileHydrated]);
+
+  useEffect(() => {
     // Touch↔mouse layout switch (store debounces rapid alternating pointerdowns).
     const onPointerDown = (event: PointerEvent) => {
-      useAppStore.getState().handlePointerInputEvent(event.pointerType);
+      if (import.meta.env.DEV) {
+        console.debug(
+          "pd",
+          event.pointerType,
+          event.pointerId,
+          event.isPrimary,
+          event.button,
+          Math.round(performance.now()),
+        );
+      }
+      useAppStore.getState().handlePointerInputEvent({
+        pointerType: event.pointerType,
+        isPrimary: event.isPrimary,
+        button: event.button,
+      });
     };
     window.addEventListener("pointerdown", onPointerDown, { capture: true });
     return () => {
-      window.removeEventListener("pointerdown", onPointerDown, { capture: true });
+      window.removeEventListener("pointerdown", onPointerDown, {
+        capture: true,
+      });
     };
   }, []);
 
   useEffect(() => {
-    const unlisteners: Array<Promise<() => void>> = [];
-
-    unlisteners.push(
-      listen<{ state: "idle" | "listening" | "processing" }>("stt-state", (event) => {
-        // Ignore late listening/processing events after the user already stopped
-        // (Groq worker could still emit while winding down).
-        if (
-          event.payload.state !== "idle" &&
-          useAppStore.getState().dictationState === "idle"
-        ) {
-          return;
-        }
-        setDictationState(event.payload.state);
-      }),
-    );
-
-    unlisteners.push(
-      listen<{ text: string; isFinal: boolean }>("stt-result", (event) => {
-        if (!event.payload.isFinal || !event.payload.text) return;
-        appendTyped(event.payload.text);
-        void loadSuggestions();
-      }),
-    );
-
-    unlisteners.push(
-      listen<{ message: string }>("stt-error", (event) => {
-        setDictationState("idle");
-        setLastError(event.payload.message);
-        void refreshSttCapability();
-      }),
-    );
+    const unlisteners: Promise<() => void>[] = [];
 
     unlisteners.push(
       listen<{ source?: string }>(PROFILE_UPDATED_EVENT, (event) => {
-        if (event.payload?.source === WebviewWindow.getCurrent().label) return;
+        if (event.payload.source === WebviewWindow.getCurrent().label) return;
         void useAppStore.getState().loadProfileFiles();
       }),
     );
@@ -215,25 +241,13 @@ function MainApp() {
     unlisteners.push(
       listen<ToolWindowRequest>(TOOL_WINDOW_REQUEST_EVENT, (event) => {
         const { label, show } = event.payload;
-        if (show && isV1ToolWindowHidden(label)) {
-          return;
-        }
         const store = useAppStore.getState();
-        switch (label) {
-          case "settings":
-            store.setShowSettings(show);
-            break;
-          case "macro-builder":
-            store.setShowMacroBuilder(show);
-            break;
-          case "head-tracking":
-            store.setShowHeadTrackingWizard(show);
-            break;
-          default: {
-            const _exhaustive: never = label;
-            return _exhaustive;
-          }
-        }
+        const applyShow: Record<ToolWindowLabel, (next: boolean) => void> = {
+          settings: (next) => {
+            store.setShowSettings(next);
+          },
+        };
+        applyShow[label](show);
       }),
     );
 
@@ -242,13 +256,7 @@ function MainApp() {
         for (const stop of stops) stop();
       });
     };
-  }, [
-    appendTyped,
-    loadSuggestions,
-    refreshSttCapability,
-    setDictationState,
-    setLastError,
-  ]);
+  }, []);
 
   const pendingUpdate = useAppStore((s) => s.pendingUpdate);
   const setPendingUpdate = useAppStore((s) => s.setPendingUpdate);
@@ -259,7 +267,9 @@ function MainApp() {
       {pendingUpdate && (
         <UpdatePrompt
           update={pendingUpdate}
-          onDismiss={() => setPendingUpdate(null)}
+          onDismiss={() => {
+            setPendingUpdate(null);
+          }}
         />
       )}
       <AppToaster />
@@ -286,7 +296,7 @@ function ToolApp({ label }: { label: ToolWindowLabel }) {
   useEffect(() => {
     const unlisteners = [
       listen<{ source?: string }>(PROFILE_UPDATED_EVENT, (event) => {
-        if (event.payload?.source === WebviewWindow.getCurrent().label) return;
+        if (event.payload.source === WebviewWindow.getCurrent().label) return;
         void useAppStore.getState().loadProfileFiles();
       }),
       listen<TeachingSessionPayload>(TEACHING_SESSION_EVENT, (event) => {
@@ -300,32 +310,13 @@ function ToolApp({ label }: { label: ToolWindowLabel }) {
     };
   }, []);
 
-  let panel;
-  switch (label) {
-    case "settings":
-      panel = <SettingsPanel />;
-      break;
-    case "macro-builder":
-      if (isV1ToolWindowHidden("macro-builder")) {
-        return null;
-      }
-      panel = <MacroBuilder />;
-      break;
-    case "head-tracking":
-      if (isV1ToolWindowHidden("head-tracking")) {
-        return null;
-      }
-      panel = <HeadTrackingWizard />;
-      break;
-    default: {
-      const _exhaustive: never = label;
-      return _exhaustive;
-    }
-  }
+  const panels = {
+    settings: <SettingsPanel />,
+  } satisfies Record<ToolWindowLabel, ReactElement>;
 
   return (
     <>
-      {panel}
+      {panels[label]}
       <AppToaster />
     </>
   );

@@ -3,7 +3,10 @@ import {
   mapCompanionSessionPhase,
   planCompanionLeave,
   shouldIgnoreCompanionIdle,
+  shouldRestoreCompanionExpanded,
+  shouldRestoreCompanionNonFocusLayout,
   shouldStopCompanionBridgeOnHostMode,
+  isCompanionTabletEnabled,
 } from "./companionSession";
 
 describe("mapCompanionSessionPhase", () => {
@@ -13,9 +16,9 @@ describe("mapCompanionSessionPhase", () => {
   });
 
   it("maps idle to restore HostAppMode", () => {
-    expect(mapCompanionSessionPhase("idle", "mini")).toEqual({
+    expect(mapCompanionSessionPhase("idle", "focus")).toEqual({
       live: false,
-      restore: "mini",
+      restore: "focus",
     });
     expect(mapCompanionSessionPhase("idle", "teaching")).toEqual({
       live: false,
@@ -70,6 +73,54 @@ describe("planCompanionLeave", () => {
   });
 });
 
+describe("shouldRestoreCompanionNonFocusLayout", () => {
+  it("restores expanded Normal/Teaching when not in focus mode", () => {
+    expect(
+      shouldRestoreCompanionNonFocusLayout(
+        { mode: "normal", collapsed: false },
+        false,
+      ),
+    ).toBe(true);
+    expect(
+      shouldRestoreCompanionNonFocusLayout(
+        { mode: "teaching", collapsed: false },
+        false,
+      ),
+    ).toBe(true);
+  });
+
+  it("does not restore via setCollapsed for Focus or Mic", () => {
+    expect(
+      shouldRestoreCompanionNonFocusLayout(
+        { mode: "focus", collapsed: false },
+        false,
+      ),
+    ).toBe(false);
+    expect(
+      shouldRestoreCompanionNonFocusLayout(
+        { mode: "mic", collapsed: false },
+        false,
+      ),
+    ).toBe(false);
+    expect(
+      shouldRestoreCompanionNonFocusLayout(
+        { mode: "normal", collapsed: false },
+        true,
+      ),
+    ).toBe(false);
+  });
+
+  it("still no-ops when the session started already collapsed", () => {
+    expect(shouldRestoreCompanionExpanded({ collapsed: true })).toBe(false);
+    expect(
+      shouldRestoreCompanionNonFocusLayout(
+        { mode: "normal", collapsed: true },
+        false,
+      ),
+    ).toBe(false);
+  });
+});
+
 describe("shouldIgnoreCompanionIdle", () => {
   it("ignores idle when companion is not the selected live mode", () => {
     expect(shouldIgnoreCompanionIdle(false)).toBe(true);
@@ -86,5 +137,42 @@ describe("shouldStopCompanionBridgeOnHostMode", () => {
 
   it("does not stop the bridge when companion was never armed", () => {
     expect(shouldStopCompanionBridgeOnHostMode(false, false)).toBe(false);
+  });
+});
+
+describe("isCompanionTabletEnabled", () => {
+  it("stays off when the bridge is down and nothing is paired", () => {
+    expect(
+      isCompanionTabletEnabled({ bridgeRunning: false, pairedDeviceCount: 0 }),
+    ).toBe(false);
+  });
+
+  it("enables when the bridge is running", () => {
+    expect(
+      isCompanionTabletEnabled({ bridgeRunning: true, pairedDeviceCount: 0 }),
+    ).toBe(true);
+  });
+
+  it("enables when a tablet is already paired", () => {
+    expect(
+      isCompanionTabletEnabled({ bridgeRunning: false, pairedDeviceCount: 1 }),
+    ).toBe(true);
+  });
+
+  it("enables when the host store already armed or has a live session", () => {
+    expect(
+      isCompanionTabletEnabled({
+        bridgeRunning: false,
+        pairedDeviceCount: 0,
+        companionBridgeArmed: true,
+      }),
+    ).toBe(true);
+    expect(
+      isCompanionTabletEnabled({
+        bridgeRunning: false,
+        pairedDeviceCount: 0,
+        companionSessionLive: true,
+      }),
+    ).toBe(true);
   });
 });
