@@ -15,7 +15,7 @@ export function isAbortedViewTransition(reason: unknown): boolean {
   const lower = reason.message.toLowerCase();
   const mentionsAbort = lower.includes("transition") && lower.includes("abort");
   const mentionsViewport = lower.includes("viewport size changed");
-  return mentionsAbort || mentionsViewport;
+  return mentionsViewport || (reason.name === "AbortError" && mentionsAbort);
 }
 
 function recordAbortedViewTransitionBreadcrumb(): void {

@@ -40,6 +40,38 @@ describe("MicShortcutRecorder", () => {
     expect(onChange).toHaveBeenCalledWith(["ctrl", "h"]);
   });
 
+  it("records AltGraph plus H as right alt without the synthetic ctrl", () => {
+    const onChange = vi.fn();
+    render(
+      <MicShortcutRecorder
+        value={["ctrl", "h"]}
+        onChange={onChange}
+        surface={surface}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "pcMicCustomRecord" }));
+
+    fireEvent.keyDown(window, {
+      key: "AltGraph",
+      code: "AltRight",
+      ctrlKey: true,
+      altKey: true,
+      location: KeyboardEvent.DOM_KEY_LOCATION_RIGHT,
+      bubbles: true,
+    });
+    expect(onChange).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(window, {
+      key: "h",
+      code: "KeyH",
+      ctrlKey: true,
+      altKey: true,
+      location: KeyboardEvent.DOM_KEY_LOCATION_STANDARD,
+      bubbles: true,
+    });
+    expect(onChange).toHaveBeenCalledWith(["ralt", "h"]);
+  });
+
   it("keeps Right Alt location when recording AltRight then KeyH", () => {
     const onChange = vi.fn();
     render(

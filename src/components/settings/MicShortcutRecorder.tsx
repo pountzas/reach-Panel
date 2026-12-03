@@ -17,11 +17,24 @@ const MODIFIER_KEYS = new Set(["Control", "Shift", "Alt", "Meta", "OS"]);
 const MODIFIER_TOKENS = new Set(["ctrl", "shift", "alt", "ralt", "win"]);
 
 function isRightAltEvent(event: KeyboardEvent): boolean {
+  if (event.key === "AltGraph") return true;
   return (
     event.key === "Alt" &&
     (event.location === KeyboardEvent.DOM_KEY_LOCATION_RIGHT ||
       event.code === "AltRight")
   );
+}
+
+/** AltGr sets ctrlKey+altKey. While Right Alt is held, keep only ralt. */
+function withoutSyntheticAltGrCtrl(
+  combo: string[],
+  rightAltHeld: boolean,
+): string[] {
+  if (!rightAltHeld) return combo;
+  const stripped = combo
+    .filter((token) => token !== "ctrl")
+    .map((token) => (token === "alt" ? "ralt" : token));
+  return [...new Set(stripped)];
 }
 
 export function MicShortcutRecorder({
@@ -49,8 +62,11 @@ export function MicShortcutRecorder({
       event.stopPropagation();
       if (isRightAltEvent(event)) rightAltHeldRef.current = true;
       // Use this event's own modifier flags so released modifiers drop out.
-      const combo = pcMicShortcutFromKeyboardEvent(event).map((token) =>
-        token === "alt" && rightAltHeldRef.current ? "ralt" : token,
+      const combo = withoutSyntheticAltGrCtrl(
+        pcMicShortcutFromKeyboardEvent(event).map((token) =>
+          token === "alt" && rightAltHeldRef.current ? "ralt" : token,
+        ),
+        rightAltHeldRef.current,
       );
       if (combo.length === 0) {
         // Unsupported main key: forget held modifiers so their keyup cannot save.

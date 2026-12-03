@@ -19,6 +19,14 @@ describe("isAbortedViewTransition", () => {
     expect(isAbortedViewTransition(reason)).toBe(true);
   });
 
+  it("does not treat a transition abort without a viewport change as a resize", () => {
+    const reason = new DOMException(
+      "Transition was aborted because of invalid state",
+      "InvalidStateError",
+    );
+    expect(isAbortedViewTransition(reason)).toBe(false);
+  });
+
   it("does not match a generic InvalidStateError with another message", () => {
     const reason = new DOMException(
       "The object is in an invalid state.",

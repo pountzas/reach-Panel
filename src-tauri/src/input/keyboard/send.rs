@@ -338,6 +338,12 @@ pub fn press_combo(keys: Vec<String>) -> Result<()> {
     with_target_focus(|| press_combo_impl(keys))
 }
 
+/// Send a combo without restoring focus. Callers that already restored the
+/// target (PC Mic, after the password check) use this so focus is not stolen back.
+pub(crate) fn press_combo_no_restore(keys: Vec<String>) -> Result<()> {
+    press_combo_impl(keys)
+}
+
 fn press_combo_impl(keys: Vec<String>) -> Result<()> {
     let vks = combo_keys_to_vks(&keys)?;
     let mut pressed: Vec<VIRTUAL_KEY> = Vec::new();

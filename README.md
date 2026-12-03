@@ -141,7 +141,7 @@ For languages Windows Voice typing may not support, including Greek, [FU Flow](h
 
 Install FU Flow separately. Click the text field you want, press Right Alt, speak, then press Right Alt again. The text is inserted at the cursor. Escape cancels. Hold-to-talk uses Ctrl+Win by default. You can change these shortcuts in FU Flow's Settings.
 
-The ReachPanel Mic button sends Win+H by default. To have it start FU Flow instead, open **Settings → Keyboard → Mic button sends** and choose **Right Alt (FU Flow)**, which sends FU Flow's default shortcut. If you changed FU Flow's shortcut, choose **Custom key…** and use **Record shortcut…** to match it. The Right Alt preset may trigger a Windows password confirmation.
+The ReachPanel Mic button sends Win+H by default. To have it start FU Flow instead, open **Settings → Keyboard → Mic button sends** and choose **Right Alt (FU Flow)**, which sends FU Flow's default shortcut. If you changed FU Flow's shortcut, choose **Custom key…** and use **Record shortcut…** to match it. The custom shortcut has to be a toggle (tap) shortcut. Hold-to-talk is not supported. The Right Alt preset may trigger a Windows password confirmation.
 
 ### Profiles & accessibility
 

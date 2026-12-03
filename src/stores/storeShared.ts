@@ -189,6 +189,7 @@ export async function syncFocusModeWindowLayout(
     // A tip overlay expand reads the current bounds; let it land first.
     if (storeFlags.focusModeHiddenTipExpandPending) {
       await storeFlags.focusModeHiddenTipExpandPending;
+      if (!get().focusModeActive) return;
     }
     const { settings } = get();
     const sharedHeightRatio = heightRatioFromSettings(
@@ -212,7 +213,10 @@ export async function syncFocusModeWindowLayout(
       // FAB must paint hidden before bounds grow, or the last FAB frame stretches
       // across the keyboard strip (top-left blink).
       await afterNextPaint();
-      if (get().focusModeKeyboardVisible !== visibleAtStart) {
+      if (
+        !get().focusModeActive ||
+        get().focusModeKeyboardVisible !== visibleAtStart
+      ) {
         return; // finally re-syncs to the latest visibility
       }
       logLayoutIpc("cmd_apply_window_layout", args);
@@ -247,7 +251,10 @@ export async function syncFocusModeWindowLayout(
         return; // finally re-syncs to the latest visibility
       }
       await afterNextPaint();
-      if (get().focusModeKeyboardVisible !== visibleAtStart) {
+      if (
+        !get().focusModeActive ||
+        get().focusModeKeyboardVisible !== visibleAtStart
+      ) {
         return; // finally re-syncs to the latest visibility
       }
       logLayoutIpc("cmd_apply_window_layout", args);

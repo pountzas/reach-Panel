@@ -61,6 +61,7 @@ vi.mock("@tauri-apps/plugin-updater", () => ({
 import { invoke } from "@tauri-apps/api/core";
 import { notifyFocusContentAnimDone, useAppStore } from "./appStore";
 import { storeFlags } from "./storeFlags";
+import { syncFocusModeWindowLayout } from "./storeShared";
 
 function callIndex(cmd: string): number {
   return mockState.calls.findIndex((c) => c.cmd === cmd);
@@ -75,6 +76,7 @@ describe("focus mode hidden tip", () => {
     mockState.applyLayoutError = null;
     storeFlags.focusLayoutSyncInFlight = false;
     storeFlags.pendingFocusLayoutSync = null;
+    storeFlags.focusModeHiddenTipExpandPending = null;
     if (storeFlags.focusModeHiddenTipAutoHideTimer !== null) {
       window.clearTimeout(storeFlags.focusModeHiddenTipAutoHideTimer);
       storeFlags.focusModeHiddenTipAutoHideTimer = null;
@@ -276,6 +278,24 @@ describe("focus mode hidden tip", () => {
     const lastApply = applies[applies.length - 1];
     expect(lastApply.args?.focusKeyboardVisible).toBe(true);
     expect(storeFlags.focusModeHiddenTipAutoHideTimer).toBeNull();
+  });
+
+  it("does not apply focus bounds after focus mode turns off during the tip wait", async () => {
+    let releaseTip: () => void = () => {};
+    storeFlags.focusModeHiddenTipExpandPending = new Promise<void>((resolve) => {
+      releaseTip = resolve;
+    });
+    const sync = syncFocusModeWindowLayout(
+      useAppStore.getState,
+      useAppStore.setState,
+      false,
+    );
+    useAppStore.setState({ focusModeActive: false });
+    releaseTip();
+    await sync;
+    expect(
+      mockState.calls.some((call) => call.cmd === "cmd_apply_window_layout"),
+    ).toBe(false);
   });
 
   it("still opens the mode menu when restoring layout after the tip fails", async () => {
