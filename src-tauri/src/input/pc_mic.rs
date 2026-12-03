@@ -39,7 +39,7 @@ pub fn pc_mic_config_from_settings(settings: &Value) -> PcMicConfig {
 pub fn launch_pc_mic_tap(config: &PcMicConfig) -> anyhow::Result<()> {
     crate::input::voice_typing::launch_voice_typing_tap_with(
         || crate::input::focus_target::restore_target_for_pc_mic().map_err(|err| err.to_string()),
-        |combo| crate::input::press_combo_no_restore(combo).map_err(|err| err.to_string()),
+        |combo| super::keyboard::press_combo_no_restore(combo).map_err(|err| err.to_string()),
         config.keys.clone(),
     )
     .map_err(anyhow::Error::msg)

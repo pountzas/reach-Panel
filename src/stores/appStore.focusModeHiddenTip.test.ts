@@ -282,9 +282,11 @@ describe("focus mode hidden tip", () => {
 
   it("does not apply focus bounds after focus mode turns off during the tip wait", async () => {
     let releaseTip: () => void = () => {};
-    storeFlags.focusModeHiddenTipExpandPending = new Promise<void>((resolve) => {
-      releaseTip = resolve;
-    });
+    storeFlags.focusModeHiddenTipExpandPending = new Promise<void>(
+      (resolve) => {
+        releaseTip = resolve;
+      },
+    );
     const sync = syncFocusModeWindowLayout(
       useAppStore.getState,
       useAppStore.setState,
