@@ -33,6 +33,14 @@ export const fr = {
 
   modeFocus: "Focus",
 
+  modeFocusDescription:
+    "Le clavier apparaît lorsque vous touchez un champ de texte",
+
+  focusModeHiddenTip:
+    "Clavier masqué : aucun champ de texte sélectionné. Touchez un champ de texte pour le réafficher.",
+
+  dontShowAgain: "Ne plus afficher",
+
   modeMic: "Micro",
 
   modeTeaching: "Enseignement",
@@ -410,6 +418,16 @@ export const fr = {
   fnKeyModeOneShot: "Une fois (Fn s’éteint après chaque touche F)",
 
   fnKeyModeLatched: "Verrouillé (Fn reste actif jusqu’à un nouvel appui)",
+
+  pcMicSendMode: "Le bouton micro envoie",
+  pcMicSendWinH: "Win+H (dictée vocale Windows)",
+  pcMicSendRightAlt: "Alt droit (FU Flow)",
+  pcMicSendCustom: "Touche personnalisée…",
+  pcMicSendHint:
+    "La touche Mic du clavier et le bouton micro réduit envoient ce raccourci au champ actif. Le préréglage Alt droit peut déclencher la confirmation de mot de passe Windows (FU Flow).",
+  pcMicCustomShortcut: "Raccourci personnalisé",
+  pcMicCustomRecord: "Enregistrer un raccourci…",
+  pcMicCustomRecording: "Appuyez sur des touches… (clic pour annuler)",
 
   groqApiKeyLabel: "Clé API Groq (dictée du companion)",
 

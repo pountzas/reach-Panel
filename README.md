@@ -22,7 +22,7 @@ In the app, **Settings → About** and **Settings → Companion** also open this
 
 The companion turns an Android tablet into a control surface (keyboard, trackpad, numpad, dictation, suggestions). The Windows host still injects keystrokes and mouse events into the focused app. Teaching / Music stay on Windows only.
 
-Pairing stays in **Settings → Companion** (Start bridge / QR). The Companion mode tablet stays unavailable until the bridge is running or a tablet is paired. When a tablet connects, Companion becomes the selected mode and the host switches to FAB mode (the collapsed floating button). Disconnect restores the previous mode and its collapsed or expanded state but keeps the bridge running (reconnect without tapping Companion again). Tapping Normal, Focus, Mic, or Teaching — or **Stop** — stops the bridge.
+Pairing stays in **Settings → Companion** (Start bridge / QR). The Companion mode tablet stays unavailable until the bridge is running or a tablet is paired. When a tablet connects, Companion becomes the selected mode and the host switches to FAB mode (the collapsed floating button). Disconnect restores the previous mode and its collapsed or expanded state but keeps the bridge running (reconnect without tapping Companion again). Tapping Standard, Focus, Mic, or Teaching — or **Stop** — stops the bridge.
 
 ### 1. Install ReachPanel on Windows
 
@@ -85,11 +85,17 @@ Tablets are required. Phone-sized devices can install the APK but are blocked wh
 
 *Replace with captures from your release build when ready — see [docs/images/README.md](docs/images/README.md).*
 
+## Designs
+
+- [**reach-Panel**](https://app.paper.design/file/01M8BVDKBNP62R9FWZBSCHANNJ) on Paper — capture of the current Windows host UI (**v0.19.3**) as a design baseline, not a redesign. The Android companion screens are on their own page in the same Paper file.
+- Paper files are **private**; you need access to Nikos's Paper account to open them.
+- Repo references (screen list and tokens from the codebase): [design/baseline/inventory.md](design/baseline/inventory.md), [design/baseline/tokens.md](design/baseline/tokens.md).
+
 ## Features
 
 ### Modes
 
-- **Normal** — full typing keyboard and predictive suggestions
+- **Standard** — full typing keyboard and predictive suggestions
 - **Focus** — focus-driven keyboard (shows when a text field is focused); collapses to a branded FAB when idle; optional transparent outlined keys (white / dark gray / silver). Collapsed **R** opens a mode menu (Show keyboard, modes, Close app) without opening Settings
 - **Mic** — Focus layout that stays collapsed; mic FAB above Settings arms when a text field is focused (no keyboard auto-show); **R** opens the same mode menu (Show keyboard restores the keyboard; Close app quits). The PC Mic button has no recording overlay; only the companion tablet shows one while its mic is active.
 - **Teaching** — fullscreen work area; switch Language / Music / Math from the lesson section header. Music: piano/synth (2–5 octaves), partiture, built-in songs and file import, resizable lesson split. Language: left Spelling / Free write tab rail; Spelling (Play to spell from built-in or custom lists, optional Greek tone checking) and Free write (notepad + PDF library/viewer); Math is a placeholder for now. In Language/Math, the keyboard header can Minimize/Restore keys or use Focus auto-minimize (not saved across restart). **Settings → Visible sections → Show input helpers in Teaching mode** shows or hides the suggestions bar and mic while Teaching is active (live input preview stays off in Teaching).
@@ -103,7 +109,7 @@ Tablets are required. Phone-sized devices can install the APK but are blocked wh
 - Language switch key with country flag icons (follows installed Windows keyboards)
 - On-screen layout override (auto / QWERTY / QWERTZ / AZERTY / Greek)
 - Predictive text with offline word packs (English bundled; other languages downloadable), learns from typing, disable toggle; in Teaching, suggestions also work for Spelling and Free write when helpers and suggestions are on
-- Dictation key beside Right Ctrl (see Voice dictation below); show/hide the mic key under **Settings → Visible sections**
+- Dictation key beside Right Ctrl (see Voice typing below); show/hide the mic key under **Settings → Visible sections**
 - **Input preview** — when an external text field is targeted, a live ~320×48 strip follows the writing caret (clamped inside the field so a tall textarea is not shrunk to a postage stamp) on the keyboard toolbar. Toggle under **Settings → Visible sections → Live input preview** (on by default). Disabled entirely while a Teaching session is active (no capture). While a companion tablet session is active, the same strip is streamed to the tablet keyboard instead of the minimized host UI. Protected or DRM content may appear black; some custom controls may not expose a usable screen region. If Windows cannot exclude the panel from capture, a desktop fallback frame that would include the panel is dropped and the strip shows "Preview unavailable".
 - Special keys use symbols (Enter ↵, Shift ⇧, Backspace ⌫, Space ␣)
 - Backspace press-and-hold repeats like a Windows keyboard (~500ms delay, then ~33ms)
@@ -123,11 +129,19 @@ Tablets are required. Phone-sized devices can install the APK but are blocked wh
 ### Voice typing (Windows)
 
 - Mic key on the keyboard (right of Right Ctrl), and the Mic button in Mic mode
-- Refocuses the last text field, then sends **Win+H** (Windows Voice typing)
+- Refocuses the last text field, then sends **Win+H** (Windows Voice typing) by default, or the shortcut chosen under **Settings → Keyboard → Mic button sends**
 - Language follows the Windows speech language pack, not an in-app recognizer
 - If no text field is remembered, the control stays disabled and its label asks you to select a text field
 
 Install a speech language under **Settings → Time & language → Speech**, and turn on online speech recognition if Windows asks for it.
+
+The Mic button starts Windows Voice typing. ReachPanel does not ship its own PC speech recognizer.
+
+For languages Windows Voice typing may not support, including Greek, [FU Flow](https://github.com/Breakzoras/fuck-you-flow) is a free, open-source dictation app for Windows 10 and 11. It transcribes on your PC by default and needs no account for local dictation.
+
+Install FU Flow separately. Click the text field you want, press Right Alt, speak, then press Right Alt again. The text is inserted at the cursor. Escape cancels. Hold-to-talk uses Ctrl+Win by default. You can change these shortcuts in FU Flow's Settings.
+
+The ReachPanel Mic button sends Win+H by default. To have it start FU Flow instead, open **Settings → Keyboard → Mic button sends** and choose **Right Alt (FU Flow)**, which sends FU Flow's default shortcut. If you changed FU Flow's shortcut, choose **Custom key…** and use **Record shortcut…** to match it. The custom shortcut has to be a toggle (tap) shortcut. Hold-to-talk is not supported. The Right Alt preset may trigger a Windows password confirmation.
 
 ### Profiles & accessibility
 
@@ -236,6 +250,7 @@ Windows installers are built in CI and published automatically when a [release-p
 
 - Input injection does not work into elevated (admin) applications or UAC prompts
 - PC Voice typing follows the Windows speech language pack (Win+H). Greek needs that pack installed in Windows
+- For Greek and other languages Windows Voice typing may not support, [FU Flow](https://github.com/Breakzoras/fuck-you-flow) is documented under [Voice typing](#voice-typing-windows).
 - The tablet companion still has its own Groq dictation path
 - Companion needs the same LAN or USB tether; Teaching / Music are not available on the tablet
 

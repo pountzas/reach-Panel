@@ -724,4 +724,3 @@ pub fn reset_layout_compose_state(hkl_value: Option<u64>) {
         let _ = ToUnicodeEx(VK_SPACE.0 as u32, scan, &state, &mut buf, 0, hkl);
     }
 }
-

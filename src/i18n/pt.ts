@@ -33,6 +33,13 @@ export const pt = {
 
   modeFocus: "Foco",
 
+  modeFocusDescription: "O teclado aparece quando toca num campo de texto",
+
+  focusModeHiddenTip:
+    "Teclado oculto: nenhum campo de texto selecionado. Toque num campo de texto para o voltar a mostrar.",
+
+  dontShowAgain: "Não mostrar novamente",
+
   modeMic: "Microfone",
 
   modeTeaching: "Ensino",
@@ -409,6 +416,16 @@ export const pt = {
   fnKeyModeOneShot: "Uma vez (Fn desliga após cada tecla F)",
 
   fnKeyModeLatched: "Bloqueado (Fn permanece ativo até tocar novamente)",
+
+  pcMicSendMode: "O botão do microfone envia",
+  pcMicSendWinH: "Win+H (ditado por voz do Windows)",
+  pcMicSendRightAlt: "Alt direito (FU Flow)",
+  pcMicSendCustom: "Tecla personalizada…",
+  pcMicSendHint:
+    "A tecla Mic do teclado e o botão de microfone recolhido enviam este atalho para o campo com foco. A predefinição Alt direito pode pedir confirmação de palavra-passe do Windows (FU Flow).",
+  pcMicCustomShortcut: "Atalho personalizado",
+  pcMicCustomRecord: "Gravar atalho…",
+  pcMicCustomRecording: "Pressione teclas… (clique para cancelar)",
 
   groqApiKeyLabel: "Chave API Groq (ditado do companion)",
 

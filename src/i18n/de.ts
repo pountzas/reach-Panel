@@ -29,9 +29,16 @@ export const de = {
 
   modesSection: "Modus",
 
-  modeNormal: "Normal",
+  modeNormal: "Standard",
 
   modeFocus: "Fokus",
+
+  modeFocusDescription: "Tastatur erscheint, wenn ein Textfeld angetippt wird",
+
+  focusModeHiddenTip:
+    "Tastatur ausgeblendet: kein Textfeld ausgewählt. Ein Textfeld antippen, um sie wieder einzublenden.",
+
+  dontShowAgain: "Nicht mehr anzeigen",
 
   modeMic: "Mikro",
 
@@ -163,7 +170,7 @@ export const de = {
   confirmDeleteLanguagePack: "„{title}“ löschen?",
 
   modeTabletsHint:
-    "Normal und Fokus sind Tastatur. Unterricht öffnet Lektionen; Musik zeigt den Synthesizer. Begleiter ist erst verfügbar, wenn die Brücke läuft oder ein Tablet gekoppelt ist; ausgewählt während ein Tablet verbunden ist.",
+    "Standard und Fokus sind Tastatur. Unterricht öffnet Lektionen; Musik zeigt den Synthesizer. Begleiter ist erst verfügbar, wenn die Brücke läuft oder ein Tablet gekoppelt ist; ausgewählt während ein Tablet verbunden ist.",
 
   showTeachingInputHelpers: "Eingabe-Hilfen im Unterrichtsmodus anzeigen",
 
@@ -410,6 +417,16 @@ export const de = {
   fnKeyModeOneShot: "Einmalig (Fn nach jeder F-Taste aus)",
 
   fnKeyModeLatched: "Verriegelt (Fn bleibt an, bis erneut getippt)",
+
+  pcMicSendMode: "Mikrofon-Taste sendet",
+  pcMicSendWinH: "Win+H (Windows-Spracheingabe)",
+  pcMicSendRightAlt: "Rechte Alt-Taste (FU Flow)",
+  pcMicSendCustom: "Eigene Taste…",
+  pcMicSendHint:
+    "Die Mikrofon-Taste der Tastatur und die eingeklappte Mikrofon-Schaltfläche senden diese Tastenkombination an das fokussierte Feld. Bei Rechte Alt kann Windows die Passwortbestätigung anfordern (FU Flow).",
+  pcMicCustomShortcut: "Eigene Tastenkombination",
+  pcMicCustomRecord: "Tastenkombination aufnehmen…",
+  pcMicCustomRecording: "Tasten drücken… (Klick zum Abbrechen)",
 
   groqApiKeyLabel: "Groq-API-Schlüssel (Companion-Diktat)",
 

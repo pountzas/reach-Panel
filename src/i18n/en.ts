@@ -27,9 +27,16 @@ export const en = {
 
   modesSection: "Mode",
 
-  modeNormal: "Normal",
+  modeNormal: "Standard",
 
   modeFocus: "Focus",
+
+  modeFocusDescription: "Keyboard appears when you tap a text field",
+
+  focusModeHiddenTip:
+    "Keyboard hidden: no text field selected. Tap a text field to bring it back.",
+
+  dontShowAgain: "Don't show again",
 
   modeMic: "Mic",
 
@@ -193,7 +200,7 @@ export const en = {
   confirmDeleteLanguagePack: "Delete “{title}”?",
 
   modeTabletsHint:
-    "Normal and Focus are typing keyboard. Teaching opens lessons; Music shows the synthesizer. Companion stays unavailable until the bridge is started or a tablet is paired; it becomes the selected mode while a tablet is connected.",
+    "Standard and Focus are typing keyboard. Teaching opens lessons; Music shows the synthesizer. Companion stays unavailable until the bridge is started or a tablet is paired; it becomes the selected mode while a tablet is connected.",
 
   showTeachingInputHelpers: "Show input helpers in Teaching mode",
 
@@ -439,6 +446,23 @@ export const en = {
   fnKeyModeOneShot: "One-shot (Fn turns off after each F-key)",
 
   fnKeyModeLatched: "Latched (Fn stays on until tapped again)",
+
+  pcMicSendMode: "Mic button sends",
+
+  pcMicSendWinH: "Win+H (Windows Voice typing)",
+
+  pcMicSendRightAlt: "Right Alt (FU Flow)",
+
+  pcMicSendCustom: "Custom key…",
+
+  pcMicSendHint:
+    "The keyboard Mic key and collapsed mic button send this shortcut to the focused field. The Right Alt preset may trigger Windows password confirmation (FU Flow).",
+
+  pcMicCustomShortcut: "Custom shortcut",
+
+  pcMicCustomRecord: "Record shortcut…",
+
+  pcMicCustomRecording: "Press keys… (click to cancel)",
 
   groqApiKeyLabel: "Groq API key (companion dictation)",
 

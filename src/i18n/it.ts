@@ -33,6 +33,13 @@ export const it = {
 
   modeFocus: "Focus",
 
+  modeFocusDescription: "La tastiera appare quando tocchi un campo di testo",
+
+  focusModeHiddenTip:
+    "Tastiera nascosta: nessun campo di testo selezionato. Tocca un campo di testo per mostrarla di nuovo.",
+
+  dontShowAgain: "Non mostrare più",
+
   modeMic: "Microfono",
 
   modeTeaching: "Insegnamento",
@@ -406,6 +413,16 @@ export const it = {
   fnKeyModeOneShot: "Una volta (Fn si spegne dopo ogni tasto F)",
 
   fnKeyModeLatched: "Bloccato (Fn resta attivo finché non lo tocchi di nuovo)",
+
+  pcMicSendMode: "Il pulsante micro invia",
+  pcMicSendWinH: "Win+H (digitazione vocale Windows)",
+  pcMicSendRightAlt: "Alt destro (FU Flow)",
+  pcMicSendCustom: "Tasto personalizzato…",
+  pcMicSendHint:
+    "Il tasto Mic della tastiera e il pulsante micro compresso inviano questa scorciatoia al campo con focus. L’impostazione Alt destro può richiedere la conferma password di Windows (FU Flow).",
+  pcMicCustomShortcut: "Scorciatoia personalizzata",
+  pcMicCustomRecord: "Registra scorciatoia…",
+  pcMicCustomRecording: "Premi i tasti… (clic per annullare)",
 
   groqApiKeyLabel: "Chiave API Groq (dettatura companion)",
 

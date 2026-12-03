@@ -23,6 +23,7 @@ import {
   resolveFocusModeEnabled,
 } from "../lib/focusMode";
 import { migrateLegacyFocusModeSettingsKeys } from "../lib/focusModeSettingsMigration";
+import { normalizePcMicSendMode } from "../lib/pcMicSend";
 import {
   closeToolWindow,
   openToolWindow,
@@ -185,6 +186,11 @@ export async function syncFocusModeWindowLayout(
     set({ isAnimatingWindow: true });
   }
   try {
+    // A tip overlay expand reads the current bounds; let it land first.
+    if (storeFlags.focusModeHiddenTipExpandPending) {
+      await storeFlags.focusModeHiddenTipExpandPending;
+      if (!get().focusModeActive) return;
+    }
     const { settings } = get();
     const sharedHeightRatio = heightRatioFromSettings(
       settings,
@@ -207,7 +213,10 @@ export async function syncFocusModeWindowLayout(
       // FAB must paint hidden before bounds grow, or the last FAB frame stretches
       // across the keyboard strip (top-left blink).
       await afterNextPaint();
-      if (get().focusModeKeyboardVisible !== visibleAtStart) {
+      if (
+        !get().focusModeActive ||
+        get().focusModeKeyboardVisible !== visibleAtStart
+      ) {
         return; // finally re-syncs to the latest visibility
       }
       logLayoutIpc("cmd_apply_window_layout", args);
@@ -242,7 +251,10 @@ export async function syncFocusModeWindowLayout(
         return; // finally re-syncs to the latest visibility
       }
       await afterNextPaint();
-      if (get().focusModeKeyboardVisible !== visibleAtStart) {
+      if (
+        !get().focusModeActive ||
+        get().focusModeKeyboardVisible !== visibleAtStart
+      ) {
         return; // finally re-syncs to the latest visibility
       }
       logLayoutIpc("cmd_apply_window_layout", args);
@@ -453,6 +465,8 @@ export function parseSettings(json: string): AppSettings {
     ) {
       delete parsed.lastAutoSendLogsAttemptAt;
     }
+    const pcMicSendMode =
+      normalizePcMicSendMode(parsed.pcMicSendMode) ?? parsed.pcMicSendMode;
     return {
       ...DEFAULT_SETTINGS,
       ...parsed,
@@ -466,6 +480,7 @@ export function parseSettings(json: string): AppSettings {
       keyboardSectionMode,
       taskbarPositionPreference,
       autoSendLogsWeekly,
+      ...(pcMicSendMode !== undefined ? { pcMicSendMode } : {}),
       sectionStack: resolveSectionStack(parsed.sectionStack),
       synthesizerOctaveCount: resolveSynthOctaveCount(
         parsed.synthesizerOctaveCount,
@@ -583,12 +598,14 @@ export async function loadProfileData(
     (profiles.length > 0 ? profiles[0] : undefined);
   let migratedFocusAuto = false;
   let migratedKeyboardSectionMode = false;
+  let migratedPcMicSendMode = false;
   if (active) {
     try {
       const raw = JSON.parse(active.settings_json) as {
         focusModeOverride?: unknown;
         miniModeOverride?: unknown;
         keyboardSectionMode?: unknown;
+        pcMicSendMode?: string;
       };
       const override =
         raw.focusModeOverride !== undefined
@@ -599,9 +616,11 @@ export async function loadProfileData(
         raw.keyboardSectionMode,
         get().musicTeachingEnabled,
       );
+      migratedPcMicSendMode = raw.pcMicSendMode === "rightAltHold";
     } catch {
       migratedFocusAuto = false;
       migratedKeyboardSectionMode = false;
+      migratedPcMicSendMode = false;
     }
   }
   const parsed = active
@@ -630,6 +649,7 @@ export async function loadProfileData(
   if (
     migratedFocusAuto ||
     migratedKeyboardSectionMode ||
+    migratedPcMicSendMode ||
     repairStaleFlatHeight
   ) {
     const epoch = get().settingsEpoch;
