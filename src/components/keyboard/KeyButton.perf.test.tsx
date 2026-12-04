@@ -14,7 +14,7 @@ import {
   type ComponentType,
   type ProfilerOnRenderCallback,
 } from "react";
-import { act, render, fireEvent } from "@testing-library/react";
+import { render, fireEvent, screen } from "@testing-library/react";
 import { KeyButton } from "./KeyButton";
 import type { KeyRepeatFireMeta } from "../../hooks/useKeyRepeat";
 
@@ -160,21 +160,15 @@ describe("KeyButton sticky-typing profiler (#281)", () => {
       }
     };
 
-    const { getByTestId } = render(
-      <StickyTypingHarness mode="baseline" onRender={onRender} />,
-    );
+    render(<StickyTypingHarness mode="baseline" onRender={onRender} />);
 
     keyButtonRenderCount = 0;
     commits = 0;
     totalActualMs = 0;
 
     for (let i = 0; i < STROKES; i++) {
-      act(() => {
-        fireEvent.click(getByTestId("type-next"));
-      });
+      fireEvent.click(screen.getByTestId("type-next"));
     }
-
-    const renders = keyButtonRenderCount;
 
     console.log(
       JSON.stringify({
@@ -183,14 +177,14 @@ describe("KeyButton sticky-typing profiler (#281)", () => {
         keyCount: KEY_COUNT,
         strokes: STROKES,
         updateCommits: commits,
-        keyButtonRenders: renders,
+        keyButtonRenders: keyButtonRenderCount,
         totalActualMs: Number(totalActualMs.toFixed(3)),
         msPerStroke: Number((totalActualMs / STROKES).toFixed(3)),
       }),
     );
 
     // Without memo, each stroke re-renders all keys.
-    expect(renders).toBe(KEY_COUNT * STROKES);
+    expect(keyButtonRenderCount).toBe(KEY_COUNT * STROKES);
     expect(commits).toBe(STROKES);
   });
 
@@ -204,21 +198,15 @@ describe("KeyButton sticky-typing profiler (#281)", () => {
       }
     };
 
-    const { getByTestId } = render(
-      <StickyTypingHarness mode="memo-stable" onRender={onRender} />,
-    );
+    render(<StickyTypingHarness mode="memo-stable" onRender={onRender} />);
 
     keyButtonRenderCount = 0;
     commits = 0;
     totalActualMs = 0;
 
     for (let i = 0; i < STROKES; i++) {
-      act(() => {
-        fireEvent.click(getByTestId("type-next"));
-      });
+      fireEvent.click(screen.getByTestId("type-next"));
     }
-
-    const renders = keyButtonRenderCount;
 
     console.log(
       JSON.stringify({
@@ -227,7 +215,7 @@ describe("KeyButton sticky-typing profiler (#281)", () => {
         keyCount: KEY_COUNT,
         strokes: STROKES,
         updateCommits: commits,
-        keyButtonRenders: renders,
+        keyButtonRenders: keyButtonRenderCount,
         totalActualMs: Number(totalActualMs.toFixed(3)),
         msPerStroke: Number((totalActualMs / STROKES).toFixed(3)),
       }),
@@ -235,8 +223,8 @@ describe("KeyButton sticky-typing profiler (#281)", () => {
 
     // Each stroke: previous active clears + new active sets ⇒ ≤2 KeyButton renders,
     // except the first stroke (only -1 → 0) ⇒ 1. Total ≤ STROKES * 2.
-    expect(renders).toBeLessThanOrEqual(STROKES * 2);
-    expect(renders).toBeLessThan(KEY_COUNT * STROKES);
+    expect(keyButtonRenderCount).toBeLessThanOrEqual(STROKES * 2);
+    expect(keyButtonRenderCount).toBeLessThan(KEY_COUNT * STROKES);
     expect(commits).toBe(STROKES);
   });
 });

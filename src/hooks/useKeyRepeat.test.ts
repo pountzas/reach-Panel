@@ -119,9 +119,7 @@ describe("useKeyRepeat", () => {
     });
     expect(onFire).toHaveBeenCalledTimes(2);
 
-    act(() => {
-      rerender({ enabled: false });
-    });
+    rerender({ enabled: false });
     expect(onStop).toHaveBeenCalledTimes(1);
 
     const firesAtDisable = onFire.mock.calls.length;

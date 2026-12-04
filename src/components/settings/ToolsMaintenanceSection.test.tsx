@@ -287,12 +287,9 @@ describe("ToolsMaintenanceSection diagnostics", () => {
       name: "autoSendLogsWeekly",
     });
     expect(toggle.getAttribute("aria-checked")).toBe("false");
-    const weekly = toggle.closest("div.mb-4");
-    if (!(weekly instanceof HTMLElement)) {
-      throw new Error("weekly setting container missing");
-    }
+    const weekly = screen.getByTestId("weekly-auto-send");
     const notice = within(weekly).getByText("sendLogsDestination");
-    expect(notice.closest("[hidden]")).toBeNull();
+    expect(notice).toBeVisible();
   });
 
   it("hides the weekly auto-send switch when upload is not configured", async () => {

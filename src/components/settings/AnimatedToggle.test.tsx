@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { AnimatedToggle } from "./AnimatedToggle";
 import { getSurfaceColors } from "../../lib/colorProfiles";
 
@@ -59,10 +59,8 @@ describe("AnimatedToggle", () => {
       />,
     );
     const darkSwitch = screen.getByRole("switch", { name: "Dark switch" });
-    const darkThumb = darkSwitch.querySelector("span");
+    const darkThumb = within(darkSwitch).getByTestId("toggle-thumb");
     expect(darkSwitch.style.backgroundColor).toBe(hexToRgb(dark.panelText));
-    expect(darkThumb).not.toBeNull();
-    if (!darkThumb) throw new Error("expected dark thumb");
     expect(darkThumb.style.backgroundColor).toBe(hexToRgb(dark.panelBg));
 
     rerender(
@@ -74,10 +72,8 @@ describe("AnimatedToggle", () => {
       />,
     );
     const lightSwitch = screen.getByRole("switch", { name: "Light switch" });
-    const lightThumb = lightSwitch.querySelector("span");
+    const lightThumb = within(lightSwitch).getByTestId("toggle-thumb");
     expect(lightSwitch.style.backgroundColor).toBe(hexToRgb(light.panelText));
-    expect(lightThumb).not.toBeNull();
-    if (!lightThumb) throw new Error("expected light thumb");
     expect(lightThumb.style.backgroundColor).toBe(hexToRgb(light.panelBg));
   });
 });

@@ -72,12 +72,10 @@ describe("PreviewSuggestionsRow", () => {
   });
 
   it("collapses the preview slot without max-width layout classes", () => {
-    const { container } = render(
+    render(
       <PreviewSuggestionsRow showPreview={false} showSuggestions={false} />,
     );
-    const previewSlot = container.querySelector("[data-slot='preview']");
-    expect(previewSlot).toBeTruthy();
-    if (!previewSlot) throw new Error("expected preview slot");
+    const previewSlot = screen.getByTestId("preview-slot");
     const classes = previewSlot.className.split(/\s+/);
     expect(classes.some((c) => c.startsWith("max-w-"))).toBe(false);
     expect(classes).toContain("w-0");
@@ -86,35 +84,31 @@ describe("PreviewSuggestionsRow", () => {
 
   it("adds ml-2 on the suggestions slot only when both are shown", () => {
     storeState.suggestions = ["hello"];
-    const both = render(
+    const view = render(
       <PreviewSuggestionsRow showPreview={true} showSuggestions={true} />,
     );
-    const bothSlot = both.container.querySelector("[data-slot='suggestions']");
-    if (!bothSlot) throw new Error("expected suggestions slot");
+    const bothSlot = screen.getByTestId("suggestions-slot");
     expect(bothSlot.className.split(/\s+/)).toContain("ml-2");
-    both.unmount();
+    view.unmount();
 
-    const chipsOnly = render(
+    render(
       <PreviewSuggestionsRow showPreview={false} showSuggestions={true} />,
     );
-    const chipsSlot = chipsOnly.container.querySelector(
-      "[data-slot='suggestions']",
-    );
-    if (!chipsSlot) throw new Error("expected suggestions slot");
+    const chipsSlot = screen.getByTestId("suggestions-slot");
     expect(chipsSlot.className.split(/\s+/)).not.toContain("ml-2");
   });
 
   it("keeps both slots mounted when hidden", () => {
-    const { container } = render(
+    render(
       <PreviewSuggestionsRow showPreview={false} showSuggestions={false} />,
     );
-    expect(container.querySelector("[data-slot='preview']")).toBeTruthy();
-    expect(container.querySelector("[data-slot='suggestions']")).toBeTruthy();
+    expect(screen.getByTestId("preview-slot")).toBeTruthy();
+    expect(screen.getByTestId("suggestions-slot")).toBeTruthy();
   });
 
   it("keeps last chips visible while the suggestions slot is hiding", async () => {
     storeState.suggestions = ["alpha", "beta"];
-    const { container, rerender } = render(
+    const { rerender } = render(
       <PreviewSuggestionsRow showPreview={true} showSuggestions={true} />,
     );
     expect(screen.getByRole("button", { name: "alpha" })).toBeTruthy();
@@ -130,8 +124,8 @@ describe("PreviewSuggestionsRow", () => {
       screen.getByRole("button", { name: "beta", hidden: true }),
     ).toBeTruthy();
     await waitFor(() => {
-      const slot = container.querySelector("[data-slot='suggestions']");
-      expect(slot?.hasAttribute("inert")).toBe(true);
+      const slot = screen.getByTestId("suggestions-slot");
+      expect(slot.hasAttribute("inert")).toBe(true);
     });
   });
 
@@ -147,12 +141,12 @@ describe("PreviewSuggestionsRow", () => {
   });
 
   it("marks hidden preview slot inert and aria-hidden", () => {
-    const { container } = render(
+    render(
       <PreviewSuggestionsRow showPreview={false} showSuggestions={false} />,
     );
-    const previewSlot = container.querySelector("[data-slot='preview']");
-    expect(previewSlot?.getAttribute("aria-hidden")).toBe("true");
-    expect(previewSlot?.hasAttribute("inert")).toBe(true);
+    const previewSlot = screen.getByTestId("preview-slot");
+    expect(previewSlot.getAttribute("aria-hidden")).toBe("true");
+    expect(previewSlot.hasAttribute("inert")).toBe(true);
   });
 
   it("defers slot visibility so ViewTransition can animate Zustand updates", () => {

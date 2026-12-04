@@ -1,5 +1,6 @@
 import { useAppStore } from "../stores/appStore";
-import { t, TranslationKey } from "../i18n";
+import type { TranslationKey } from "../i18n";
+import { t } from "../i18n";
 
 export function useTranslation() {
   const language = useAppStore((s) => s.settings.uiLanguage);

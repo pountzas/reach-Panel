@@ -197,6 +197,9 @@ export function resolveTransparentKeyColor(
     case "dark-gray":
     case "silver":
       return id;
+    case null:
+    case undefined:
+      return "white";
     default:
       return "white";
   }

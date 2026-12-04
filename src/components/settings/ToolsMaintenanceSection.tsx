@@ -172,7 +172,7 @@ export function ToolsMaintenanceSection({
       ) : null}
 
       {uploadConfigured ? (
-        <div className="mb-4">
+        <div className="mb-4" data-testid="weekly-auto-send">
           <ToggleRow
             label={t("autoSendLogsWeekly")}
             checked={settings.autoSendLogsWeekly === true}

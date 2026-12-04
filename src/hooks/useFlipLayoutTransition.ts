@@ -44,5 +44,5 @@ export function useFlipLayoutTransition(
       stop();
       clearFlipStyles(el);
     };
-  }, [ref, layout.top, layout.height, trigger]);
+  }, [ref, layout, trigger]);
 }

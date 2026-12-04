@@ -6,12 +6,13 @@ import { isLanguageLessonCaptureActive } from "../../lib/language";
 import { isFreeWriteCaptureActive } from "../../lib/teaching";
 import { isDictationKeyVisible } from "../../lib/teachingInputHelpers";
 import { useAppStore } from "../../stores/appStore";
+import type {
+  KeyDef} from "../../lib/keyboardLayouts";
 import {
   displayLabel,
   getLayoutRows,
   isKeyActive,
   isSpecialLabeledKey,
-  KeyDef,
   resolveOnscreenLayout,
 } from "../../lib/keyboardLayouts";
 import { greekComposeEnabled } from "../../lib/keyboardCharacterInput";

@@ -113,6 +113,7 @@ export function FocusModeShell() {
       style={{ background: "transparent" }}>
       <div
         data-fab-layer
+        data-testid="fab-layer"
         className={fabInteractive ? "absolute inset-0" : "hidden"}
         aria-hidden={!fabInteractive}>
         <CollapsedFab
@@ -128,6 +129,7 @@ export function FocusModeShell() {
       {showKeyboardLayer && (
         <div
           id="focus-keyboard-layer"
+          data-testid="focus-keyboard-layer"
           className={`absolute inset-0 flex flex-col ${keyboardTransition} ${
             keyboardSlideIn ? "translate-y-0" : "translate-y-full"
           } ${focusModeKeyboardVisible && keyboardSlideIn ? "" : "pointer-events-none"}`}

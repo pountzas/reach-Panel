@@ -33,6 +33,7 @@ export function PreviewSuggestionsRow({
       <ViewTransition default="rp-vt-fade-slide">
         <div
           data-slot="preview"
+          data-testid="preview-slot"
           aria-hidden={!deferredPreview}
           inert={!deferredPreview}
           className={`min-w-0 shrink ${
@@ -47,6 +48,7 @@ export function PreviewSuggestionsRow({
       <ViewTransition default="rp-vt-fade-slide">
         <div
           data-slot="suggestions"
+          data-testid="suggestions-slot"
           aria-hidden={!deferredSuggestions}
           inert={!deferredSuggestions}
           className={`min-w-0 ${

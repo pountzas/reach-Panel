@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { DEFAULT_SETTINGS } from "../../lib/types";
 import { MODE_MENU_WIDTH, modeMenuHeight } from "../../lib/focusMode";
 import { APP_MODE_OPTIONS } from "../../lib/appModeLayout";
@@ -117,7 +117,7 @@ describe("CollapsedFab mode menu", () => {
     const { rerender } = render(<CollapsedFab />);
     const modeFab = screen.getByRole("button", { name: "Choose mode" });
     expect(
-      modeFab.querySelector('img[alt=""][aria-hidden="true"]'),
+      within(modeFab).getByRole("presentation", { hidden: true }),
     ).toBeTruthy();
     expect(modeFab.textContent).not.toContain("R");
     fireEvent.click(modeFab);

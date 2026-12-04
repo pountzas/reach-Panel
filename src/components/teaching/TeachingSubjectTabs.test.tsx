@@ -61,10 +61,8 @@ describe("TeachingSubjectShell vertical rail", () => {
     expect(spelling.getAttribute("aria-label")).toBe("Spelling");
     expect(freeWrite.getAttribute("aria-label")).toBe("Free write");
     // Icon is the control face; label lives in aria-label + hover tooltip.
-    expect(
-      spelling.querySelector("[data-testid='icon-spelling']"),
-    ).toBeTruthy();
-    expect(freeWrite.querySelector("[data-testid='icon-free']")).toBeTruthy();
+    expect(screen.getByTestId("icon-spelling")).toBeTruthy();
+    expect(screen.getByTestId("icon-free")).toBeTruthy();
   });
 
   it("moves to next tab with ArrowDown and moves focus with selection", () => {
@@ -81,9 +79,7 @@ describe("TeachingSubjectShell vertical rail", () => {
 
     fireEvent.keyDown(screen.getByRole("tablist"), { key: "ArrowDown" });
     expect(onChange).toHaveBeenCalledWith("freeWrite");
-    expect(document.activeElement).toBe(
-      screen.getByRole("tab", { name: "Free write" }),
-    );
+    expect(screen.getByRole("tab", { name: "Free write" })).toHaveFocus();
   });
 
   it("uses roving tabIndex so only the active tab is in the tab order", () => {

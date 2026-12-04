@@ -12,6 +12,9 @@ import {
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { DEFAULT_PHYSICAL_KEY_STATE } from "../../lib/keyboardLayouts";
 import { DEFAULT_SETTINGS } from "../../lib/types";
+import type { KeyButton } from "./KeyButton";
+
+type CountingKeyButtonProps = ComponentProps<typeof KeyButton>;
 
 let keyButtonRenderCount = 0;
 
@@ -54,12 +57,14 @@ vi.mock("../../hooks/useContainerSize", () => ({
 }));
 
 vi.mock("./KeyButton", async () => {
-  const actual =
-    await vi.importActual<typeof import("./KeyButton")>("./KeyButton");
+  const actual = await vi.importActual("./KeyButton");
   const { memo: memoFn } = await import("react");
-  function CountingKeyButton(props: ComponentProps<typeof actual.KeyButton>) {
+  const { KeyButton: BaseKeyButton } = actual as {
+    KeyButton: React.ComponentType<CountingKeyButtonProps>;
+  };
+  function CountingKeyButton(props: CountingKeyButtonProps) {
     keyButtonRenderCount += 1;
-    return <actual.KeyButton {...props} />;
+    return <BaseKeyButton {...props} />;
   }
   return {
     KeyButton: memoFn(CountingKeyButton),
@@ -125,6 +130,8 @@ describe("Keyboard sticky-typing profiler (#281)", () => {
 
     for (let i = 0; i < STROKES; i += 1) {
       const btn = letterButtons[i % letterButtons.length];
+      // Profiler harness: flush React updates so KeyButton render counts are observable.
+      // eslint-disable-next-line testing-library/no-unnecessary-act -- sticky typing under Profiler
       await act(async () => {
         fireEvent.click(btn);
       });

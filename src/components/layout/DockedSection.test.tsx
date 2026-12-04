@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { DEFAULT_SETTINGS } from "../../lib/types";
 
 const { storeState } = vi.hoisted(() => ({
@@ -54,7 +54,7 @@ describe("DockedSection paint containment", () => {
   });
 
   it("applies contain layout paint on the section container", () => {
-    const { container } = render(
+    render(
       <DockedSection
         slot={{
           id: "teaching",
@@ -71,7 +71,7 @@ describe("DockedSection paint containment", () => {
       </DockedSection>,
     );
 
-    const root = container.firstElementChild as HTMLElement;
+    const root = screen.getByTestId("docked-section-root");
     expect(root.style.contain).toBe("layout paint");
   });
 });
