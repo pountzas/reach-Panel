@@ -192,11 +192,12 @@ export function isInputPreviewActiveForMode(
 export function resolveTransparentKeyColor(
   id?: string | null,
 ): TransparentKeyColor {
-  switch (id) {
+  const key = id ?? "white";
+  switch (key) {
     case "white":
     case "dark-gray":
     case "silver":
-      return id;
+      return key;
     default:
       return "white";
   }

@@ -146,12 +146,10 @@ describe("ConfirmDialog", () => {
     );
 
     expect(within(section).queryByRole("dialog")).toBeNull();
-    const dialog = within(document.body).getByRole("dialog");
-    expect(dialog).toBeTruthy();
-
-    const overlay = dialog.parentElement;
-    expect(overlay?.parentElement).toBe(document.body);
+    expect(within(document.body).getByRole("dialog")).toBeTruthy();
+    const overlay = within(document.body).getByTestId("confirm-dialog-overlay");
     expect(overlay).toHaveClass("fixed");
+    expect(within(overlay).getByRole("dialog")).toBeTruthy();
 
     section.remove();
   });
