@@ -20,6 +20,7 @@ export function useFlipLayoutTransition(
   /** Animate only when this value changes (e.g. teaching keyboard minimized). */
   trigger: unknown,
 ): void {
+  const { top, height } = layout;
   const prevRef = useRef<FlipRect | null>(null);
   const prevTriggerRef = useRef(trigger);
 
@@ -27,12 +28,13 @@ export function useFlipLayoutTransition(
     const el = ref.current;
     const prev = prevRef.current;
     const triggerChanged = !Object.is(prevTriggerRef.current, trigger);
-    prevRef.current = layout;
+    prevRef.current = { top, height };
     prevTriggerRef.current = trigger;
     if (!el || !prev || !triggerChanged) return;
     if (prefersReducedMotion()) return;
 
-    const invert = flipInvertTransform(prev, layout);
+    const current = { top, height };
+    const invert = flipInvertTransform(prev, current);
     if (!invert) return;
 
     applyFlipInvert(el, invert);
@@ -44,5 +46,5 @@ export function useFlipLayoutTransition(
       stop();
       clearFlipStyles(el);
     };
-  }, [ref, layout, trigger]);
+  }, [ref, top, height, trigger]);
 }

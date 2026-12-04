@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { DEFAULT_SETTINGS } from "../../lib/types";
 
 const storeState = {
@@ -61,8 +61,8 @@ describe("TeachingSubjectShell vertical rail", () => {
     expect(spelling.getAttribute("aria-label")).toBe("Spelling");
     expect(freeWrite.getAttribute("aria-label")).toBe("Free write");
     // Icon is the control face; label lives in aria-label + hover tooltip.
-    expect(screen.getByTestId("icon-spelling")).toBeTruthy();
-    expect(screen.getByTestId("icon-free")).toBeTruthy();
+    expect(within(spelling).getByTestId("icon-spelling")).toBeTruthy();
+    expect(within(freeWrite).getByTestId("icon-free")).toBeTruthy();
   });
 
   it("moves to next tab with ArrowDown and moves focus with selection", () => {
