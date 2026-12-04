@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { KeyButton } from "./KeyButton";
 
 const keyProps = {
@@ -24,8 +24,8 @@ describe("KeyButton repeatOnHold", () => {
 
   it("fires onPress once for a touch tap even if a compatibility click follows", () => {
     const onPress = vi.fn();
-    const { getByRole } = render(<KeyButton {...keyProps} onPress={onPress} />);
-    const button = getByRole("button", { name: "Backspace" });
+    render(<KeyButton {...keyProps} onPress={onPress} />);
+    const button = screen.getByRole("button", { name: "Backspace" });
 
     fireEvent.pointerDown(button, {
       pointerId: 7,
@@ -62,10 +62,8 @@ describe("KeyButton repeatOnHold", () => {
   it("still fires onPress for a detail-0 click after a touch pointer sequence", () => {
     const onPress = vi.fn();
     const onHoldEnd = vi.fn();
-    const { getByRole } = render(
-      <KeyButton {...keyProps} onPress={onPress} onHoldEnd={onHoldEnd} />,
-    );
-    const button = getByRole("button", { name: "Backspace" });
+    render(<KeyButton {...keyProps} onPress={onPress} onHoldEnd={onHoldEnd} />);
+    const button = screen.getByRole("button", { name: "Backspace" });
 
     fireEvent.pointerDown(button, {
       pointerId: 7,
@@ -105,10 +103,8 @@ describe("KeyButton repeatOnHold", () => {
   it("still fires onPress for a keyboard activation", () => {
     const onPress = vi.fn();
     const onHoldEnd = vi.fn();
-    const { getByRole } = render(
-      <KeyButton {...keyProps} onPress={onPress} onHoldEnd={onHoldEnd} />,
-    );
-    const button = getByRole("button", { name: "Backspace" });
+    render(<KeyButton {...keyProps} onPress={onPress} onHoldEnd={onHoldEnd} />);
+    const button = screen.getByRole("button", { name: "Backspace" });
 
     fireEvent.click(button, { detail: 0 });
 

@@ -1,4 +1,4 @@
-import { en } from "./en";
+import type { en } from "./en";
 
 export const es = {
   appTitle: "ReachPanel",

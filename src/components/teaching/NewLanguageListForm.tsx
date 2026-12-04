@@ -59,13 +59,6 @@ export function NewLanguageListForm({
     outlineOffset: focused ? 2 : undefined,
   });
 
-  const greekContext = {
-    typingLanguage: settings.typingLanguage,
-    keyboardLayout,
-    languageLessonActive: true as const,
-    lessonLanguage,
-  };
-
   const applyToField = useCallback(
     (
       field: "title" | "words",
@@ -100,7 +93,12 @@ export function NewLanguageListForm({
   }, [registerLanguageListAuthoringHandlers, setLanguageListAuthoringActive]);
 
   useEffect(() => {
-    const greek = greekComposeEnabled(greekContext);
+    const greek = greekComposeEnabled({
+      typingLanguage: settings.typingLanguage,
+      keyboardLayout,
+      languageLessonActive: true,
+      lessonLanguage,
+    });
 
     registerLanguageListAuthoringHandlers({
       keyInput: (ch, options) => {
@@ -154,8 +152,8 @@ export function NewLanguageListForm({
     });
   }, [
     applyToField,
-    greekContext.keyboardLayout,
-    greekContext.typingLanguage,
+    settings.typingLanguage,
+    keyboardLayout,
     lessonLanguage,
     registerLanguageListAuthoringHandlers,
     setLanguageListAuthoringField,

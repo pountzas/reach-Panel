@@ -116,6 +116,7 @@ export function DockedSection({
   return (
     <div
       ref={rootRef}
+      data-testid="docked-section-root"
       className="absolute overflow-hidden rounded-md border shadow-md"
       style={{
         left: 0,

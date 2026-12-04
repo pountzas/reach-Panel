@@ -35,11 +35,6 @@ vi.mock("./CollapsedFab", () => ({
 
 import { FocusModeShell } from "./FocusModeShell";
 
-function requireEl<T extends Element>(el: T | null, label: string): T {
-  if (!el) throw new Error(`expected ${label}`);
-  return el;
-}
-
 describe("FocusModeShell", () => {
   beforeEach(() => {
     notifyFocusContentAnimDone.mockReset();
@@ -58,18 +53,12 @@ describe("FocusModeShell", () => {
     storeState.focusModeKeyboardVisible = true;
     storeState.focusContentAnim = "idle";
     storeState.isAnimatingWindow = true;
-    const { container } = render(<FocusModeShell />);
-    const fabLayer = requireEl(
-      container.querySelector("[data-fab-layer]"),
-      "fab layer",
-    );
+    render(<FocusModeShell />);
+    const fabLayer = screen.getByTestId("fab-layer");
     expect(fabLayer.classList.contains("hidden")).toBe(true);
     expect(fabLayer.getAttribute("aria-hidden")).toBe("true");
     expect(screen.getByTestId("collapsed-fab")).toBeTruthy();
-    const layer = requireEl(
-      document.getElementById("focus-keyboard-layer"),
-      "keyboard layer",
-    );
+    const layer = screen.getByTestId("focus-keyboard-layer");
     expect(layer.className.split(/\s+/)).toContain("translate-y-full");
     expect(layer.className.split(/\s+/)).not.toContain("translate-y-0");
   });
@@ -78,13 +67,10 @@ describe("FocusModeShell", () => {
     storeState.focusModeKeyboardVisible = true;
     storeState.focusContentAnim = "enter";
     storeState.isAnimatingWindow = true;
-    const { container } = render(<FocusModeShell />);
-    const fabLayer = requireEl(
-      container.querySelector("[data-fab-layer]"),
-      "fab layer",
-    );
+    render(<FocusModeShell />);
+    const fabLayer = screen.getByTestId("fab-layer");
     expect(fabLayer.classList.contains("hidden")).toBe(true);
-    expect(document.getElementById("focus-keyboard-layer")).toBeTruthy();
+    expect(screen.getByTestId("focus-keyboard-layer")).toBeTruthy();
     expect(screen.getByTestId("keyboard-section")).toBeTruthy();
   });
 
@@ -92,16 +78,10 @@ describe("FocusModeShell", () => {
     storeState.focusModeKeyboardVisible = false;
     storeState.focusContentAnim = "exit";
     storeState.isAnimatingWindow = true;
-    const { container } = render(<FocusModeShell />);
-    const fabLayer = requireEl(
-      container.querySelector("[data-fab-layer]"),
-      "fab layer",
-    );
+    render(<FocusModeShell />);
+    const fabLayer = screen.getByTestId("fab-layer");
     expect(fabLayer.classList.contains("hidden")).toBe(true);
-    const layer = requireEl(
-      document.getElementById("focus-keyboard-layer"),
-      "keyboard layer",
-    );
+    const layer = screen.getByTestId("focus-keyboard-layer");
     expect(layer.className.split(/\s+/)).toContain("translate-y-full");
   });
 
@@ -109,11 +89,8 @@ describe("FocusModeShell", () => {
     storeState.focusModeKeyboardVisible = false;
     storeState.focusContentAnim = "idle";
     storeState.isAnimatingWindow = true;
-    const { container } = render(<FocusModeShell />);
-    const fabLayer = requireEl(
-      container.querySelector("[data-fab-layer]"),
-      "fab layer",
-    );
+    render(<FocusModeShell />);
+    const fabLayer = screen.getByTestId("fab-layer");
     expect(fabLayer.classList.contains("hidden")).toBe(true);
   });
 
@@ -121,11 +98,8 @@ describe("FocusModeShell", () => {
     storeState.focusModeKeyboardVisible = false;
     storeState.focusContentAnim = "idle";
     storeState.isAnimatingWindow = false;
-    const { container } = render(<FocusModeShell />);
-    const fabLayer = requireEl(
-      container.querySelector("[data-fab-layer]"),
-      "fab layer",
-    );
+    render(<FocusModeShell />);
+    const fabLayer = screen.getByTestId("fab-layer");
     expect(fabLayer.classList.contains("hidden")).toBe(false);
     expect(fabLayer.classList.contains("absolute")).toBe(true);
     expect(screen.getByTestId("collapsed-fab")).toBeTruthy();
@@ -136,10 +110,7 @@ describe("FocusModeShell", () => {
     storeState.focusModeKeyboardVisible = true;
     storeState.focusContentAnim = "enter";
     render(<FocusModeShell />);
-    const layer = requireEl(
-      document.getElementById("focus-keyboard-layer"),
-      "keyboard layer",
-    );
+    const layer = screen.getByTestId("focus-keyboard-layer");
     fireEvent.transitionEnd(screen.getByTestId("keyboard-section"), {
       propertyName: "transform",
     });
@@ -154,10 +125,7 @@ describe("FocusModeShell", () => {
     storeState.focusModeKeyboardVisible = true;
     storeState.focusContentAnim = "enter";
     render(<FocusModeShell />);
-    const layer = requireEl(
-      document.getElementById("focus-keyboard-layer"),
-      "keyboard layer",
-    );
+    const layer = screen.getByTestId("focus-keyboard-layer");
     fireEvent.transitionEnd(layer, { propertyName: "opacity" });
     fireEvent.transitionEnd(layer, { propertyName: "transform" });
     fireEvent.transitionEnd(layer, { propertyName: "transform" });

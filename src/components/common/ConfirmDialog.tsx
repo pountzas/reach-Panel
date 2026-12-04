@@ -106,7 +106,9 @@ export function ConfirmDialog({
   // cannot trap or clip this fixed overlay.
   return createPortal(
     <Activity mode={open ? "visible" : "hidden"}>
-      <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/50 p-4">
+      <div
+        className="fixed inset-0 z-60 flex items-center justify-center bg-black/50 p-4"
+        data-testid="confirm-dialog-overlay">
         <div
           aria-labelledby={titleId}
           aria-modal="true"

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import {
   emptyPdfAnnotationDoc,
   type PdfStroke,
@@ -87,35 +87,31 @@ describe("FreeWritePdfAnnotationOverlay gestures", () => {
 
   it("maps a pointer to the same normalized point when the canvas is CSS-shrunk", () => {
     useAppStore.setState({ freeWritePdfTool: "pen" });
-    const { container } = render(
+    render(
       <div style={{ width: 300 }}>
         <FreeWritePdfAnnotationOverlay page={1} width={600} height={800} />
       </div>,
     );
-    const root = container.querySelector(".absolute.inset-0");
-    expect(root).toBeTruthy();
-    if (!root) throw new Error("expected overlay root");
+    const root = screen.getByTestId("pdf-annotation-overlay");
     stubPointerCapture(asHtmlElement(root));
     // CSS-shrunk page: layout width half of the logical overlay width.
     mockRect(asHtmlElement(root), { left: 0, top: 0, width: 300, height: 400 });
 
-    act(() => {
-      fireEvent.pointerDown(root, {
-        button: 0,
-        clientX: 150,
-        clientY: 200,
-        pointerId: 1,
-      });
-      fireEvent.pointerMove(root, {
-        clientX: 160,
-        clientY: 210,
-        pointerId: 1,
-      });
-      fireEvent.pointerUp(root, {
-        clientX: 160,
-        clientY: 210,
-        pointerId: 1,
-      });
+    fireEvent.pointerDown(root, {
+      button: 0,
+      clientX: 150,
+      clientY: 200,
+      pointerId: 1,
+    });
+    fireEvent.pointerMove(root, {
+      clientX: 160,
+      clientY: 210,
+      pointerId: 1,
+    });
+    fireEvent.pointerUp(root, {
+      clientX: 160,
+      clientY: 210,
+      pointerId: 1,
     });
 
     const strokes =
@@ -133,36 +129,31 @@ describe("FreeWritePdfAnnotationOverlay gestures", () => {
       applyFreeWriteAnnotationUpdater: applySpy,
     });
 
-    const { container } = render(
-      <FreeWritePdfAnnotationOverlay page={1} width={600} height={800} />,
-    );
-    const root = container.querySelector(".absolute.inset-0");
-    if (!root) throw new Error("expected overlay root");
+    render(<FreeWritePdfAnnotationOverlay page={1} width={600} height={800} />);
+    const root = screen.getByTestId("pdf-annotation-overlay");
     stubPointerCapture(asHtmlElement(root));
     mockRect(asHtmlElement(root), { left: 0, top: 0, width: 600, height: 800 });
 
-    act(() => {
-      fireEvent.pointerDown(root, {
-        button: 0,
-        clientX: 60,
-        clientY: 80,
-        pointerId: 1,
-      });
-      fireEvent.pointerMove(root, {
-        clientX: 120,
-        clientY: 160,
-        pointerId: 1,
-      });
-      fireEvent.pointerMove(root, {
-        clientX: 180,
-        clientY: 240,
-        pointerId: 1,
-      });
-      fireEvent.pointerUp(root, {
-        clientX: 180,
-        clientY: 240,
-        pointerId: 1,
-      });
+    fireEvent.pointerDown(root, {
+      button: 0,
+      clientX: 60,
+      clientY: 80,
+      pointerId: 1,
+    });
+    fireEvent.pointerMove(root, {
+      clientX: 120,
+      clientY: 160,
+      pointerId: 1,
+    });
+    fireEvent.pointerMove(root, {
+      clientX: 180,
+      clientY: 240,
+      pointerId: 1,
+    });
+    fireEvent.pointerUp(root, {
+      clientX: 180,
+      clientY: 240,
+      pointerId: 1,
     });
 
     const strokeCalls = applySpy.mock.calls.filter(
@@ -202,31 +193,26 @@ describe("FreeWritePdfAnnotationOverlay gestures", () => {
     const applySpy = vi.fn(original);
     useAppStore.setState({ applyFreeWriteAnnotationUpdater: applySpy });
 
-    const { container } = render(
-      <FreeWritePdfAnnotationOverlay page={1} width={600} height={800} />,
-    );
-    const root = container.querySelector(".absolute.inset-0");
-    if (!root) throw new Error("expected overlay root");
+    render(<FreeWritePdfAnnotationOverlay page={1} width={600} height={800} />);
+    const root = screen.getByTestId("pdf-annotation-overlay");
     stubPointerCapture(asHtmlElement(root));
     mockRect(asHtmlElement(root), { left: 0, top: 0, width: 600, height: 800 });
 
-    act(() => {
-      fireEvent.pointerDown(root, {
-        button: 0,
-        clientX: 60,
-        clientY: 80,
-        pointerId: 1,
-      });
-      fireEvent.pointerMove(root, {
-        clientX: 90,
-        clientY: 120,
-        pointerId: 1,
-      });
-      fireEvent.pointerUp(root, {
-        clientX: 90,
-        clientY: 120,
-        pointerId: 1,
-      });
+    fireEvent.pointerDown(root, {
+      button: 0,
+      clientX: 60,
+      clientY: 80,
+      pointerId: 1,
+    });
+    fireEvent.pointerMove(root, {
+      clientX: 90,
+      clientY: 120,
+      pointerId: 1,
+    });
+    fireEvent.pointerUp(root, {
+      clientX: 90,
+      clientY: 120,
+      pointerId: 1,
     });
 
     const eraseCalls = applySpy.mock.calls.filter(
@@ -259,35 +245,28 @@ describe("FreeWritePdfAnnotationOverlay gestures", () => {
     const applySpy = vi.fn(original);
     useAppStore.setState({ applyFreeWriteAnnotationUpdater: applySpy });
 
-    const { container } = render(
-      <FreeWritePdfAnnotationOverlay page={1} width={600} height={800} />,
-    );
-    const root = container.querySelector(".absolute.inset-0");
-    if (!root) throw new Error("expected overlay root");
+    render(<FreeWritePdfAnnotationOverlay page={1} width={600} height={800} />);
+    const root = screen.getByTestId("pdf-annotation-overlay");
     stubPointerCapture(asHtmlElement(root));
     mockRect(asHtmlElement(root), { left: 0, top: 0, width: 600, height: 800 });
-    const textEl = container.querySelector("[data-pdf-text-box]");
-    expect(textEl).toBeTruthy();
-    if (!textEl) throw new Error("expected text box");
+    const textEl = screen.getByTestId("pdf-text-box");
     stubPointerCapture(asHtmlElement(textEl));
 
-    act(() => {
-      fireEvent.pointerDown(textEl, {
-        button: 0,
-        clientX: 150,
-        clientY: 200,
-        pointerId: 2,
-      });
-      fireEvent.pointerMove(textEl, {
-        clientX: 200,
-        clientY: 250,
-        pointerId: 2,
-      });
-      fireEvent.pointerCancel(textEl, {
-        clientX: 200,
-        clientY: 250,
-        pointerId: 2,
-      });
+    fireEvent.pointerDown(textEl, {
+      button: 0,
+      clientX: 150,
+      clientY: 200,
+      pointerId: 2,
+    });
+    fireEvent.pointerMove(textEl, {
+      clientX: 200,
+      clientY: 250,
+      pointerId: 2,
+    });
+    fireEvent.pointerCancel(textEl, {
+      clientX: 200,
+      clientY: 250,
+      pointerId: 2,
     });
 
     // Cancel ends the drag: either no commit (if preview never moved far enough

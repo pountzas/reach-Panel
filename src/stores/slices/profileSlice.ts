@@ -20,12 +20,12 @@ import {
 import { invoke } from "@tauri-apps/api/core";
 import { emit } from "@tauri-apps/api/event";
 import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
-import {
+import type {
   CommandResult,
-  DEFAULT_SETTINGS,
   MonitorInfo,
   ProfileFileInfo,
 } from "../../lib/types";
+import { DEFAULT_SETTINGS } from "../../lib/types";
 import {
   isWidePianoOctaveCount,
   resolveSynthOctaveCount,

@@ -52,7 +52,7 @@ it("keeps focus in the note field when the cancel callback identity changes", ()
   fireEvent.change(note, { target: { value: "resized the window" } });
   rerender(<Harness onCancel={() => undefined} />);
 
-  expect(document.activeElement).toBe(note);
+  expect(note).toHaveFocus();
   expect(focus.mock.calls.length).toBe(callsAfterOpener);
   opener.remove();
 });

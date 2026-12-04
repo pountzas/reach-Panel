@@ -41,6 +41,7 @@ export function AnimatedToggle({
         onChange(!checked);
       }}>
       <span
+        data-testid="toggle-thumb"
         aria-hidden
         className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full shadow transition-transform duration-200 ease-out motion-reduce:transition-none ${
           checked ? "translate-x-5" : "translate-x-0"
