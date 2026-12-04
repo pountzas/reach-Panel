@@ -62,9 +62,7 @@ describe("KeyButton repeatOnHold", () => {
   it("still fires onPress for a detail-0 click after a touch pointer sequence", () => {
     const onPress = vi.fn();
     const onHoldEnd = vi.fn();
-    render(
-      <KeyButton {...keyProps} onPress={onPress} onHoldEnd={onHoldEnd} />,
-    );
+    render(<KeyButton {...keyProps} onPress={onPress} onHoldEnd={onHoldEnd} />);
     const button = screen.getByRole("button", { name: "Backspace" });
 
     fireEvent.pointerDown(button, {
@@ -105,9 +103,7 @@ describe("KeyButton repeatOnHold", () => {
   it("still fires onPress for a keyboard activation", () => {
     const onPress = vi.fn();
     const onHoldEnd = vi.fn();
-    render(
-      <KeyButton {...keyProps} onPress={onPress} onHoldEnd={onHoldEnd} />,
-    );
+    render(<KeyButton {...keyProps} onPress={onPress} onHoldEnd={onHoldEnd} />);
     const button = screen.getByRole("button", { name: "Backspace" });
 
     fireEvent.click(button, { detail: 0 });

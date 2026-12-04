@@ -23,10 +23,9 @@ import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import type {
   CommandResult,
   MonitorInfo,
-  ProfileFileInfo} from "../../lib/types";
-import {
-  DEFAULT_SETTINGS
+  ProfileFileInfo,
 } from "../../lib/types";
+import { DEFAULT_SETTINGS } from "../../lib/types";
 import {
   isWidePianoOctaveCount,
   resolveSynthOctaveCount,

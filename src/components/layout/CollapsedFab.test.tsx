@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { DEFAULT_SETTINGS } from "../../lib/types";
 import { MODE_MENU_WIDTH, modeMenuHeight } from "../../lib/focusMode";
 import { APP_MODE_OPTIONS } from "../../lib/appModeLayout";
