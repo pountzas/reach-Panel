@@ -11,6 +11,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Rename Normal mode user-facing label to Standard (#426).
 
+## 0.20.0 (2026-12-03)
+
+## What's Changed
+* Add security workflow and pin official build actions by @pountzas in https://github.com/pountzas/reach-Panel/pull/421
+* fix: breadcrumb aborted view transitions instead of error log by @pountzas in https://github.com/pountzas/reach-Panel/pull/430
+* Rename Normal mode label to Standard (#426) by @pountzas in https://github.com/pountzas/reach-Panel/pull/431
+* README: design baseline docs and FU Flow dictation by @pountzas in https://github.com/pountzas/reach-Panel/pull/432
+* feat(#425): configurable one-shot PC mic shortcut (Win+H / Right Alt / Custom) by @pountzas in https://github.com/pountzas/reach-Panel/pull/434
+* Add Focus mode hints for the auto-hiding keyboard by @pountzas in https://github.com/pountzas/reach-Panel/pull/433
+* Format dev Rust sources and check rustfmt in CI by @pountzas in https://github.com/pountzas/reach-Panel/pull/436
+* chore: merge main into dev (release 0.19.3 sync) by @pountzas in https://github.com/pountzas/reach-Panel/pull/437
+* fix(deps): resolve Dependabot security alerts by @pountzas in https://github.com/pountzas/reach-Panel/pull/440
+* chore: promote dev to main by @pountzas in https://github.com/pountzas/reach-Panel/pull/442
+
+
+**Full Changelog**: https://github.com/pountzas/reach-Panel/compare/v0.19.3...v0.20.0
+
 ## 0.19.3 (2026-11-19)
 
 **Full Changelog**: https://github.com/pountzas/reach-Panel/compare/v0.19.2...v0.19.3
