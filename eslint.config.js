@@ -22,13 +22,18 @@ const REACH_PANEL_IGNORES = [
 
 /** @type {import('eslint-plugin-boundaries').Boundaries.Element[]} */
 const boundaryElements = [
-  ...appEntries.map((pattern) => ({ type: "app", pattern, mode: "file" })),
-  { type: "components", pattern: "src/components", mode: "folder" },
-  { type: "hooks", pattern: "src/hooks", mode: "folder" },
-  { type: "lib", pattern: "src/lib", mode: "folder" },
-  { type: "stores", pattern: "src/stores", mode: "folder" },
-  { type: "i18n", pattern: "src/i18n", mode: "folder" },
+  { type: "components", pattern: "src/components" },
+  { type: "hooks", pattern: "src/hooks" },
+  { type: "lib", pattern: "src/lib" },
+  { type: "stores", pattern: "src/stores" },
+  { type: "i18n", pattern: "src/i18n" },
 ];
+
+/** Entry files classified independently of folder elements (replaces mode: "file"). */
+const boundaryFiles = appEntries.map((pattern) => ({
+  pattern,
+  category: "app",
+}));
 
 /**
  * Layering for `src/`: components and stores pull from hooks/lib/i18n; hooks from
@@ -37,7 +42,7 @@ const boundaryElements = [
  * @type {import('eslint-plugin-boundaries').Boundaries.Policy[]}
  */
 const boundaryPolicies = [
-  { from: "app", allow: ["components", "hooks", "lib", "stores", "i18n"] },
+  { from: { file: { categories: "app" } }, allow: ["components", "hooks", "lib", "stores", "i18n"] },
   {
     from: "components",
     allow: ["hooks", "lib", "i18n", "stores", "components"],
@@ -50,7 +55,7 @@ const boundaryPolicies = [
 
 /** @type {import('eslint-plugin-boundaries').Boundaries.Policy[]} */
 const boundaryEntryPoints = [
-  { target: "app", allow: ["components", "hooks", "lib", "stores", "i18n"] },
+  { target: { file: { categories: "app" } }, allow: ["components", "hooks", "lib", "stores", "i18n"] },
   { target: "lib", allow: ["**"] },
   { target: "stores", allow: ["**"] },
   { target: "components", allow: ["**"] },
@@ -62,6 +67,17 @@ const boundaryEntryPoints = [
  * Strict React + TypeScript linting for the main Vite app (`src/`).
  * Shared rules from `@pountzas/eslint-config`; local jsx-a11y warn overrides below.
  */
+const boundariesBlock = createBoundariesConfig({
+  files: "src/**/*.{ts,tsx}",
+  elements: boundaryElements,
+  policies: boundaryPolicies,
+  entryPoints: boundaryEntryPoints,
+});
+boundariesBlock.settings = {
+  ...boundariesBlock.settings,
+  "boundaries/files": boundaryFiles,
+};
+
 export default [
   ...createReactAppConfig({
     tsconfigRootDir: import.meta.dirname,
@@ -76,10 +92,5 @@ export default [
       "jsx-a11y/no-static-element-interactions": "warn",
     },
   },
-  createBoundariesConfig({
-    files: "src/**/*.{ts,tsx}",
-    elements: boundaryElements,
-    policies: boundaryPolicies,
-    entryPoints: boundaryEntryPoints,
-  }),
+  boundariesBlock,
 ];
