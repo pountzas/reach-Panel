@@ -91,6 +91,20 @@ jobs:
               return bool(BOT_RE.search(login))
 
 
+          def registered_checks(rollup):
+              """Checks that are not this workflow's own gate job."""
+              names = []
+              seen = set()
+              for check in rollup or []:
+                  name = check.get("name") or check.get("context") or "?"
+                  if name.lower() in SELF_CHECKS:
+                      continue
+                  if name not in seen:
+                      seen.add(name)
+                      names.append(name)
+              return names
+
+
           def pending_failed(rollup):
               pending, failed = [], []
               seen_p, seen_f = set(), set()
@@ -151,13 +165,14 @@ jobs:
               base = pr.get("baseRefName") or ""
               head = pr.get("headRefName") or ""
               sha = pr.get("headRefOid") or ""
-              promo = head == "dev" and base in {"main", "master"}
+              if base != "dev":
+                  return "SKIP", f"SKIP base is {base or '(empty)'}, not dev"
 
               if is_bot(author):
                   return "SKIP", f"SKIP bot author ({login})"
               if state == "CLOSED":
                   return "SKIP", "SKIP closed without merge"
-              if state == "MERGED" and not promo:
+              if state == "MERGED":
                   return "SKIP", "SKIP merged, not a dev->main promotion"
               if draft:
                   return "SKIP", "SKIP draft"
@@ -166,7 +181,11 @@ jobs:
               if last and last == sha:
                   return "SKIP", f"SKIP already reviewed at {sha[:7]}"
 
-              pending, failed = pending_failed(pr.get("statusCheckRollup"))
+              rollup = pr.get("statusCheckRollup")
+              registered = registered_checks(rollup)
+              if not registered:
+                  return "WAIT", "WAIT checks not registered"
+              pending, failed = pending_failed(rollup)
               if pending:
                   return "WAIT", "WAIT " + ", ".join(pending)
               if failed:
