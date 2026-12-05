@@ -45,11 +45,10 @@
     "zustand": "^5.1.0"
   },
   "overrides": {
-    "handlebars": ">=4.7.10",
     "zod": "^4.6.6"
   },
   "devDependencies": {
-    "@pountzas/eslint-config": "^1.0.0",
+    "@pountzas/eslint-config": "^1.0.2",
     "@tauri-apps/cli": "^2.12.4",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.3.3",
