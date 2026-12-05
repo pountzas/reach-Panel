@@ -1,0 +1,318 @@
+# Reviewer PR gate (pilot). Posts to Reviewer's webhook only when the
+# verdict is REVIEW (CI green, not a skip). WAIT, FAIL and SKIP never POST.
+#
+# pull_request runs use the workflow file from the PR head, so after this
+# merges to dev the gate is live for new PRs into dev.
+# workflow_run is registered only from the repository default branch
+# (main here), so the "re-evaluate when CI completes" retrigger takes
+# effect after the next promotion to main.
+name: Review gate
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [dev]
+  workflow_run:
+    # Union of the main PR CI / security workflow names in the pilot repos.
+    workflows: [ci, CI, Build, security, Security]
+    types: [completed]
+
+concurrency:
+  group: review-gate-${{ github.repository }}-${{ github.event.pull_request.number || github.event.workflow_run.head_sha }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+  checks: read
+  actions: read
+
+jobs:
+  gate:
+    if: >
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Evaluate review gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVIEWER_WEBHOOK_SECRET: ${{ secrets.REVIEWER_WEBHOOK_SECRET }}
+          WEBHOOK_URL: https://api2.cursor.sh/automations/webhook/eb6c83e1-31ad-5073-bf92-8d6b18e1e633
+          # Reviewer posts GitHub reviews as this account (no separate bot login).
+          REVIEWER_LOGIN: pountzas
+          REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_ACTION: ${{ github.event.action }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          WR_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          WR_PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          GATE_CHECK_NAMES: gate,Review gate
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+
+          helper_py="$(mktemp)"
+          trap 'rm -f "$helper_py"' EXIT
+          python3 -c 'import sys, textwrap; sys.stdout.write(textwrap.dedent(sys.stdin.read()))' > "$helper_py" <<'PY'
+          import json
+          import os
+          import re
+          import subprocess
+          import sys
+
+          REVIEWER_LOGIN = os.environ.get("REVIEWER_LOGIN", "pountzas").lower()
+          BOT_RE = re.compile(r"\[bot\]$|^app/|^(dependabot|renovate|github-actions|coderabbitai)$", re.I)
+          SELF_CHECKS = {
+              name.strip().lower()
+              for name in os.environ.get("GATE_CHECK_NAMES", "gate,Review gate").split(",")
+              if name.strip()
+          }
+          FAILED_CONCLUSIONS = {
+              "FAILURE",
+              "TIMED_OUT",
+              "CANCELLED",
+              "ACTION_REQUIRED",
+              "STARTUP_FAILURE",
+          }
+
+
+          def run_gh(args):
+              return subprocess.check_output(["gh", *args], text=True)
+
+
+          def is_bot(author):
+              login = (author or {}).get("login") or ""
+              if (author or {}).get("is_bot") is True:
+                  return True
+              return bool(BOT_RE.search(login))
+
+
+          def pending_failed(rollup):
+              pending, failed = [], []
+              seen_p, seen_f = set(), set()
+
+              def add(bucket, seen, name):
+                  if name not in seen:
+                      seen.add(name)
+                      bucket.append(name)
+
+              for check in rollup or []:
+                  name = check.get("name") or check.get("context") or "?"
+                  if name.lower() in SELF_CHECKS:
+                      continue
+                  status = check.get("status")
+                  state = check.get("state")
+                  typ = check.get("__typename") or ""
+                  if typ == "CheckRun" or (status and not state):
+                      if status and status != "COMPLETED":
+                          add(pending, seen_p, name)
+                      elif check.get("conclusion") in FAILED_CONCLUSIONS:
+                          add(failed, seen_f, name)
+                  elif typ == "StatusContext" or state:
+                      if state in {"PENDING", "EXPECTED"}:
+                          add(pending, seen_p, name)
+                      elif state in {"FAILURE", "ERROR"}:
+                          add(failed, seen_f, name)
+              return pending, failed
+
+
+          def reviewer_reviews(reviews):
+              items = []
+              for review in reviews or []:
+                  author = review.get("author") or {}
+                  login = (author.get("login") if isinstance(author, dict) else author) or ""
+                  if login.lower() != REVIEWER_LOGIN:
+                      continue
+                  if is_bot(author if isinstance(author, dict) else {"login": login}):
+                      continue
+                  commit = review.get("commit") or {}
+                  oid = commit.get("oid") or review.get("commit_id") or ""
+                  submitted = review.get("submittedAt") or review.get("submitted_at") or ""
+                  items.append({"oid": oid, "submitted": submitted, "body": review.get("body") or ""})
+              items.sort(key=lambda item: item["submitted"])
+              return items
+
+
+          def last_review_oid(reviews):
+              items = [item for item in reviewer_reviews(reviews) if item["oid"]]
+              return items[-1]["oid"] if items else ""
+
+
+          def evaluate(pr, commit_shas):
+              """Return (kind, message) where kind is SKIP, WAIT, FAIL, or REVIEW."""
+              author = pr.get("author") or {}
+              login = author.get("login") or ""
+              state = pr.get("state") or ""
+              draft = pr.get("isDraft") is True
+              base = pr.get("baseRefName") or ""
+              head = pr.get("headRefName") or ""
+              sha = pr.get("headRefOid") or ""
+              promo = head == "dev" and base in {"main", "master"}
+
+              if is_bot(author):
+                  return "SKIP", f"SKIP bot author ({login})"
+              if state == "CLOSED":
+                  return "SKIP", "SKIP closed without merge"
+              if state == "MERGED" and not promo:
+                  return "SKIP", "SKIP merged, not a dev->main promotion"
+              if draft:
+                  return "SKIP", "SKIP draft"
+
+              last = last_review_oid(pr.get("reviews"))
+              if last and last == sha:
+                  return "SKIP", f"SKIP already reviewed at {sha[:7]}"
+
+              pending, failed = pending_failed(pr.get("statusCheckRollup"))
+              if pending:
+                  return "WAIT", "WAIT " + ", ".join(pending)
+              if failed:
+                  return "FAIL", "FAIL " + ", ".join(failed)
+
+              if last and last in commit_shas:
+                  return "REVIEW", f"REVIEW delta-since-{last[:7]}"
+              return "REVIEW", "REVIEW first"
+
+
+          def resolve_pr(repo):
+              event_name = os.environ.get("EVENT_NAME", "")
+              pr_number = (os.environ.get("PR_NUMBER") or os.environ.get("WR_PR_NUMBER") or "").strip()
+              if pr_number:
+                  return int(pr_number)
+              if event_name == "workflow_run":
+                  head = (os.environ.get("WR_HEAD_SHA") or "").strip()
+                  if not head:
+                      return 0
+                  listed = json.loads(
+                      run_gh(
+                          [
+                              "pr",
+                              "list",
+                              "-R",
+                              repo,
+                              "--base",
+                              "dev",
+                              "--state",
+                              "open",
+                              "--json",
+                              "number,headRefOid",
+                          ]
+                      )
+                  )
+                  for item in listed:
+                      if item.get("headRefOid") == head:
+                          return int(item["number"])
+              return 0
+
+
+          def load_pr(repo, number):
+              return json.loads(
+                  run_gh(
+                      [
+                          "pr",
+                          "view",
+                          str(number),
+                          "-R",
+                          repo,
+                          "--json",
+                          "author,isDraft,state,baseRefName,headRefName,headRefOid,reviews,statusCheckRollup",
+                      ]
+                  )
+              )
+
+
+          def load_commits(repo, number):
+              raw = run_gh(
+                  [
+                      "api",
+                      f"repos/{repo}/pulls/{number}/commits",
+                      "--paginate",
+                      "--jq",
+                      ".[].sha",
+                  ]
+              )
+              return [line.strip() for line in raw.splitlines() if len(line.strip()) == 40]
+
+
+          def main():
+              repo = os.environ["REPO"]
+              if "/" not in repo:
+                  repo = f"pountzas/{repo}"
+              number = resolve_pr(repo)
+              if not number:
+                  print("SKIP no open PR to dev")
+                  return 0
+              pr = load_pr(repo, number)
+              sha = pr.get("headRefOid") or ""
+              kind, message = evaluate(pr, [])
+              last = last_review_oid(pr.get("reviews"))
+              # Commit list is only needed to choose first vs delta after SKIP/WAIT/FAIL.
+              if kind == "REVIEW" and last and last != sha:
+                  kind, message = evaluate(pr, load_commits(repo, number))
+              print(message)
+              if kind != "REVIEW" or os.environ.get("GATE_EVAL_ONLY"):
+                  return 0
+
+              secret = os.environ.get("REVIEWER_WEBHOOK_SECRET") or ""
+              if not secret:
+                  print("::warning::REVIEWER_WEBHOOK_SECRET is not set; skipping Reviewer notify")
+                  return 0
+
+              payload = {
+                  "event": "review-gate",
+                  "repo": repo,
+                  "pr": int(number),
+                  "head": sha,
+                  "base": "dev",
+                  "gate": message,
+                  "action": os.environ.get("EVENT_ACTION") or os.environ.get("EVENT_NAME") or "",
+                  "run_url": os.environ.get("RUN_URL") or "",
+              }
+              body = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+              # Sign via openssl so the key stays in the process env, never printed.
+              # The wrapper writes the body to a temp file and sets the signature header.
+              body_path = os.environ.get("GATE_BODY_FILE") or ""
+              if not body_path:
+                  raise SystemExit("GATE_BODY_FILE is required when posting")
+              with open(body_path, "wb") as handle:
+                  handle.write(body)
+              print(json.dumps(payload))
+              return 0
+
+
+          if __name__ == "__main__":
+              try:
+                  raise SystemExit(main())
+              except subprocess.CalledProcessError as exc:
+                  print(f"::error::review gate gh error: {exc}", file=sys.stderr)
+                  raise SystemExit(1)
+          PY
+
+          body_file="$(mktemp)"
+          trap 'rm -f "$helper_py" "$body_file"' EXIT
+          export GATE_BODY_FILE="$body_file"
+          verdict="$(python3 "$helper_py")"
+          printf '%s\n' "$verdict"
+
+          # python prints the SKIP/WAIT/FAIL/REVIEW line first; a REVIEW payload is
+          # written to GATE_BODY_FILE only when posting is possible.
+          if [ ! -s "$body_file" ]; then
+            exit 0
+          fi
+
+          if [ -z "${REVIEWER_WEBHOOK_SECRET:-}" ]; then
+            echo "::warning::REVIEWER_WEBHOOK_SECRET is not set; skipping Reviewer notify"
+            exit 0
+          fi
+
+          sig="$(openssl dgst -sha256 -hmac "$REVIEWER_WEBHOOK_SECRET" "$body_file" | awk '{print $NF}')"
+
+          curl --fail-with-body --max-time 30 -sS \
+            -X POST \
+            -H "Content-Type: application/json" \
+            -H "X-Hub-Signature-256: sha256=${sig}" \
+            --data-binary @"$body_file" \
+            "$WEBHOOK_URL"
