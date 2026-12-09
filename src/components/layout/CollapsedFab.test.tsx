@@ -212,6 +212,13 @@ describe("CollapsedFab mode menu", () => {
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
+  it("clicking the mode menu backdrop closes the menu", () => {
+    storeState.modeMenuOpen = true;
+    render(<CollapsedFab />);
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(closeModeMenu).toHaveBeenCalled();
+  });
+
   it("Companion is disabled when unavailable", () => {
     companionEnabled = false;
     storeState.modeMenuOpen = true;
