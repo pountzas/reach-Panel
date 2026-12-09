@@ -28,15 +28,18 @@ describe("build.yml PR checks", () => {
   });
 
   it("uses Node 22 in every job", () => {
-    const setupNodeSteps = [
-      ...yaml.matchAll(/uses:\s*actions\/setup-node@[0-9a-f]{40}/g),
-    ];
-    const versions = [...yaml.matchAll(/^\s+node-version:\s*(\S+)\s*$/gm)].map(
-      (match) => match[1],
+    const setupNodeBlocks = yaml.split(
+      /uses:\s*actions\/setup-node@[0-9a-f]{40}/,
     );
-    expect(setupNodeSteps.length).toBeGreaterThanOrEqual(3);
-    expect(versions).toHaveLength(setupNodeSteps.length);
-    expect(versions.every((version) => version === "22")).toBe(true);
+    const nodeSetupBlocks = setupNodeBlocks.slice(1);
+    expect(nodeSetupBlocks.length).toBeGreaterThanOrEqual(3);
+    for (const block of nodeSetupBlocks) {
+      const versionLines = [
+        ...block.matchAll(/^\s+node-version:\s*(\S+)\s*$/gm),
+      ];
+      expect(versionLines).toHaveLength(1);
+      expect(versionLines[0]?.[1]).toBe("22");
+    }
   });
 
   it("runs Expo Doctor and install --check for companion on ubuntu-latest", () => {
