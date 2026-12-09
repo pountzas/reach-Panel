@@ -90,9 +90,7 @@ pub fn push_chunk(
     if data_b64.is_empty() {
         return Ok(events);
     }
-    let bytes = B64
-        .decode(data_b64.trim())
-        .map_err(|e| format!("Invalid audio base64: {e}"))?;
+    let bytes = decode_audio_chunk_b64(data_b64)?;
 
     let format = payload
         .get("format")
@@ -274,4 +272,9 @@ fn transcribe_encoded(
     }
     handle_result(app, &result.text);
     Ok(Some(result.text.trim().to_string()))
+}
+
+fn decode_audio_chunk_b64(data_b64: &str) -> Result<Vec<u8>, String> {
+    B64.decode(data_b64.trim())
+        .map_err(|e| format!("Invalid audio base64: {e}"))
 }
