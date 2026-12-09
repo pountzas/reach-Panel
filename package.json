@@ -15,8 +15,9 @@
     "tauri": "tauri",
     "generate:brand-icons": "node scripts/generate-brand-icons.mjs",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src",
+    "lint": "eslint src --max-warnings 0",
     "lint:fix": "eslint src --fix",
+    "prepare": "simple-git-hooks",
     "format": "prettier --write \"src/**/*.{ts,tsx}\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx}\"",
     "ci": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run test:blob",
@@ -65,6 +66,14 @@
     "sharp": "^0.35.5",
     "typescript": "~6.0.3",
     "vite": "^8.3.8",
+    "lint-staged": "^16.2.7",
+    "simple-git-hooks": "^2.13.1",
     "vitest": "^4.1.11"
+  },
+  "simple-git-hooks": {
+    "pre-commit": "npx lint-staged"
+  },
+  "lint-staged": {
+    "*.{ts,tsx}": "eslint --max-warnings 0"
   }
 }
