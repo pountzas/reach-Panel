@@ -31,7 +31,21 @@ describe("build.yml PR checks", () => {
     const versions = [...yaml.matchAll(/^\s+node-version:\s*(\S+)\s*$/gm)].map(
       (match) => match[1],
     );
-    expect(versions).toEqual(["22", "22"]);
+    expect(versions.length).toBeGreaterThanOrEqual(2);
+    expect(versions.every((version) => version === "22")).toBe(true);
+  });
+
+  it("runs Expo Doctor and install --check for companion on ubuntu-latest", () => {
+    expect(yaml).toContain("check-companion:");
+    expect(yaml).toMatch(
+      /check-companion:[\s\S]*?runs-on: ubuntu-latest[\s\S]*?working-directory: companion[\s\S]*?npm ci/,
+    );
+    expect(yaml).toMatch(
+      /check-companion:[\s\S]*?npx expo-doctor[\s\S]*?npx expo install --check/,
+    );
+    expect(yaml).toMatch(
+      /check-companion:[\s\S]*?cache-dependency-path: companion\/package-lock\.json/,
+    );
   });
 
   it("pins the same Rust toolchain as release.yml", () => {
