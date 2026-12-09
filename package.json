@@ -48,7 +48,7 @@
     "zod": "^4.6.6"
   },
   "devDependencies": {
-    "@pountzas/eslint-config": "^1.0.2",
+    "@pountzas/eslint-config": "^1.1.0",
     "@tauri-apps/cli": "^2.12.4",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.3.3",
