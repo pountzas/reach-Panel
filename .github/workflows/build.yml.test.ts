@@ -28,10 +28,41 @@ describe("build.yml PR checks", () => {
   });
 
   it("uses Node 22 in every job", () => {
-    const versions = [...yaml.matchAll(/^\s+node-version:\s*(\S+)\s*$/gm)].map(
-      (match) => match[1],
+    const setupNodeBlocks = yaml.split(
+      /uses:\s*actions\/setup-node@[0-9a-f]{40}/,
     );
-    expect(versions).toEqual(["22", "22"]);
+    const nodeSetupBlocks = setupNodeBlocks.slice(1);
+    expect(nodeSetupBlocks.length).toBeGreaterThanOrEqual(3);
+    for (const block of nodeSetupBlocks) {
+      const versionLines = [
+        ...block.matchAll(/^\s+node-version:\s*(\S+)\s*$/gm),
+      ];
+      expect(versionLines).toHaveLength(1);
+      expect(versionLines[0]?.[1]).toBe("22");
+    }
+  });
+
+  it("runs Expo Doctor and install --check for companion on ubuntu-latest", () => {
+    const companionStart = yaml.indexOf("  check-companion:");
+    expect(companionStart).toBeGreaterThanOrEqual(0);
+    const companionBlock = yaml.slice(
+      companionStart,
+      yaml.indexOf("\n  check:", companionStart),
+    );
+    expect(companionBlock).toContain("runs-on: ubuntu-latest");
+    expect(companionBlock).toContain(
+      "cache-dependency-path: companion/package-lock.json",
+    );
+    expect(companionBlock).toMatch(
+      /working-directory: companion\r?\n\s+run: npm ci\b/,
+    );
+    expect(companionBlock).toMatch(
+      /working-directory: companion\r?\n\s+run: npx expo-doctor\b/,
+    );
+    expect(companionBlock).toMatch(
+      /working-directory: companion\r?\n\s+run: npx expo install --check\b/,
+    );
+    expect(companionBlock).not.toMatch(/^\s+if:/m);
   });
 
   it("pins the same Rust toolchain as release.yml", () => {
