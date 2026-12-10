@@ -11,6 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Rename Normal mode user-facing label to Standard (#426).
 
+## 0.20.2 (2026-12-10)
+
+## What's Changed
+* ci: review gate skips delta pings to Reviewer (main) by @pountzas in https://github.com/pountzas/reach-Panel/pull/465
+* ci: add notify-issue-writer workflow to main by @pountzas in https://github.com/pountzas/reach-Panel/pull/467
+
+
+**Full Changelog**: https://github.com/pountzas/reach-Panel/compare/v0.20.1...v0.20.2
+
 ## 0.20.1 (2026-12-05)
 
 ## What's Changed
