@@ -202,6 +202,15 @@ describe("CollapsedFab mode menu", () => {
     });
   });
 
+  it("Escape on the Choose mode button closes the menu", () => {
+    storeState.modeMenuOpen = true;
+    render(<CollapsedFab />);
+    fireEvent.keyDown(screen.getByRole("button", { name: "Choose mode" }), {
+      key: "Escape",
+    });
+    expect(closeModeMenu).toHaveBeenCalled();
+  });
+
   it("Escape closes the menu", () => {
     storeState.modeMenuOpen = true;
     const { rerender } = render(<CollapsedFab />);
