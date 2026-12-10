@@ -266,7 +266,7 @@ jobs:
               if kind == "REVIEW" and last and last != sha:
                   kind, message = evaluate(pr, load_commits(repo, number))
               print(message)
-              if kind != "REVIEW" or os.environ.get("GATE_EVAL_ONLY"):
+              if kind != "REVIEW" or message.startswith("REVIEW delta-since-") or os.environ.get("GATE_EVAL_ONLY"):
                   return 0
 
               secret = os.environ.get("REVIEWER_WEBHOOK_SECRET") or ""
