@@ -29,3 +29,18 @@ reason = "unmaintained, no fixed version; transitive"
 id = "RUSTSEC-2024-0429"
 effectiveUntil = 2027-02-17
 reason = "glib 0.20 requires gtk-rs 0.20; Tauri 2.12.5 tray-icon still pulls gtk 0.18 / glib 0.18 (Linux-only transitive; Windows shipping path)"
+
+[[IgnoredVulns]]
+id = "GHSA-2xp8-p559-r942"
+effectiveUntil = 2027-02-17
+reason = "css-what parse stack overflow; fixed in 8.1.0 only. companion react-native-svg 15 pins css-select ^5 (css-what ^6). css-select 7 is the first release that accepts css-what ^8, and it is ESM-only with domhandler 6, which the CJS react-native-svg build cannot load. Companion parses bundled SVG styles, not untrusted selectors."
+
+[[IgnoredVulns]]
+id = "GHSA-4x64-245j-54h4"
+effectiveUntil = 2027-02-17
+reason = "css-what selector delimiter re-emit; fixed in 8.1.0 only. Same css-select 5 / react-native-svg 15 constraint as GHSA-2xp8-p559-r942."
+
+[[IgnoredVulns]]
+id = "GHSA-9j36-46c5-8qff"
+effectiveUntil = 2027-02-17
+reason = "css-what stringify stack overflow; fixed in 8.1.0 only. Same css-select 5 / react-native-svg 15 constraint as GHSA-2xp8-p559-r942."
