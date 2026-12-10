@@ -41,7 +41,7 @@ export function SuggestionsBar({
           key={`${s.word}-${s.frequency}`}
           accessibilityRole="button"
           disabled={!enabled}
-          onPress={() => onPick(s.word)}
+          onPress={() => { onPick(s.word); }}
           style={({ pressed }) => [
             styles.chip,
             !enabled && styles.disabled,

@@ -35,7 +35,7 @@ export function NumpadPanel({ client, enabled }: Props) {
               accessibilityRole="button"
               accessibilityLabel={key === "⌫" ? "Backspace" : key}
               disabled={!enabled}
-              onPress={() => onKey(key)}
+              onPress={() => { onKey(key); }}
               style={({ pressed }) => [
                 styles.key,
                 !enabled && styles.keyDisabled,

@@ -34,9 +34,11 @@ export function ConnectedScreen({
   const [prefix, setPrefix] = useState("");
   const [suggestions, setSuggestions] = useState<PredictionEntry[]>([]);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const visiblePreviewUrl =
+    status === "connected" || status === "reconnecting" ? previewUrl : null;
 
   const { snapshot, error, loading, refresh, language, profileId } =
-    useProfileSnapshot(client, status);
+    useProfileSnapshot(client);
 
   const enabled = status === "connected";
   const predictionEnabled = Boolean(snapshot?.settings.predictionEnabled);
@@ -50,12 +52,6 @@ export function ConnectedScreen({
       }
     });
   }, [client]);
-
-  useEffect(() => {
-    if (status !== "connected" && status !== "reconnecting") {
-      setPreviewUrl(null);
-    }
-  }, [status]);
 
   const queryPredictions = useCallback(
     async (nextPrefix: string) => {
@@ -142,7 +138,7 @@ export function ConnectedScreen({
         <View style={styles.headerActions}>
           <Pressable
             style={styles.headerBtn}
-            onPress={() => setCollapsed((v) => !v)}
+            onPress={() => { setCollapsed((v) => !v); }}
             accessibilityRole="button">
             <Text style={styles.headerBtnText}>
               {collapsed ? "Expand" : "FAB"}
@@ -170,7 +166,7 @@ export function ConnectedScreen({
               key={id}
               label={label}
               active={tab === id}
-              onPress={() => setTab(id)}
+              onPress={() => { setTab(id); }}
             />
           ))}
         </View>
@@ -187,7 +183,9 @@ export function ConnectedScreen({
         />
       )}
 
-      {tab === "keyboard" ? <InputPreview dataUrl={previewUrl} /> : null}
+      {tab === "keyboard" ? (
+        <InputPreview dataUrl={visiblePreviewUrl} />
+      ) : null}
 
       <View style={styles.body}>
         {renderTab({
@@ -197,7 +195,9 @@ export function ConnectedScreen({
           snapshot,
           loading,
           error,
-          refresh,
+          refresh: () => {
+            void refresh();
+          },
           language,
           onTypedChar,
           onSpecialKey,
@@ -213,7 +213,7 @@ export function ConnectedScreen({
         <CollapsedFab
           open={fabOpen}
           activeTab={tab}
-          onToggle={() => setFabOpen((v) => !v)}
+          onToggle={() => { setFabOpen((v) => !v); }}
           onSelect={setTab}
         />
       )}
@@ -275,7 +275,7 @@ function renderTab(args: {
           loading={loading}
           error={error}
           onRefresh={() => {
-            void refresh();
+            refresh();
           }}
         />
       );

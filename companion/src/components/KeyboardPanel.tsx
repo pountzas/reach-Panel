@@ -65,7 +65,7 @@ export function KeyboardPanel({
             <KeyButton
               key={key}
               label={key.toUpperCase()}
-              onPress={() => typeText(key)}
+              onPress={() => { typeText(key); }}
               enabled={enabled}
             />
           ))}
@@ -76,7 +76,7 @@ export function KeyboardPanel({
           accessibilityRole="button"
           accessibilityLabel={`Language ${langCode}`}
           disabled={!enabled}
-          onPress={() => setPickerOpen(true)}
+          onPress={() => { setPickerOpen(true); }}
           style={({ pressed }) => [
             styles.key,
             styles.langKey,
@@ -92,19 +92,19 @@ export function KeyboardPanel({
         <KeyButton
           label="Space"
           flex={3}
-          onPress={() => pressKey("space")}
+          onPress={() => { pressKey("space"); }}
           enabled={enabled}
         />
         <KeyButton
           label="⌫"
           flex={1.2}
-          onPress={() => pressKey("backspace")}
+          onPress={() => { pressKey("backspace"); }}
           enabled={enabled}
         />
         <KeyButton
           label="Enter"
           flex={1.4}
-          onPress={() => pressKey("enter")}
+          onPress={() => { pressKey("enter"); }}
           enabled={enabled}
         />
       </View>
@@ -113,7 +113,7 @@ export function KeyboardPanel({
         visible={pickerOpen}
         client={client}
         activeHkl={null}
-        onClose={() => setPickerOpen(false)}
+        onClose={() => { setPickerOpen(false); }}
         onPicked={onPicked}
       />
     </View>

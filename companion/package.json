@@ -21,12 +21,16 @@
     "svg-flags": "^1.1.1"
   },
   "devDependencies": {
+    "@pountzas/eslint-config": "^1.1.0",
     "@types/react": "~19.3.0",
     "@vercel/blob": "^2.0.0",
+    "eslint": "^9.39.5",
     "expo-doctor": "^1.21.9",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "vitest": "^4.1.11"
   },
   "scripts": {
+    "lint": "eslint . --max-warnings 0",
     "start": "expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
@@ -37,7 +41,7 @@
     "doctor": "expo-doctor"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.13"
   },
   "private": true,
   "overrides": {

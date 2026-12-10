@@ -34,6 +34,7 @@ export async function startTabletRecording(): Promise<void> {
     allowsRecording: true,
     playsInSilentMode: true,
   });
+  // eslint-disable-next-line import/namespace -- expo-audio types AudioRecorder on AudioModule but re-exports it with export type *
   const next = new AudioModule.AudioRecorder(RecordingPresets.HIGH_QUALITY);
   await next.prepareToRecordAsync();
   next.record();

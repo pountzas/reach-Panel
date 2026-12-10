@@ -6,7 +6,7 @@ export function speakOnTablet(text: string, language?: string): void {
   if (!trimmed) {
     return;
   }
-  Speech.stop();
+  void Speech.stop();
   Speech.speak(trimmed, {
     language: language && language.length > 0 ? language : undefined,
     rate: 0.95,
@@ -14,5 +14,5 @@ export function speakOnTablet(text: string, language?: string): void {
 }
 
 export function stopTabletSpeech(): void {
-  Speech.stop();
+  void Speech.stop();
 }

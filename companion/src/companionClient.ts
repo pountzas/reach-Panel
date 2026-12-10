@@ -15,6 +15,16 @@ export type ConnectionStatus =
 type StatusListener = (status: ConnectionStatus, detail?: string) => void;
 type MessageListener = (env: Envelope) => void;
 
+function payloadScalarString(value: unknown): string {
+  if (typeof value === "string") {
+    return value;
+  }
+  if (typeof value === "number" || typeof value === "boolean") {
+    return String(value);
+  }
+  return "";
+}
+
 const PING_INTERVAL_MS = 5000;
 const BASE_BACKOFF_MS = 800;
 const MAX_BACKOFF_MS = 12_000;
@@ -80,8 +90,8 @@ export class CompanionClient {
           : "Pairing failed";
       throw new Error(message);
     }
-    const deviceId = String(auth.payload?.deviceId ?? "");
-    const credential = String(auth.payload?.credential ?? "");
+    const deviceId = payloadScalarString(auth.payload?.deviceId);
+    const credential = payloadScalarString(auth.payload?.credential);
     if (!deviceId || !credential) {
       throw new Error("Host did not return device credentials");
     }
@@ -134,7 +144,7 @@ export class CompanionClient {
 
   /** Fire-and-forget for high-frequency trackpad moves. */
   sendFireAndForget(type: string, payload: Record<string, unknown> = {}): void {
-    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
+    if (this.ws?.readyState !== WebSocket.OPEN) {
       return;
     }
     const env = makeEnvelope(type, payload);
@@ -210,18 +220,19 @@ export class CompanionClient {
 
   private request(env: Envelope): Promise<Envelope> {
     return new Promise((resolve, reject) => {
-      if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
+      if (this.ws?.readyState !== WebSocket.OPEN) {
         reject(new Error("Not connected"));
         return;
       }
-      if (!env.id) {
+      const requestId = env.id;
+      if (!requestId) {
         reject(new Error("Request requires id"));
         return;
       }
-      this.pending.set(env.id, { resolve, reject });
+      this.pending.set(requestId, { resolve, reject });
       this.ws.send(JSON.stringify(env));
       setTimeout(() => {
-        if (this.pending.delete(env.id!)) {
+        if (this.pending.delete(requestId)) {
           reject(new Error(`Timeout waiting for ${env.type}`));
         }
       }, 10_000);
@@ -248,7 +259,7 @@ export class CompanionClient {
   private startPing(): void {
     this.stopPing();
     this.pingTimer = setInterval(() => {
-      if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
+      if (this.ws?.readyState !== WebSocket.OPEN) {
         return;
       }
       void this.send("ping", { t: Date.now() }).catch(() => {
