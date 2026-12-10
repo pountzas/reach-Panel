@@ -1,4 +1,9 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import {
+  useEffect,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+} from "react";
 import { useShallow } from "zustand/react/shallow";
 import { MicrophoneIcon, SettingsIcon } from "../common/SectionIcons";
 import { useAppStore } from "../../stores/appStore";
@@ -275,6 +280,12 @@ export function CollapsedFab({
             ),
           }}
           onClick={() => void (modeMenuOpen ? closeModeMenu() : openModeMenu())}
+          onKeyDown={(event: KeyboardEvent<HTMLButtonElement>) => {
+            if (event.key === "Escape" && modeMenuOpen) {
+              event.preventDefault();
+              void closeModeMenu();
+            }
+          }}
           disabled={isAnimatingWindow}
           aria-haspopup="menu"
           aria-expanded={modeMenuOpen}
