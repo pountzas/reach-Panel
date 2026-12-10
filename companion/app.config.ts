@@ -65,6 +65,7 @@ const config: ExpoConfig = {
     ],
     'expo-screen-orientation',
     'expo-asset',
+    'expo-status-bar',
   ],
   web: {
     favicon: './assets/favicon.png',
