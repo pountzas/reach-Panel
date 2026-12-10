@@ -3472,7 +3472,7 @@ dependencies = [
 
 [[package]]
 name = "reach-panel"
-version = "0.20.1"
+version = "0.20.2"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
