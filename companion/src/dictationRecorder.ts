@@ -7,7 +7,7 @@ import {
 } from "expo-audio";
 import { File } from "expo-file-system";
 
-export type RecordedAudio = {
+type RecordedAudio = {
   base64: string;
   format: "m4a";
   mimeType: string;

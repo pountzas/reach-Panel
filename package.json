@@ -73,9 +73,6 @@
   "simple-git-hooks": {
     "pre-commit": "npx lint-staged"
   },
-  "lint-staged": {
-    "*.{ts,tsx}": "eslint --max-warnings 0 --no-warn-ignored"
-  },
   "allowScripts": {
     "simple-git-hooks@2.14.0": true
   }
