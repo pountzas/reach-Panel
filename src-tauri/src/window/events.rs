@@ -1,4 +1,4 @@
-//! Throttled `main` window event breadcrumbs. Registered beside icon_sync.
+//! Throttled `main` window event breadcrumbs. Registered beside `icon_sync`.
 
 use super::capture_exclude::{self, exclusion_active};
 use crate::diagnostics::breadcrumbs;
@@ -13,7 +13,9 @@ static LAST_GEOMETRY: Mutex<Option<Instant>> = Mutex::new(None);
 
 fn allow_geometry_event() -> bool {
     let now = Instant::now();
-    let mut last = LAST_GEOMETRY.lock().unwrap_or_else(|e| e.into_inner());
+    let mut last = LAST_GEOMETRY
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     if let Some(prev) = *last {
         if now.duration_since(prev) < GEOMETRY_MIN_INTERVAL {
             return false;

@@ -5,7 +5,11 @@ use super::{
 use crate::diagnostics::breadcrumbs;
 use tauri::{AppHandle, Manager};
 
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    clippy::fn_params_excessive_bools,
+    reason = "Layout inputs mirror the frontend panel collapse and focus-mode flags."
+)]
 fn layout_inputs(
     monitor_id: u32,
     collapsed: bool,
@@ -30,7 +34,11 @@ fn layout_rect(layout: WindowLayout) -> String {
     )
 }
 
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    clippy::fn_params_excessive_bools,
+    reason = "Layout inputs mirror the frontend panel collapse and focus-mode flags."
+)]
 pub(crate) async fn apply_window_layout(
     app: &tauri::AppHandle,
     monitor_id: u32,
@@ -87,8 +95,7 @@ pub(crate) async fn apply_window_layout(
 pub(crate) fn main_window_dpi_scale(app: &AppHandle) -> f32 {
     app.get_webview_window("main")
         .and_then(|w| w.scale_factor().ok())
-        .map(|s| s as f32)
-        .unwrap_or(1.0)
+        .map_or(1.0, |s| s as f32)
 }
 
 pub(crate) fn get_current_window_layout(
@@ -112,7 +119,11 @@ pub(crate) async fn set_window_layout(
     Ok(())
 }
 
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    clippy::fn_params_excessive_bools,
+    reason = "Layout animation accepts the same collapse/focus flags as apply_window_layout."
+)]
 pub(crate) async fn animate_window_layout(
     app: &tauri::AppHandle,
     monitor_id: u32,

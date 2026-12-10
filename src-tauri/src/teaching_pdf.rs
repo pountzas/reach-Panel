@@ -141,8 +141,7 @@ fn canonicalize_teaching_root(teaching_dir: &Path) -> Result<PathBuf, String> {
 fn has_allowed_pdf_extension(path: &Path) -> bool {
     path.extension()
         .and_then(|ext| ext.to_str())
-        .map(|ext| ext.eq_ignore_ascii_case("pdf"))
-        .unwrap_or(false)
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("pdf"))
 }
 
 fn is_under_dir(path: &Path, root: &Path) -> bool {
@@ -238,7 +237,7 @@ fn with_allowlist_mut<R>(
     let dir = teaching_dir(app)?;
     let mut cache = allowlist_cache()
         .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner());
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     if !cache.loaded {
         cache.paths = load_or_migrate_allowlist(&dir)?;
         cache.loaded = true;

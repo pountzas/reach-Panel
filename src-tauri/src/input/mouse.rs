@@ -68,16 +68,16 @@ fn clamp_to_virtual_screen(x: i32, y: i32) -> (i32, i32) {
     (x.clamp(left, right), y.clamp(top, bottom))
 }
 
-/// Move via SendInput absolute coords (not SetCursorPos).
+/// Move via `SendInput` absolute coords (not `SetCursorPos`).
 ///
-/// After touchscreen input Windows sets `CURSOR_SUPPRESSED`; SetCursorPos keeps
-/// the pointer invisible, while SendInput mouse moves restore it.
+/// After touchscreen input Windows sets `CURSOR_SUPPRESSED`; `SetCursorPos` keeps
+/// the pointer invisible, while `SendInput` mouse moves restore it.
 fn send_cursor_absolute(x: i32, y: i32) -> Result<()> {
     let (left, top, right, bottom) = virtual_screen_bounds();
     let width = (right - left).max(1);
     let height = (bottom - top).max(1);
-    let dx = ((x - left) as i64 * 65535 / width as i64) as i32;
-    let dy = ((y - top) as i64 * 65535 / height as i64) as i32;
+    let dx = (i64::from(x - left) * 65535 / i64::from(width)) as i32;
+    let dy = (i64::from(y - top) * 65535 / i64::from(height)) as i32;
 
     let input = INPUT {
         r#type: INPUT_MOUSE,
@@ -112,7 +112,7 @@ fn point_in_window(hwnd: isize, point: POINT) -> bool {
         return false;
     }
     let mut rect = RECT::default();
-    let ok = unsafe { GetWindowRect(HWND(hwnd as *mut core::ffi::c_void), &mut rect) };
+    let ok = unsafe { GetWindowRect(HWND(hwnd as *mut core::ffi::c_void), &raw mut rect) };
     if ok.is_err() {
         return false;
     }
@@ -127,7 +127,7 @@ pub fn begin_trackpad_gesture(app_hwnd: isize) -> Result<()> {
         .map_err(|_| anyhow!("trackpad gesture lock poisoned"))?;
 
     let mut point = POINT::default();
-    unsafe { GetCursorPos(&mut point)? };
+    unsafe { GetCursorPos(&raw mut point)? };
 
     if point_in_window(app_hwnd, point) {
         if state.last_good.is_none() {
@@ -161,19 +161,18 @@ pub fn move_cursor_relative(dx: i32, dy: i32) -> Result<()> {
         .map_err(|_| anyhow!("trackpad gesture lock poisoned"))?;
 
     if state.active {
-        let (base_x, base_y) = match state.last_good {
-            Some(pos) => pos,
-            None => {
-                let mut point = POINT::default();
-                unsafe { GetCursorPos(&mut point)? };
-                (point.x, point.y)
-            }
+        let (base_x, base_y) = if let Some(pos) = state.last_good {
+            pos
+        } else {
+            let mut point = POINT::default();
+            unsafe { GetCursorPos(&raw mut point)? };
+            (point.x, point.y)
         };
         return set_cursor_and_remember(base_x + dx, base_y + dy, &mut state);
     }
 
     let mut point = POINT::default();
-    unsafe { GetCursorPos(&mut point)? };
+    unsafe { GetCursorPos(&raw mut point)? };
     set_cursor_and_remember(point.x + dx, point.y + dy, &mut state)
 }
 
@@ -186,7 +185,7 @@ pub fn move_cursor_absolute(x: i32, y: i32) -> Result<()> {
 
 pub fn get_cursor_position() -> Result<(i32, i32)> {
     let mut point = POINT::default();
-    unsafe { GetCursorPos(&mut point)? };
+    unsafe { GetCursorPos(&raw mut point)? };
     Ok((point.x, point.y))
 }
 

@@ -1,0 +1,44 @@
+# cargo-deny template — copy to the consumer repo root or `.cargo/deny.toml`.
+# Discovery: https://embarkstudios.github.io/cargo-deny/checks/cfg.html
+# Generate a local starter: `cargo deny init`
+
+[graph]
+targets = [
+    "x86_64-pc-windows-msvc",
+]
+
+[advisories]
+ignore = [
+    # chrono unmaintained advisory; dependency updates are tracked in security.yml cargo audit.
+    "RUSTSEC-2026-0543",
+]
+
+[licenses]
+# Run `cargo deny check licenses` in the consumer repo and keep only licenses
+# that appear in the dependency graph. Add exceptions with a one-line reason.
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "CC0-1.0",
+    "MPL-2.0",
+    "Unicode-3.0",
+    "MIT-0",
+    "0BSD",
+    "CDLA-Permissive-2.0",
+    "Unlicense",
+]
+confidence-threshold = 0.8
+
+[bans]
+multiple-versions = "warn"
+wildcards = "allow"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

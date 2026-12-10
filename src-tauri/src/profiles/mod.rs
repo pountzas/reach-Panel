@@ -16,7 +16,7 @@ pub struct ProfileFileInfo {
     pub name: String,
 }
 
-/// On-disk profile. Legacy fields (phrases, QA, macros, head_tracking) are ignored
+/// On-disk profile. Legacy fields (phrases, QA, macros, `head_tracking`) are ignored
 /// on import via serde's default unknown-field skip; they are never re-exported.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ProfileFile {
@@ -147,8 +147,7 @@ impl ProfileStore {
                 .to_string();
             let name = match fs::read_to_string(&path) {
                 Ok(content) => serde_json::from_str::<ProfileFile>(&content)
-                    .map(|p| p.name)
-                    .unwrap_or_else(|_| filename.clone()),
+                    .map_or_else(|_| filename.clone(), |p| p.name),
                 Err(_) => filename.clone(),
             };
             files.push(ProfileFileInfo { filename, name });
@@ -223,8 +222,7 @@ impl ProfileStore {
         let _guard = self.lock_io()?;
         let name = db
             .get_profile_by_id(INTERNAL_PROFILE_ID)?
-            .map(|p| p.name)
-            .unwrap_or_else(|| "Default".to_string());
+            .map_or_else(|| "Default".to_string(), |p| p.name);
         let ui_language = windows_ui_language();
         db.reset_profile_to_defaults(INTERNAL_PROFILE_ID, &name, &ui_language)?;
         self.save_active_profile_locked(db)?;

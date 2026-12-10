@@ -15,10 +15,10 @@ fn monitor_scale_factor(hmonitor: windows::Win32::Graphics::Gdi::HMONITOR) -> f6
     let mut dpi_x = 0u32;
     let mut dpi_y = 0u32;
     unsafe {
-        if GetDpiForMonitor(hmonitor, MDT_EFFECTIVE_DPI, &mut dpi_x, &mut dpi_y).is_ok()
+        if GetDpiForMonitor(hmonitor, MDT_EFFECTIVE_DPI, &raw mut dpi_x, &raw mut dpi_y).is_ok()
             && dpi_x > 0
         {
-            return dpi_x as f64 / 96.0;
+            return f64::from(dpi_x) / 96.0;
         }
     }
     1.0
@@ -33,7 +33,7 @@ unsafe extern "system" fn monitor_enum_proc(
     let collector = &mut *(lparam.0 as *mut MonitorCollector);
     let mut info = MONITORINFOEXW::default();
     info.monitorInfo.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
-    if GetMonitorInfoW(hmonitor, &mut info as *mut _ as *mut MONITORINFO).as_bool() {
+    if GetMonitorInfoW(hmonitor, (&raw mut info).cast::<MONITORINFO>()).as_bool() {
         let rect = info.monitorInfo.rcWork;
         let name = String::from_utf16_lossy(
             &info.szDevice[..info
@@ -68,7 +68,7 @@ pub fn list_monitors() -> Vec<MonitorInfo> {
             None,
             None,
             Some(monitor_enum_proc),
-            LPARAM(&mut collector as *mut _ as isize),
+            LPARAM(&raw mut collector as isize),
         );
     }
     super::mark_mirror_duplicates(&mut collector.monitors);
@@ -78,7 +78,7 @@ pub fn list_monitors() -> Vec<MonitorInfo> {
 /// Pick the monitor with the largest intersection area against the given rect.
 /// Returns the first monitor id (or 0) when there is no overlap / empty list.
 pub fn monitor_for_rect(monitors: &[super::MonitorInfo], x: i32, y: i32, w: i32, h: i32) -> u32 {
-    let mut best_id = monitors.first().map(|m| m.id).unwrap_or(0);
+    let mut best_id = monitors.first().map_or(0, |m| m.id);
     let mut best_area: i64 = 0;
     let rect_right = x.saturating_add(w);
     let rect_bottom = y.saturating_add(h);
@@ -91,7 +91,7 @@ pub fn monitor_for_rect(monitors: &[super::MonitorInfo], x: i32, y: i32, w: i32,
         let ix2 = rect_right.min(mx2);
         let iy2 = rect_bottom.min(my2);
         let area = if ix2 > ix1 && iy2 > iy1 {
-            (ix2 - ix1) as i64 * (iy2 - iy1) as i64
+            i64::from(ix2 - ix1) * i64::from(iy2 - iy1)
         } else {
             0
         };
@@ -158,7 +158,7 @@ pub fn layout_fits_gdi(layout: &WindowLayout) -> Result<(), String> {
 pub fn get_window_bounds(hwnd: isize) -> Result<WindowLayout, String> {
     let mut rect = RECT::default();
     unsafe {
-        GetWindowRect(HWND(hwnd as *mut core::ffi::c_void), &mut rect)
+        GetWindowRect(HWND(hwnd as *mut core::ffi::c_void), &raw mut rect)
             .map_err(|e| e.to_string())?;
     }
     layout_from_edges(rect.left, rect.top, rect.right, rect.bottom)

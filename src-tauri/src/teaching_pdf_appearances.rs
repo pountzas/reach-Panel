@@ -5,6 +5,7 @@
 use lopdf::{dictionary, Document, Object, ObjectId, Stream};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+use std::fmt::Write;
 
 const OVERLAY_FLAG: &[u8] = b"ReachOverlay";
 const FONT_NAME: &[u8] = b"FReach";
@@ -84,9 +85,9 @@ pub fn filter_and_remap_annotations(doc: &AnnotationDoc, from: u32, to: u32) -> 
 fn parse_hex_color(color: &str) -> (f32, f32, f32) {
     let s = color.trim().trim_start_matches('#');
     if s.len() >= 6 {
-        let r = u8::from_str_radix(&s[0..2], 16).unwrap_or(0) as f32 / 255.0;
-        let g = u8::from_str_radix(&s[2..4], 16).unwrap_or(0) as f32 / 255.0;
-        let b = u8::from_str_radix(&s[4..6], 16).unwrap_or(0) as f32 / 255.0;
+        let r = f32::from(u8::from_str_radix(&s[0..2], 16).unwrap_or(0)) / 255.0;
+        let g = f32::from(u8::from_str_radix(&s[2..4], 16).unwrap_or(0)) / 255.0;
+        let b = f32::from(u8::from_str_radix(&s[4..6], 16).unwrap_or(0)) / 255.0;
         return (r, g, b);
     }
     (0.0, 0.0, 0.0)
@@ -143,7 +144,6 @@ fn object_as_f32(obj: &Object) -> Option<f32> {
     match obj {
         Object::Integer(i) => Some(*i as f32),
         Object::Real(r) => Some(*r),
-        Object::Reference(_) => None,
         _ => None,
     }
 }
@@ -285,19 +285,19 @@ fn build_overlay_content(page: &PageAnnotations, width: f32, height: f32) -> Vec
         if stroke.points.len() < 2 {
             continue;
         }
-        let (r, g, b) = parse_hex_color(&stroke.color);
+        let (red, green, blue) = parse_hex_color(&stroke.color);
         let line_w = ((stroke.width as f32) * min_dim).max(0.5);
         ops.push_str("q\n");
-        ops.push_str(&format!("{line_w:.4} w\n"));
+        let _ = writeln!(ops, "{line_w:.4} w");
         ops.push_str("1 J\n1 j\n"); // round cap/join
-        ops.push_str(&format!("{r:.4} {g:.4} {b:.4} RG\n"));
+        let _ = writeln!(ops, "{red:.4} {green:.4} {blue:.4} RG");
         for (i, pt) in stroke.points.iter().enumerate() {
             let x = (pt[0] as f32) * width;
             let y = (1.0 - (pt[1] as f32)) * height;
             if i == 0 {
-                ops.push_str(&format!("{x:.3} {y:.3} m\n"));
+                let _ = writeln!(ops, "{x:.3} {y:.3} m");
             } else {
-                ops.push_str(&format!("{x:.3} {y:.3} l\n"));
+                let _ = writeln!(ops, "{x:.3} {y:.3} l");
             }
         }
         ops.push_str("S\nQ\n");
@@ -312,13 +312,10 @@ fn build_overlay_content(page: &PageAnnotations, width: f32, height: f32) -> Vec
         let y = (1.0 - (text.y as f32)) * height - DEFAULT_FONT_SIZE;
         let escaped = escape_pdf_literal(&text.body);
         ops.push_str("BT\n");
-        ops.push_str(&format!(
-            "/{name} {DEFAULT_FONT_SIZE} Tf\n",
-            name = "FReach"
-        ));
+        let _ = writeln!(ops, "/FReach {DEFAULT_FONT_SIZE} Tf");
         ops.push_str("0 0 0 rg\n");
-        ops.push_str(&format!("{x:.3} {y:.3} Td\n"));
-        ops.push_str(&format!("({escaped}) Tj\n"));
+        let _ = writeln!(ops, "{x:.3} {y:.3} Td");
+        let _ = writeln!(ops, "({escaped}) Tj");
         ops.push_str("ET\n");
     }
 

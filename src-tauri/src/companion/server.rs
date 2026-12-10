@@ -83,6 +83,10 @@ pub async fn run_bridge(
     log::info!("[companion] stopped");
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "Companion WebSocket session handles auth, preview, and command routing in one loop."
+)]
 async fn handle_connection(
     app: AppHandle,
     auth: Arc<AuthStore>,
@@ -283,7 +287,7 @@ async fn handle_connection(
     Ok(())
 }
 
-/// Returns (device_id, new_credential_if_first_pair, device_name).
+/// Returns (`device_id`, `new_credential_if_first_pair`, `device_name`).
 fn perform_auth(
     auth: &AuthStore,
     payload: &serde_json::Value,

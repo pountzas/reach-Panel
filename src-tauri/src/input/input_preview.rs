@@ -14,7 +14,7 @@ use windows::Win32::Foundation::{HWND, RECT};
 use windows::Win32::Graphics::Gdi::{
     BitBlt, CreateCompatibleBitmap, CreateCompatibleDC, DeleteDC, DeleteObject, GetDC, GetDIBits,
     ReleaseDC, SelectObject, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, HGDIOBJ,
-    SRCCOPY,
+    RGBQUAD, SRCCOPY,
 };
 use windows::Win32::Storage::Xps::{PrintWindow, PRINT_WINDOW_FLAGS};
 use windows::Win32::UI::WindowsAndMessaging::{
@@ -62,7 +62,7 @@ pub fn init(app: AppHandle) {
     notify_worker();
 }
 
-/// Hide ReachPanel from desktop BitBlt so live preview shows the field underneath.
+/// Hide `ReachPanel` from desktop `BitBlt` so live preview shows the field underneath.
 ///
 /// Uses `WDA_EXCLUDEFROMCAPTURE` (Windows 10 2004+). The window still paints on
 /// the monitor; capture APIs omit it so overlapping chrome does not occlude the strip.
@@ -90,7 +90,9 @@ pub fn set_enabled(enabled: bool) {
 /// A new subscriber (e.g. after a webview reload) has no frame yet, so bypass hash dedupe once.
 pub fn set_preview_channel(channel: Channel<InvokeResponseBody>) {
     {
-        let mut guard = PREVIEW_CHANNEL.lock().unwrap_or_else(|e| e.into_inner());
+        let mut guard = PREVIEW_CHANNEL
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         *guard = Some(channel);
     }
     request_fresh_frame(FrameSkipReset::Resubscribed);
@@ -141,7 +143,9 @@ fn request_fresh_frame(event: FrameSkipReset) {
 
 fn notify_worker() {
     DIRTY.store(true, Ordering::Release);
-    let _guard = WORKER_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let _guard = WORKER_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     WORKER_CV.notify_one();
 }
 
@@ -162,10 +166,12 @@ fn preview_loop() {
     let mut shown_for_hwnd: Option<isize> = None;
     loop {
         {
-            let guard = WORKER_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+            let guard = WORKER_LOCK
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             let _guard = WORKER_CV
                 .wait_timeout(guard, FRAME_INTERVAL)
-                .unwrap_or_else(|e| e.into_inner());
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
         }
         DIRTY.store(false, Ordering::Release);
 
@@ -221,9 +227,7 @@ fn preview_loop() {
                 // Transient UIA/bounds miss while the target HWND remains — do not flicker.
             }
             PreviewFrameAction::Capture(bounds) => {
-                let hwnd = get_effective_input_hwnd()
-                    .map(|h| h.0 as isize)
-                    .unwrap_or(0);
+                let hwnd = get_effective_input_hwnd().map_or(0, |h| h.0 as isize);
                 if last_frame.is_some_and(|k| k.target_hwnd != hwnd) {
                     last_frame = reset_last_frame(FrameSkipReset::TargetChanged);
                 }
@@ -260,8 +264,7 @@ fn companion_session_live() -> bool {
         return false;
     };
     app.try_state::<crate::companion::CompanionBridge>()
-        .map(|bridge| bridge.session().tablet_audio_active())
-        .unwrap_or(false)
+        .is_some_and(|bridge| bridge.session().tablet_audio_active())
 }
 
 fn route_cleared(companion_live: bool) {
@@ -308,7 +311,9 @@ fn send_frame_to_desktop(jpeg: Vec<u8>, width: u32, height: u32) {
 
 fn send_raw_to_desktop(bytes: Vec<u8>) {
     let channel = {
-        let guard = PREVIEW_CHANNEL.lock().unwrap_or_else(|e| e.into_inner());
+        let guard = PREVIEW_CHANNEL
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         match guard.as_ref() {
             Some(channel) => channel.clone(),
             None => return,
@@ -316,7 +321,9 @@ fn send_raw_to_desktop(bytes: Vec<u8>) {
     };
     if channel.send(InvokeResponseBody::Raw(bytes)).is_err() {
         // Webview gone / channel closed: drop it unless a newer subscriber already replaced it.
-        let mut guard = PREVIEW_CHANNEL.lock().unwrap_or_else(|e| e.into_inner());
+        let mut guard = PREVIEW_CHANNEL
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         if guard.as_ref().is_some_and(|c| c.id() == channel.id()) {
             *guard = None;
         }
@@ -334,8 +341,10 @@ enum CaptureOutcome {
 }
 
 fn log_capture_path(path: &'static str, root: Option<CaptureRoot>) {
-    let hwnd = root.map(|r| r.hwnd.0 as isize).unwrap_or(0);
-    let mut guard = LAST_CAPTURE_PATH.lock().unwrap_or_else(|e| e.into_inner());
+    let hwnd = root.map_or(0, |r| r.hwnd.0 as isize);
+    let mut guard = LAST_CAPTURE_PATH
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     if *guard == Some((path, hwnd)) {
         return;
     }
@@ -350,7 +359,7 @@ fn log_capture_path(path: &'static str, root: Option<CaptureRoot>) {
     }
 }
 
-/// PrintWindow of the top-level capture root, then desktop BitBlt of the strip.
+/// `PrintWindow` of the top-level capture root, then desktop `BitBlt` of the strip.
 fn capture_gdi_bgra(
     root: CaptureRoot,
     rect: &CaptureRect,
@@ -384,7 +393,7 @@ fn main_panel_rect() -> Option<crate::window::capture_exclude::PxRect> {
     }
     let mut rect = RECT::default();
     unsafe {
-        GetWindowRect(handle, &mut rect).ok()?;
+        GetWindowRect(handle, &raw mut rect).ok()?;
     }
     Some(crate::window::capture_exclude::PxRect {
         left: rect.left,
@@ -425,7 +434,7 @@ fn report_panel_unoccluded() {
 
 /// Capture BGRA, skip JPEG/base64 when unchanged; otherwise encode.
 ///
-/// Order: Windows.Graphics.Capture field strip → PrintWindow crop → desktop BitBlt.
+/// Order: Windows.Graphics.Capture field strip → `PrintWindow` crop → desktop `BitBlt`.
 fn capture_and_maybe_encode(
     bounds: &ScreenRect,
     last: Option<FrameSkipKey>,
@@ -437,13 +446,11 @@ fn capture_and_maybe_encode(
     }
 
     let (src_w, src_h) = (rect.width, rect.height);
-    let target_hwnd = get_effective_input_hwnd()
-        .map(|hwnd| hwnd.0 as isize)
-        .unwrap_or(0);
+    let target_hwnd = get_effective_input_hwnd().map_or(0, |hwnd| hwnd.0 as isize);
 
     let mut desktop_bitblt = false;
-    let bgra = match get_effective_capture_root() {
-        Some(root) => match wgc_capture::try_capture_strip(root.hwnd, &rect) {
+    let bgra = if let Some(root) = get_effective_capture_root() {
+        match wgc_capture::try_capture_strip(root.hwnd, &rect) {
             Ok(StripCapture::Ready(pixels)) => {
                 log_capture_path("wgc", Some(root));
                 pixels
@@ -461,13 +468,12 @@ fn capture_and_maybe_encode(
                 desktop_bitblt = bitblt;
                 pixels
             }
-        },
-        None => {
-            let pixels = capture_screen_bgra(rect.left, rect.top, src_w, src_h)?;
-            log_capture_path("bitblt", None);
-            desktop_bitblt = true;
-            pixels
         }
+    } else {
+        let pixels = capture_screen_bgra(rect.left, rect.top, src_w, src_h)?;
+        log_capture_path("bitblt", None);
+        desktop_bitblt = true;
+        pixels
     };
 
     if desktop_bitblt {
@@ -573,12 +579,12 @@ fn resize_bgra_box(
 
     let mut out = vec![0u8; (dest_w as usize) * (dest_h as usize) * 4];
     for dy in 0..dest_h {
-        let y0 = (dy as u64 * src_h as u64 / dest_h as u64) as u32;
-        let y1 = (((dy as u64 + 1) * src_h as u64) / dest_h as u64) as u32;
+        let y0 = (u64::from(dy) * u64::from(src_h) / u64::from(dest_h)) as u32;
+        let y1 = (((u64::from(dy) + 1) * u64::from(src_h)) / u64::from(dest_h)) as u32;
         let y1 = y1.max(y0 + 1).min(src_h);
         for dx in 0..dest_w {
-            let x0 = (dx as u64 * src_w as u64 / dest_w as u64) as u32;
-            let x1 = (((dx as u64 + 1) * src_w as u64) / dest_w as u64) as u32;
+            let x0 = (u64::from(dx) * u64::from(src_w) / u64::from(dest_w)) as u32;
+            let x1 = (((u64::from(dx) + 1) * u64::from(src_w)) / u64::from(dest_w)) as u32;
             let x1 = x1.max(x0 + 1).min(src_w);
 
             let mut b_sum = 0u32;
@@ -590,10 +596,10 @@ fn resize_bgra_box(
                 let row = (y as usize) * (src_w as usize) * 4;
                 for x in x0..x1 {
                     let i = row + (x as usize) * 4;
-                    b_sum += src[i] as u32;
-                    g_sum += src[i + 1] as u32;
-                    r_sum += src[i + 2] as u32;
-                    a_sum += src[i + 3] as u32;
+                    b_sum += u32::from(src[i]);
+                    g_sum += u32::from(src[i + 1]);
+                    r_sum += u32::from(src[i + 2]);
+                    a_sum += u32::from(src[i + 3]);
                     n += 1;
                 }
             }
@@ -760,24 +766,28 @@ fn scale_to_max(width: i32, height: i32, max_w: i32, max_h: i32) -> (i32, i32) {
     if width <= max_w && height <= max_h {
         return (width, height);
     }
-    let scale_w = max_w as f64 / width as f64;
-    let scale_h = max_h as f64 / height as f64;
+    let scale_w = f64::from(max_w) / f64::from(width);
+    let scale_h = f64::from(max_h) / f64::from(height);
     let scale = scale_w.min(scale_h);
     (
-        ((width as f64) * scale).round().max(1.0) as i32,
-        ((height as f64) * scale).round().max(1.0) as i32,
+        (f64::from(width) * scale).round().max(1.0) as i32,
+        (f64::from(height) * scale).round().max(1.0) as i32,
     )
 }
 
-/// Capture `screen_rect` from `hwnd`'s own pixels via PrintWindow (no desktop compositing).
+/// Capture `screen_rect` from `hwnd`'s own pixels via `PrintWindow` (no desktop compositing).
 ///
-/// PrintWindow always paints the full window into the DC from its top-left; a strip-sized
-/// bitmap + SetWindowOrgEx does not shift that paint, so we PrintWindow into a full-window
-/// buffer then crop. GDI objects are created and released per frame (no long-lived GetDC).
+/// `PrintWindow` always paints the full window into the DC from its top-left; a strip-sized
+/// bitmap + `SetWindowOrgEx` does not shift that paint, so we `PrintWindow` into a full-window
+/// buffer then crop. GDI objects are created and released per frame (no long-lived `GetDC`).
+#[allow(
+    clippy::too_many_lines,
+    reason = "PrintWindow capture crops a full-window GDI bitmap into a preview strip."
+)]
 fn capture_window_region_bgra(hwnd: HWND, screen_rect: &CaptureRect) -> Result<Vec<u8>, String> {
     unsafe {
         let mut window_rect = RECT::default();
-        GetWindowRect(hwnd, &mut window_rect).map_err(|e| e.to_string())?;
+        GetWindowRect(hwnd, &raw mut window_rect).map_err(|e| e.to_string())?;
         let win_w = window_rect.right.saturating_sub(window_rect.left);
         let win_h = window_rect.bottom.saturating_sub(window_rect.top);
         let local = window_local_capture_rect(
@@ -805,7 +815,7 @@ fn capture_window_region_bgra(hwnd: HWND, screen_rect: &CaptureRect) -> Result<V
             return Err("CreateCompatibleBitmap failed".into());
         }
 
-        let old = SelectObject(mem_dc, HGDIOBJ(bitmap.0 as _));
+        let old = SelectObject(mem_dc, HGDIOBJ(bitmap.0.cast()));
         let printed = PrintWindow(hwnd, mem_dc, PRINT_FULL_CONTENT).as_bool();
         SelectObject(mem_dc, old);
 
@@ -819,7 +829,7 @@ fn capture_window_region_bgra(hwnd: HWND, screen_rect: &CaptureRect) -> Result<V
                 biCompression: BI_RGB.0,
                 ..Default::default()
             },
-            bmiColors: [Default::default()],
+            bmiColors: [RGBQUAD::default()],
         };
 
         let stride = (win_w * 4) as usize;
@@ -829,12 +839,12 @@ fn capture_window_region_bgra(hwnd: HWND, screen_rect: &CaptureRect) -> Result<V
             bitmap,
             0,
             win_h as u32,
-            Some(pixels.as_mut_ptr() as *mut _),
-            &mut bmi,
+            Some(pixels.as_mut_ptr().cast()),
+            &raw mut bmi,
             DIB_RGB_COLORS,
         );
 
-        let _ = DeleteObject(HGDIOBJ(bitmap.0 as _));
+        let _ = DeleteObject(HGDIOBJ(bitmap.0.cast()));
         let _ = DeleteDC(mem_dc);
         let _ = ReleaseDC(None, screen_dc);
 
@@ -878,7 +888,7 @@ fn capture_screen_bgra(x: i32, y: i32, width: i32, height: i32) -> Result<Vec<u8
             return Err("CreateCompatibleBitmap failed".into());
         }
 
-        let old = SelectObject(mem_dc, HGDIOBJ(bitmap.0 as _));
+        let old = SelectObject(mem_dc, HGDIOBJ(bitmap.0.cast()));
         let copied = BitBlt(mem_dc, 0, 0, width, height, screen_dc, x, y, SRCCOPY);
         SelectObject(mem_dc, old);
 
@@ -892,7 +902,7 @@ fn capture_screen_bgra(x: i32, y: i32, width: i32, height: i32) -> Result<Vec<u8
                 biCompression: BI_RGB.0,
                 ..Default::default()
             },
-            bmiColors: [Default::default()],
+            bmiColors: [RGBQUAD::default()],
         };
 
         let stride = (width * 4) as usize;
@@ -902,12 +912,12 @@ fn capture_screen_bgra(x: i32, y: i32, width: i32, height: i32) -> Result<Vec<u8
             bitmap,
             0,
             height as u32,
-            Some(pixels.as_mut_ptr() as *mut _),
-            &mut bmi,
+            Some(pixels.as_mut_ptr().cast()),
+            &raw mut bmi,
             DIB_RGB_COLORS,
         );
 
-        let _ = DeleteObject(HGDIOBJ(bitmap.0 as _));
+        let _ = DeleteObject(HGDIOBJ(bitmap.0.cast()));
         let _ = DeleteDC(mem_dc);
         let _ = ReleaseDC(None, screen_dc);
 
@@ -1480,7 +1490,7 @@ mod tests {
         buf
     }
 
-    /// Old put_pixel conversion kept only as the identity oracle for the slice rewrite.
+    /// Old `put_pixel` conversion kept only as the identity oracle for the slice rewrite.
     #[cfg(test)]
     fn bgra_to_rgb_reference(bgra: &[u8], width: u32, height: u32) -> RgbImage {
         let mut rgb = RgbImage::new(width, height);
@@ -1513,9 +1523,9 @@ mod tests {
         // Pseudo-random buffer (deterministic LCG) at odd width.
         let (w, h) = (17u32, 9u32);
         let mut bgra = vec![0u8; (w * h * 4) as usize];
-        let mut state = 0xC0FFEE_u32;
+        let mut state = 0x00C0_FFEE_u32;
         for byte in &mut bgra {
-            state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+            state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
             *byte = (state >> 24) as u8;
         }
         let expected = bgra_to_rgb_reference(&bgra, w, h);
@@ -1589,12 +1599,12 @@ mod tests {
     /// Release microbench for PR timings. Run with:
     /// `cargo test -p reach-panel --release --locked bench_encode_stages_release -- --ignored --nocapture`
     #[test]
-    #[ignore]
+    #[ignore = "manual release microbench; run with --ignored --nocapture"]
     fn bench_encode_stages_release() {
         use std::time::Instant;
 
         fn avg_ms(total_ns: u128, iters: u32) -> f64 {
-            (total_ns as f64 / iters as f64) / 1e6
+            (total_ns as f64 / f64::from(iters)) / 1e6
         }
 
         fn time_old(label: &str, w: i32, h: i32, iters: u32) {
@@ -1708,7 +1718,7 @@ mod tests {
 
     /// Writes before/after JPEG samples for visual parity notes (synthetic gradient + stripes).
     #[test]
-    #[ignore]
+    #[ignore = "writes JPEG fixtures locally for visual parity checks"]
     fn write_visual_parity_samples() {
         use std::fs;
         use std::path::PathBuf;

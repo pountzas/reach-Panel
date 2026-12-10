@@ -1,4 +1,4 @@
-//! Crash capture: panic hook, unclean-exit marker, WebView2 process failure.
+//! Crash capture: panic hook, unclean-exit marker, `WebView2` process failure.
 //! Breadcrumbs from #356 live in the sibling module.
 
 pub(crate) mod breadcrumbs;
@@ -83,6 +83,10 @@ fn note_clean_shutdown<R: Runtime>(app: &AppHandle<R>) {
 
 #[cfg(debug_assertions)]
 #[tauri::command]
+#[allow(
+    clippy::panic,
+    reason = "Intentional panics for verifying crash diagnostics in debug builds."
+)]
 pub fn cmd_debug_panic(app: AppHandle, on_main_thread: bool) {
     if on_main_thread {
         let _ = app.run_on_main_thread(|| panic!("debug panic on main thread"));

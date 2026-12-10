@@ -53,7 +53,10 @@ impl CompanionBridge {
     }
 
     pub fn port(&self) -> u16 {
-        *self.port.lock().unwrap_or_else(|e| e.into_inner())
+        *self
+            .port
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
     pub fn session(&self) -> &Arc<SessionState> {
@@ -195,7 +198,7 @@ fn detect_lan_ipv4() -> Option<String> {
     socket.connect("8.8.8.8:80").ok()?;
     match socket.local_addr().ok()?.ip() {
         std::net::IpAddr::V4(v4) => Some(v4.to_string()),
-        _ => None,
+        std::net::IpAddr::V6(_) => None,
     }
 }
 
@@ -219,7 +222,7 @@ fn list_local_ipv4s() -> Vec<String> {
         }
     }
     // Prefer USB-tether-looking subnets first in the list for parent UX.
-    ips.sort_by_key(|ip| if looks_like_usb_tether(ip) { 0 } else { 1 });
+    ips.sort_by_key(|ip| i32::from(!looks_like_usb_tether(ip)));
     ips
 }
 

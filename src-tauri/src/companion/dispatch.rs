@@ -20,7 +20,7 @@ fn active_typing_language(db: &Database, fallback: &str) -> String {
                 .and_then(|v| {
                     v.get("typingLanguage")
                         .and_then(|t| t.as_str())
-                        .map(|s| s.to_string())
+                        .map(std::string::ToString::to_string)
                 })
         })
         .unwrap_or_else(|| fallback.to_string())
@@ -61,6 +61,10 @@ fn persist_typing_language(app: &AppHandle, db: &Database, lang_tag: &str) -> Re
 }
 
 /// Handle an authenticated companion message. Returns response envelopes (0+).
+#[allow(
+    clippy::too_many_lines,
+    reason = "Companion message dispatch matches one arm per wire protocol message type."
+)]
 pub fn handle_message(app: &AppHandle, db: &Database, env: &Envelope) -> Vec<Envelope> {
     let id = env.id.clone();
     match env.msg_type.as_str() {
@@ -102,16 +106,32 @@ pub fn handle_message(app: &AppHandle, db: &Database, env: &Envelope) -> Vec<Env
             }
         }
         "mouse.moveRel" => {
-            let dx = env.payload.get("dx").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
-            let dy = env.payload.get("dy").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
+            let dx = env
+                .payload
+                .get("dx")
+                .and_then(serde_json::Value::as_i64)
+                .unwrap_or(0) as i32;
+            let dy = env
+                .payload
+                .get("dy")
+                .and_then(serde_json::Value::as_i64)
+                .unwrap_or(0) as i32;
             match move_cursor_relative(dx, dy) {
                 Ok(()) => vec![Envelope::reply(id, "ok", serde_json::json!({}))],
                 Err(e) => vec![Envelope::error(id, "input_failed", e.to_string())],
             }
         }
         "mouse.moveAbs" => {
-            let x = env.payload.get("x").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
-            let y = env.payload.get("y").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
+            let x = env
+                .payload
+                .get("x")
+                .and_then(serde_json::Value::as_i64)
+                .unwrap_or(0) as i32;
+            let y = env
+                .payload
+                .get("y")
+                .and_then(serde_json::Value::as_i64)
+                .unwrap_or(0) as i32;
             match move_cursor_absolute(x, y) {
                 Ok(()) => vec![Envelope::reply(id, "ok", serde_json::json!({}))],
                 Err(e) => vec![Envelope::error(id, "input_failed", e.to_string())],
@@ -136,12 +156,12 @@ pub fn handle_message(app: &AppHandle, db: &Database, env: &Envelope) -> Vec<Env
             let delta = env
                 .payload
                 .get("delta")
-                .and_then(|v| v.as_i64())
+                .and_then(serde_json::Value::as_i64)
                 .unwrap_or(0) as i32;
             let horizontal = env
                 .payload
                 .get("horizontal")
-                .and_then(|v| v.as_bool())
+                .and_then(serde_json::Value::as_bool)
                 .unwrap_or(false);
             match mouse_scroll(delta, horizontal) {
                 Ok(()) => vec![Envelope::reply(id, "ok", serde_json::json!({}))],
@@ -219,7 +239,7 @@ pub fn handle_message(app: &AppHandle, db: &Database, env: &Envelope) -> Vec<Env
             let sample_rate = env
                 .payload
                 .get("sampleRate")
-                .and_then(|v| v.as_u64())
+                .and_then(serde_json::Value::as_u64)
                 .map(|v| v as u32);
             match super::dictation::start(language, sample_rate, db) {
                 Ok(payload) => vec![Envelope::reply(id, "dictation.started", payload)],
@@ -237,7 +257,7 @@ pub fn handle_message(app: &AppHandle, db: &Database, env: &Envelope) -> Vec<Env
                     let text = event.get("text").cloned().unwrap_or(serde_json::json!(""));
                     let is_final = event
                         .get("isFinal")
-                        .and_then(|v| v.as_bool())
+                        .and_then(serde_json::Value::as_bool)
                         .unwrap_or(false);
                     out.push(Envelope::event(
                         msg_type,
@@ -278,7 +298,7 @@ pub fn handle_message(app: &AppHandle, db: &Database, env: &Envelope) -> Vec<Env
             }
         }
         "keyboard.setLanguage" => {
-            let Some(hkl) = env.payload.get("hkl").and_then(|v| v.as_u64()) else {
+            let Some(hkl) = env.payload.get("hkl").and_then(serde_json::Value::as_u64) else {
                 return vec![Envelope::error(id, "bad_payload", "hkl is required")];
             };
             let methods = get_input_methods();

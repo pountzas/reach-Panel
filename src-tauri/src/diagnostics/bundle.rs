@@ -137,7 +137,12 @@ fn push_crash_sidecars(
 ) -> Result<(), String> {
     let mut crashes = list_dir_files(opts.logs_dir)?
         .into_iter()
-        .filter(|name| name.starts_with("crash-") && name.ends_with(".txt"))
+        .filter(|name| {
+            name.starts_with("crash-")
+                && std::path::Path::new(name)
+                    .extension()
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("txt"))
+        })
         .collect::<Vec<_>>();
     crashes.sort();
     crashes.reverse();
@@ -284,7 +289,7 @@ fn write_zip(files: &[PendingFile]) -> Result<Vec<u8>, String> {
     Ok(buf.into_inner())
 }
 
-/// tauri-plugin-log KeepSome names rotated files `reach-panel_<YYYY-MM-DD_HH-MM-SS>.log`.
+/// tauri-plugin-log `KeepSome` names rotated files `reach-panel_<YYYY-MM-DD_HH-MM-SS>.log`.
 fn rotated_log_stamp(name: &str) -> Option<&str> {
     let stamp = name.strip_prefix("reach-panel_")?.strip_suffix(".log")?;
     (stamp.len() == 19).then_some(stamp)

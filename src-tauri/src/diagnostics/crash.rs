@@ -17,10 +17,10 @@ pub fn install_panic_hook() {
 
 fn report_panic(info: &PanicHookInfo<'_>, logs_dir: &Path) {
     let thread = thread::current().name().unwrap_or("unnamed").to_string();
-    let location = info
-        .location()
-        .map(|loc| format!("{}:{}:{}", loc.file(), loc.line(), loc.column()))
-        .unwrap_or_else(|| "unknown".into());
+    let location = info.location().map_or_else(
+        || "unknown".into(),
+        |loc| format!("{}:{}:{}", loc.file(), loc.line(), loc.column()),
+    );
     let payload = panic_payload(info);
     let backtrace = Backtrace::force_capture();
     let body = format!("panic thread={thread} location={location} payload={payload}\n{backtrace}");
@@ -73,7 +73,12 @@ pub fn prune_crash_sidecars(logs_dir: &Path) {
 fn is_crash_sidecar(path: &Path) -> bool {
     path.file_name()
         .and_then(|name| name.to_str())
-        .is_some_and(|name| name.starts_with("crash-") && name.ends_with(".txt"))
+        .is_some_and(|name| {
+            name.starts_with("crash-")
+                && path
+                    .extension()
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("txt"))
+        })
 }
 
 #[cfg(test)]
@@ -119,7 +124,12 @@ mod tests {
         let names = list_names(&dir);
         let crashes: Vec<_> = names
             .iter()
-            .filter(|name| name.starts_with("crash-") && name.ends_with(".txt"))
+            .filter(|name| {
+                name.starts_with("crash-")
+                    && std::path::Path::new(name)
+                        .extension()
+                        .is_some_and(|ext| ext.eq_ignore_ascii_case("txt"))
+            })
             .cloned()
             .collect();
         assert_eq!(crashes.len(), KEEP_CRASH_SIDECARS);

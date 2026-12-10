@@ -17,9 +17,7 @@ pub const LOG_FILE: &str = "reach-panel.log";
 pub const APP_IDENTIFIER: &str = "com.nik.reach-panel";
 
 pub fn default_logs_dir() -> PathBuf {
-    let base = std::env::var_os("LOCALAPPDATA")
-        .map(PathBuf::from)
-        .unwrap_or_else(std::env::temp_dir);
+    let base = std::env::var_os("LOCALAPPDATA").map_or_else(std::env::temp_dir, PathBuf::from);
     base.join(APP_IDENTIFIER).join("logs")
 }
 
@@ -55,9 +53,7 @@ pub fn read_marker(logs_dir: &Path) -> MarkerRead {
     match fs::read_to_string(marker_path(logs_dir)) {
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => MarkerRead::Missing,
         Err(_) => MarkerRead::Corrupt,
-        Ok(text) => serde_json::from_str(&text)
-            .map(MarkerRead::Present)
-            .unwrap_or(MarkerRead::Corrupt),
+        Ok(text) => serde_json::from_str(&text).map_or(MarkerRead::Corrupt, MarkerRead::Present),
     }
 }
 

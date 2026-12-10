@@ -34,7 +34,7 @@ pub fn build_profile_snapshot(db: &Database, profile_id: &str) -> Result<Profile
         serde_json::from_str(&profile.settings_json).unwrap_or_else(|_| serde_json::json!({}));
 
     // Strip any accidentally stored secrets before syncing to tablet.
-    let settings = sanitize_settings_for_tablet(settings);
+    let settings = sanitize_settings_for_tablet(&settings);
 
     Ok(ProfileSnapshot {
         profile: PublicProfile {
@@ -49,14 +49,14 @@ pub fn build_profile_snapshot(db: &Database, profile_id: &str) -> Result<Profile
     })
 }
 
-fn sanitize_settings_for_tablet(settings: serde_json::Value) -> serde_json::Value {
+fn sanitize_settings_for_tablet(settings: &serde_json::Value) -> serde_json::Value {
     // Copy only known, correctly typed preferences. Future host settings remain private.
     let mut public = serde_json::Map::new();
     if let Some(language) = settings.get("typingLanguage").and_then(|v| v.as_str()) {
         public.insert("typingLanguage".into(), language.into());
     }
     for key in ["predictionEnabled", "mouseVisible"] {
-        if let Some(value) = settings.get(key).and_then(|v| v.as_bool()) {
+        if let Some(value) = settings.get(key).and_then(serde_json::Value::as_bool) {
             public.insert(key.into(), value.into());
         }
     }

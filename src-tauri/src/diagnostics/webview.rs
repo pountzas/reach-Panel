@@ -1,4 +1,4 @@
-//! WebView2 `ProcessFailed` logging and recovery for ReachPanel windows.
+//! `WebView2` `ProcessFailed` logging and recovery for `ReachPanel` windows.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
@@ -32,11 +32,15 @@ static PENDING_RECREATE: Mutex<Option<HashSet<String>>> = Mutex::new(None);
 static LAST_RECOVERY: Mutex<Option<HashMap<String, Instant>>> = Mutex::new(None);
 
 fn registered() -> std::sync::MutexGuard<'static, Option<HashSet<String>>> {
-    REGISTERED.lock().unwrap_or_else(|e| e.into_inner())
+    REGISTERED
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
 fn pending_recreate() -> std::sync::MutexGuard<'static, Option<HashSet<String>>> {
-    PENDING_RECREATE.lock().unwrap_or_else(|e| e.into_inner())
+    PENDING_RECREATE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
 fn take_pending_recreate(label: &str) -> bool {
@@ -58,7 +62,9 @@ fn is_pending_recreate(label: &str) -> bool {
 }
 
 fn recovery_allowed(label: &str) -> bool {
-    let mut guard = LAST_RECOVERY.lock().unwrap_or_else(|e| e.into_inner());
+    let mut guard = LAST_RECOVERY
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let map = guard.get_or_insert_with(HashMap::new);
     let now = Instant::now();
     if map
@@ -126,7 +132,7 @@ pub fn register_process_failed<R: Runtime>(window: &WebviewWindow<R>) {
             Ok(())
         }));
         let mut token = 0i64;
-        if let Err(e) = unsafe { webview.add_ProcessFailed(&handler, &mut token) } {
+        if let Err(e) = unsafe { webview.add_ProcessFailed(&handler, &raw mut token) } {
             log::error!("ProcessFailed: register failed label={label_for_webview}: {e}");
             unregister(&label_for_webview);
         }
@@ -145,7 +151,7 @@ fn on_process_failed<R: Runtime>(
         return;
     };
     let mut kind = COREWEBVIEW2_PROCESS_FAILED_KIND::default();
-    let _ = unsafe { args.ProcessFailedKind(&mut kind) };
+    let _ = unsafe { args.ProcessFailedKind(&raw mut kind) };
     let (reason, exit_code) = unsafe { failed_reason_and_exit(&args) };
     log::error!(
         "ProcessFailed label={label} kind={} reason={reason} exit_code={exit_code}",
@@ -171,8 +177,8 @@ unsafe fn failed_reason_and_exit(args: &ICoreWebView2ProcessFailedEventArgs) -> 
     };
     let mut reason = COREWEBVIEW2_PROCESS_FAILED_REASON::default();
     let mut exit_code = 0i32;
-    let _ = args2.Reason(&mut reason);
-    let _ = args2.ExitCode(&mut exit_code);
+    let _ = args2.Reason(&raw mut reason);
+    let _ = args2.ExitCode(&raw mut exit_code);
     (reason_name(reason).into(), exit_code)
 }
 
@@ -191,7 +197,7 @@ fn recover_window<R: Runtime>(app: &AppHandle<R>, label: &str, recreate: bool) {
             None => match recreate_window(app, label) {
                 Ok(()) => log::error!("ProcessFailed: recreated webview window label={label}"),
                 Err(e) => {
-                    log::error!("ProcessFailed: failed to recreate window label={label}: {e}")
+                    log::error!("ProcessFailed: failed to recreate window label={label}: {e}");
                 }
             },
         }
@@ -217,7 +223,7 @@ fn recreate_window<R: Runtime>(app: &AppHandle<R>, label: &str) -> Result<(), St
             .cloned()
             .ok_or_else(|| "main window config missing".to_string())?;
         tauri::WebviewWindowBuilder::from_config(app, &conf)
-            .and_then(|builder| builder.build())
+            .and_then(tauri::WebviewWindowBuilder::build)
             .map(|_| ())
             .map_err(|e| e.to_string())?;
         if let Some(window) = app.get_webview_window("main") {
@@ -306,7 +312,8 @@ mod tests {
     /// The recreate set is process-global. Cargo runs these tests in parallel.
     fn lock_pending_recreate_tests() -> std::sync::MutexGuard<'static, ()> {
         static LOCK: Mutex<()> = Mutex::new(());
-        LOCK.lock().unwrap_or_else(|err| err.into_inner())
+        LOCK.lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
     #[test]

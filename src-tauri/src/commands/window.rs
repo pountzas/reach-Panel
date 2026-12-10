@@ -134,7 +134,7 @@ pub async fn cmd_expand_window_for_mode_menu(
     .await
 }
 
-/// Applies a Windows taskbar edge preference on the monitor where ReachPanel runs.
+/// Applies a Windows taskbar edge preference on the monitor where `ReachPanel` runs.
 #[tauri::command]
 pub fn cmd_set_taskbar_position(
     position: String,

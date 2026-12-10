@@ -140,7 +140,7 @@ pub(crate) fn transcribe_file_bytes(
             "Content-Type",
             &format!("multipart/form-data; boundary={boundary}"),
         )
-        .timeout(Duration::from_secs(60))
+        .timeout(Duration::from_mins(1))
         .send_bytes(&body);
 
     match response {

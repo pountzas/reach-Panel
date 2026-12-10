@@ -19,7 +19,7 @@ pub struct MonitorInfo {
 pub const MIRROR_OVERLAP_RATIO: f64 = 0.9;
 
 fn monitor_area(m: &MonitorInfo) -> i64 {
-    (m.width.max(0) as i64) * (m.height.max(0) as i64)
+    i64::from(m.width.max(0)) * i64::from(m.height.max(0))
 }
 
 fn intersection_area(a: &MonitorInfo, b: &MonitorInfo) -> i64 {
@@ -32,7 +32,7 @@ fn intersection_area(a: &MonitorInfo, b: &MonitorInfo) -> i64 {
     let ix2 = ax2.min(bx2);
     let iy2 = ay2.min(by2);
     if ix2 > ix1 && iy2 > iy1 {
-        (ix2 - ix1) as i64 * (iy2 - iy1) as i64
+        i64::from(ix2 - ix1) * i64::from(iy2 - iy1)
     } else {
         0
     }
@@ -68,11 +68,7 @@ pub fn layout_monitor_count(monitors: &[MonitorInfo]) -> usize {
     if independent > 0 {
         return independent + usize::from(has_mirror_group);
     }
-    if monitors.is_empty() {
-        0
-    } else {
-        1
-    }
+    usize::from(!monitors.is_empty())
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -86,11 +82,11 @@ pub struct WindowLayout {
 const COLLAPSED_SIZE: u32 = 56;
 const COLLAPSED_MARGIN: u32 = 16;
 /// Transparent padding around FABs so shadow + hover scale are not clipped.
-/// Keep in sync with COLLAPSED_FAB_PAD in src/lib/focusMode.ts / CollapsedFab.tsx.
+/// Keep in sync with `COLLAPSED_FAB_PAD` in src/lib/focusMode.ts / CollapsedFab.tsx.
 const COLLAPSED_PAD: u32 = 10;
 /// Gap between stacked collapsed FABs (expand + dictation + settings).
 const COLLAPSED_FAB_GAP: u32 = 12;
-/// Extra px for hover scale headroom (~5% of 56px). Keep in sync with FAB_HOVER_SLACK in focusMode.ts.
+/// Extra px for hover scale headroom (~5% of 56px). Keep in sync with `FAB_HOVER_SLACK` in focusMode.ts.
 pub const FAB_HOVER_SLACK: u32 = 6;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -162,7 +158,7 @@ fn collapsed_fab_count(collapsed_dictation: bool, collapsed_settings: bool) -> C
 
 pub const COLLAPSE_ANIMATION_MS: u64 = 400;
 pub const FOCUS_MODE_ANIMATION_MS: u64 = 300;
-/// Target sleep between SetWindowPos frames (~60 fps).
+/// Target sleep between `SetWindowPos` frames (~60 fps).
 pub const WINDOW_ANIMATION_FRAME_MS: u64 = 16;
 /// Default height as a fraction of full monitor height for focus-mode keyboard.
 pub const FOCUS_KEYBOARD_HEIGHT_RATIO: f32 = 0.42;
@@ -193,7 +189,11 @@ pub fn interpolate_layout(from: WindowLayout, to: WindowLayout, progress: f32) -
     }
 }
 
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    clippy::fn_params_excessive_bools,
+    reason = "Layout inputs mirror the frontend panel collapse and focus-mode flags."
+)]
 pub fn compute_window_layout(
     monitors: &[MonitorInfo],
     monitor_id: u32,
@@ -285,6 +285,10 @@ pub fn compute_window_layout(
 }
 
 #[cfg(test)]
+#[allow(
+    clippy::float_cmp,
+    reason = "Layout ratio constants are exact f32 values in unit tests."
+)]
 mod tests {
     use super::*;
 
@@ -776,7 +780,7 @@ mod tests {
 }
 
 pub(crate) mod layout;
-/// Per-window setup for the on-screen keyboard. Also used when WebView2
+/// Per-window setup for the on-screen keyboard. Also used when `WebView2`
 /// recovery rebuilds `main`, so a new HWND stays non-focusable and excluded
 /// from capture. `focus_target::init` and `input_preview::init` stay in
 /// `setup`: they store the app handle and do not cache this window's HWND.
