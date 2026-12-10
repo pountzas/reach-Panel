@@ -169,10 +169,10 @@ export function LanguagePickerModal({
                   : styles.listContent
               }
               ListHeaderComponent={
-                error ? <Text style={styles.error}>{error}</Text> : null
+                error ? <Text style={styles.error}>{error}</Text> : undefined
               }
               ListEmptyComponent={
-                error ? null : (
+                error ? undefined : (
                   <Text style={styles.empty}>No keyboard languages found</Text>
                 )
               }
