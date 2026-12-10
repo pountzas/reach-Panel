@@ -127,6 +127,7 @@ export function FocusModeShell() {
         />
       </div>
       {showKeyboardLayer && (
+        // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- keyboard layer only suppresses the OS context menu; not a click target
         <div
           id="focus-keyboard-layer"
           data-testid="focus-keyboard-layer"
