@@ -22,12 +22,40 @@ static EMBEDDED_APP_ICON: OnceLock<Result<usize, String>> = OnceLock::new();
 static LOAD_EMBEDDED_APP_ICON_CALLS: std::sync::atomic::AtomicUsize =
     std::sync::atomic::AtomicUsize::new(0);
 
+fn load_image_error_message(
+    module: windows::Win32::Foundation::HMODULE,
+    resource_id: u16,
+    error: windows::core::Error,
+) -> String {
+    use windows::core::PCWSTR;
+    use windows::Win32::System::LibraryLoader::FindResourceW;
+    use windows::Win32::UI::WindowsAndMessaging::RT_GROUP_ICON;
+
+    let code = error.code().0 as u32;
+    if code == 0 {
+        let found = unsafe {
+            let hresrc = FindResourceW(
+                module,
+                PCWSTR::from_raw(resource_id as usize as *const u16),
+                RT_GROUP_ICON,
+            );
+            hresrc.0 as usize != 0
+        };
+        format!(
+            "LoadImageW returned NULL without setting last error (resource id {resource_id}, FindResourceW found={found})"
+        )
+    } else {
+        format!(
+            "LoadImageW for embedded icon resource id {resource_id} failed: {error} (0x{code:08X})"
+        )
+    }
+}
+
 fn try_load_embedded_app_icon() -> Result<usize, String> {
     #[cfg(test)]
     LOAD_EMBEDDED_APP_ICON_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
 
     use windows::core::PCWSTR;
-    use windows::Win32::Foundation::GetLastError;
     use windows::Win32::System::LibraryLoader::GetModuleHandleW;
     use windows::Win32::UI::WindowsAndMessaging::{
         LoadImageW, IMAGE_ICON, LR_DEFAULTSIZE, LR_SHARED,
@@ -46,22 +74,8 @@ fn try_load_embedded_app_icon() -> Result<usize, String> {
             LR_DEFAULTSIZE | LR_SHARED,
         );
         match icon {
-            Ok(handle) if handle.0 as usize != 0 => Ok(handle.0 as usize),
-            Ok(handle) => {
-                let win32 = GetLastError();
-                Err(format!(
-                    "LoadImageW for embedded icon resource id {resource_id} failed (handle={:?}, GetLastError=0x{:08X})",
-                    handle.0 as usize,
-                    win32.0
-                ))
-            }
-            Err(_) => {
-                let win32 = GetLastError();
-                Err(format!(
-                    "LoadImageW for embedded icon resource id {resource_id} failed (GetLastError=0x{:08X})",
-                    win32.0
-                ))
-            }
+            Ok(handle) => Ok(handle.0 as usize),
+            Err(e) => Err(load_image_error_message(module, resource_id, e)),
         }
     }
 }
