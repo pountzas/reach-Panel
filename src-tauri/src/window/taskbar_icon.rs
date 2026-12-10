@@ -121,7 +121,6 @@ mod tests {
 
     #[test]
     fn embedded_app_icon_load_runs_at_most_once_per_process() {
-        LOAD_EMBEDDED_APP_ICON_CALLS.store(0, Ordering::Relaxed);
         let _ = embedded_app_icon_handle();
         let _ = embedded_app_icon_handle();
         assert_eq!(
