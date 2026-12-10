@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -23,33 +23,29 @@ const SCAN_DEBOUNCE_MS = 1500;
 export function PairScreen({ busy, error, onPair }: Props) {
   const [permission, requestPermission] = useCameraPermissions();
   const [manual, setManual] = useState("");
-  const [scanEnabled, setScanEnabled] = useState(true);
+  const [scanPausedAfterSubmit, setScanPausedAfterSubmit] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   const [showUsb, setShowUsb] = useState(false);
   const lastScanRef = useRef<{ data: string; at: number } | null>(null);
-
-  useEffect(() => {
-    if (error && !busy) {
-      setScanEnabled(true);
-    }
-  }, [error, busy]);
+  const scanEnabled =
+    !busy && (Boolean(error) || !scanPausedAfterSubmit);
 
   const submitRaw = (raw: string) => {
     try {
       const payload = parsePairingPayload(raw.trim());
       setLocalError(null);
-      setScanEnabled(false);
+      setScanPausedAfterSubmit(true);
       onPair(payload);
     } catch (e) {
       setLocalError(e instanceof Error ? e.message : "Invalid QR payload");
-      setScanEnabled(true);
+      setScanPausedAfterSubmit(false);
     }
   };
 
   const handleBarcodeScan = (data: string) => {
     const now = Date.now();
     const last = lastScanRef.current;
-    if (last && last.data === data && now - last.at < SCAN_DEBOUNCE_MS) {
+    if (last?.data === data && now - last.at < SCAN_DEBOUNCE_MS) {
       return;
     }
     lastScanRef.current = { data, at: now };
@@ -59,7 +55,7 @@ export function PairScreen({ busy, error, onPair }: Props) {
   if (showUsb) {
     return (
       <ScrollView contentContainerStyle={styles.container}>
-        <UsbChecklist onDismiss={() => setShowUsb(false)} />
+        <UsbChecklist onDismiss={() => { setShowUsb(false); }} />
       </ScrollView>
     );
   }
@@ -72,7 +68,7 @@ export function PairScreen({ busy, error, onPair }: Props) {
         Scan the QR code from ReachPanel Companion settings, or paste the
         pairing JSON. No Wi‑Fi? Use USB tether help below.
       </Text>
-      <Pressable style={styles.secondaryBtn} onPress={() => setShowUsb(true)}>
+      <Pressable style={styles.secondaryBtn} onPress={() => { setShowUsb(true); }}>
         <Text style={styles.secondaryBtnText}>USB tether checklist</Text>
       </Pressable>
 
@@ -94,7 +90,7 @@ export function PairScreen({ busy, error, onPair }: Props) {
             facing="back"
             barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
             onBarcodeScanned={
-              scanEnabled && !busy
+              scanEnabled
                 ? ({ data }) => {
                     handleBarcodeScan(data);
                   }
@@ -117,7 +113,7 @@ export function PairScreen({ busy, error, onPair }: Props) {
       <Pressable
         style={[styles.primaryBtn, busy && styles.btnDisabled]}
         disabled={busy}
-        onPress={() => submitRaw(manual)}>
+        onPress={() => { submitRaw(manual); }}>
         {busy ? (
           <ActivityIndicator color="#0b1220" />
         ) : (
@@ -125,8 +121,8 @@ export function PairScreen({ busy, error, onPair }: Props) {
         )}
       </Pressable>
 
-      {(localError || error) && (
-        <Text style={styles.error}>{localError || error}</Text>
+      {(localError ?? error) && (
+        <Text style={styles.error}>{localError ?? error}</Text>
       )}
     </View>
   );

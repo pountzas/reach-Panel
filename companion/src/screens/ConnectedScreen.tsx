@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { CompanionClient, ConnectionStatus } from "../companionClient";
 import { CollapsedFab, type ShellTab } from "../components/CollapsedFab";
@@ -11,8 +11,8 @@ import { ReconnectingBanner } from "../components/ReconnectingBanner";
 import { SuggestionsBar } from "../components/SuggestionsBar";
 import { TrackpadPanel } from "../components/TrackpadPanel";
 import { UsbChecklist } from "../components/UsbChecklist";
+import { useInputPreviewUrl } from "../hooks/useInputPreviewUrl";
 import { useProfileSnapshot } from "../hooks/useProfileSnapshot";
-import { previewDataUrl } from "../lib/previewDataUrl";
 import type { PredictionEntry } from "../types";
 
 type Props = {
@@ -33,29 +33,13 @@ export function ConnectedScreen({
   const [collapsed, setCollapsed] = useState(false);
   const [prefix, setPrefix] = useState("");
   const [suggestions, setSuggestions] = useState<PredictionEntry[]>([]);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const previewUrl = useInputPreviewUrl(client);
 
   const { snapshot, error, loading, refresh, language, profileId } =
-    useProfileSnapshot(client, status);
+    useProfileSnapshot(client);
 
   const enabled = status === "connected";
   const predictionEnabled = Boolean(snapshot?.settings.predictionEnabled);
-
-  useEffect(() => {
-    return client.onMessage((env) => {
-      if (env.type === "input.preview.frame") {
-        setPreviewUrl(previewDataUrl(env.payload?.dataUrl));
-      } else if (env.type === "input.preview.cleared") {
-        setPreviewUrl(null);
-      }
-    });
-  }, [client]);
-
-  useEffect(() => {
-    if (status !== "connected" && status !== "reconnecting") {
-      setPreviewUrl(null);
-    }
-  }, [status]);
 
   const queryPredictions = useCallback(
     async (nextPrefix: string) => {
@@ -142,7 +126,7 @@ export function ConnectedScreen({
         <View style={styles.headerActions}>
           <Pressable
             style={styles.headerBtn}
-            onPress={() => setCollapsed((v) => !v)}
+            onPress={() => { setCollapsed((v) => !v); }}
             accessibilityRole="button">
             <Text style={styles.headerBtnText}>
               {collapsed ? "Expand" : "FAB"}
@@ -170,7 +154,7 @@ export function ConnectedScreen({
               key={id}
               label={label}
               active={tab === id}
-              onPress={() => setTab(id)}
+              onPress={() => { setTab(id); }}
             />
           ))}
         </View>
@@ -197,7 +181,9 @@ export function ConnectedScreen({
           snapshot,
           loading,
           error,
-          refresh,
+          refresh: () => {
+            void refresh();
+          },
           language,
           onTypedChar,
           onSpecialKey,
@@ -213,7 +199,7 @@ export function ConnectedScreen({
         <CollapsedFab
           open={fabOpen}
           activeTab={tab}
-          onToggle={() => setFabOpen((v) => !v)}
+          onToggle={() => { setFabOpen((v) => !v); }}
           onSelect={setTab}
         />
       )}
@@ -275,7 +261,7 @@ function renderTab(args: {
           loading={loading}
           error={error}
           onRefresh={() => {
-            void refresh();
+            refresh();
           }}
         />
       );

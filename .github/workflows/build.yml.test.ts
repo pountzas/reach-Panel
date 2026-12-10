@@ -62,6 +62,9 @@ describe("build.yml PR checks", () => {
     expect(companionBlock).toMatch(
       /working-directory: companion\r?\n\s+run: npx expo install --check\b/,
     );
+    expect(companionBlock).toMatch(
+      /working-directory: companion\r?\n\s+run: npm run lint\b/,
+    );
     expect(companionBlock).not.toMatch(/^\s+if:/m);
   });
 

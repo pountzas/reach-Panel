@@ -1,10 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Dimensions, Platform, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
-import {
-  NavigationBar,
-  setStyle as setNavigationBarStyle,
-} from "expo-navigation-bar";
+import { NavigationBar } from "expo-navigation-bar";
 import * as ScreenOrientation from "expo-screen-orientation";
 import {
   SafeAreaProvider,
@@ -21,10 +18,18 @@ import { PhoneBlockedScreen } from "./src/screens/PhoneBlockedScreen";
 
 type AppPhase = "gate" | "pair" | "connected";
 
+function readInitialTabletGate() {
+  const { width, height } = Dimensions.get("window");
+  return evaluateTabletGate(width, height);
+}
+
 export default function App() {
   const client = useMemo(() => new CompanionClient(), []);
-  const [phase, setPhase] = useState<AppPhase>("gate");
-  const [gateReason, setGateReason] = useState<string | null>(null);
+  const [initialGate] = useState(readInitialTabletGate);
+  const [phase, setPhase] = useState<AppPhase>(() =>
+    initialGate.allowed ? "pair" : "gate",
+  );
+  const gateReason = initialGate.allowed ? null : initialGate.reason;
   const [status, setStatus] = useState<ConnectionStatus>("disconnected");
   const [statusDetail, setStatusDetail] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
@@ -38,15 +43,9 @@ export default function App() {
       /* tablets / emulators may ignore */
     });
 
-    const { width, height } = Dimensions.get("window");
-    const gate = evaluateTabletGate(width, height);
-    if (!gate.allowed) {
-      setGateReason(gate.reason);
-      setPhase("gate");
+    if (!initialGate.allowed) {
       return;
     }
-
-    setPhase("pair");
 
     const unsub = client.onStatus((next, detail) => {
       setStatus(next);
@@ -81,7 +80,7 @@ export default function App() {
       unsub();
       client.disconnect();
     };
-  }, [client]);
+  }, [client, initialGate.allowed]);
 
   const onPair = async (payload: PairingPayload) => {
     setBusy(true);
@@ -89,7 +88,7 @@ export default function App() {
     try {
       const existing = await loadCredential();
       // Same host + new IP (e.g. USB tether): refresh endpoint, keep credential.
-      if (existing && existing.hostId === payload.hostId) {
+      if (existing?.hostId === payload.hostId) {
         const updated = {
           ...existing,
           lastIp: payload.ip,
@@ -158,7 +157,7 @@ function AppChrome({ children }: { children: ReactNode }) {
     if (Platform.OS !== "android") {
       return;
     }
-    setNavigationBarStyle("light");
+    NavigationBar.setStyle("light");
     // Keep soft keys hidden while ReachPanel Companion is open.
     NavigationBar.setHidden(true);
   }, []);

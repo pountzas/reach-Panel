@@ -1,13 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import type { CompanionClient, ConnectionStatus } from "../companionClient";
+import type { CompanionClient } from "../companionClient";
 import type { ProfileSnapshot } from "../types";
 
 const PROFILE_ID = "active";
 
-export function useProfileSnapshot(
-  client: CompanionClient,
-  status: ConnectionStatus,
-) {
+export function useProfileSnapshot(client: CompanionClient) {
   const [snapshot, setSnapshot] = useState<ProfileSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -47,10 +44,18 @@ export function useProfileSnapshot(
   }, [client, language]);
 
   useEffect(() => {
-    if (status === "connected") {
-      void refresh();
-    }
-  }, [status, refresh]);
+    const maybeRefresh = () => {
+      if (client.getStatus() === "connected") {
+        void refresh();
+      }
+    };
+    queueMicrotask(maybeRefresh);
+    return client.onStatus((next) => {
+      if (next === "connected") {
+        void refresh();
+      }
+    });
+  }, [client, refresh]);
 
   return { snapshot, error, loading, refresh, language, profileId: PROFILE_ID };
 }
