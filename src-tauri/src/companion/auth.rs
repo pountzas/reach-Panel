@@ -80,8 +80,7 @@ impl AuthStore {
     pub fn paired_count(&self) -> usize {
         self.inner
             .lock()
-            .map(|g| g.devices.iter().filter(|d| !d.revoked).count())
-            .unwrap_or(0)
+            .map_or(0, |g| g.devices.iter().filter(|d| !d.revoked).count())
     }
 
     pub fn mint_pairing_token(&self) -> Result<String, String> {
@@ -105,7 +104,7 @@ impl AuthStore {
         Ok(None)
     }
 
-    /// Consume a valid pairing token and register a new device. Returns (device_id, credential).
+    /// Consume a valid pairing token and register a new device. Returns (`device_id`, credential).
     pub fn pair_device(
         &self,
         device_name: &str,

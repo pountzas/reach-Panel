@@ -45,7 +45,7 @@ static TARGET_BOUNDS: Mutex<Option<StickyTargetBounds>> = Mutex::new(None);
 static HOOK_ONCE: Once = Once::new();
 static APP_HANDLE: OnceLock<AppHandle> = OnceLock::new();
 static LAST_INPUT_FOCUSED: Mutex<Option<bool>> = Mutex::new(None);
-/// Coalesce deferred focus reevals; never call UIA inside a WinEvent hook.
+/// Coalesce deferred focus reevals; never call UIA inside a `WinEvent` hook.
 static REEVAL_DIRTY: AtomicBool = AtomicBool::new(false);
 static REEVAL_WORKER: Once = Once::new();
 static REEVAL_LOCK: Mutex<()> = Mutex::new(());
@@ -289,10 +289,10 @@ fn is_editable_input_focused() -> bool {
             }
         }
 
-        let focus = if !is_null(info.hwndFocus) {
-            info.hwndFocus
-        } else {
+        let focus = if is_null(info.hwndFocus) {
             fg
+        } else {
+            info.hwndFocus
         };
 
         if is_our_window(focus) {
@@ -360,9 +360,9 @@ fn publish_input_target_bounds(focused: bool) {
 /// Prefer a fresh UIA strip.
 ///
 /// `allow_sticky`: reuse the last good strip only when geometry is still trustworthy
-/// (e.g. ReachPanel owns foreground but the external typing HWND remains). During
+/// (e.g. `ReachPanel` owns foreground but the external typing HWND remains). During
 /// window drag/scroll UIA misses, sticky screen coords are stale — callers should
-/// hold the last JPEG instead of BitBlt'ing the wrong place.
+/// hold the last JPEG instead of `BitBlt`'ing the wrong place.
 pub(crate) fn resolve_bounds_with_sticky(
     live: Option<ScreenRect>,
     sticky: Option<ScreenRect>,
@@ -404,8 +404,8 @@ fn query_focused_input_bounds() -> Option<ScreenRect> {
             return None;
         }
         let uia = uia_element_bounds(&element);
-        let win32 = win32_caret_point()
-            .filter(|&(x, y)| uia.map(|b| point_in_rect(b, x, y)).unwrap_or(false));
+        let win32 =
+            win32_caret_point().filter(|&(x, y)| uia.is_some_and(|b| point_in_rect(b, x, y)));
         let caret = win32.or_else(|| uia_caret_point(&element));
         if uia.is_some() || caret.is_some() {
             line_strip_bounds(uia, caret)
@@ -426,10 +426,10 @@ pub const LINE_STRIP_HEIGHT: i32 = 48;
 
 const NARROW_UIA_WIDTH: i32 = 160;
 
-/// Pure helper: crop/expand UIA + caret into a ~320×48 line strip for BitBlt preview.
+/// Pure helper: crop/expand UIA + caret into a ~320×48 line strip for `BitBlt` preview.
 ///
 /// The writing caret stays at the center of the strip when the field is large
-/// enough. Caret is used only when it sits inside the UIA rect (GetCaretPos often
+/// enough. Caret is used only when it sits inside the UIA rect (`GetCaretPos` often
 /// reports window chrome). Large fields stay contained. Only fields that are
 /// small in both axes expand around the caret.
 pub(crate) fn line_strip_bounds(
@@ -487,13 +487,12 @@ fn line_strip_from_uia(uia: ScreenRect, caret: Option<(i32, i32)>) -> ScreenRect
     let tiny = uia.height < LINE_STRIP_HEIGHT && uia.width < NARROW_UIA_WIDTH;
 
     if tiny {
-        return match caret {
-            Some((x, y)) => strip_around_point(x, y),
-            None => {
-                let cx = uia.left.saturating_add(uia.width / 2);
-                let cy = uia.top.saturating_add(uia.height / 2);
-                strip_around_point(cx, cy)
-            }
+        return if let Some((x, y)) = caret {
+            strip_around_point(x, y)
+        } else {
+            let cx = uia.left.saturating_add(uia.width / 2);
+            let cy = uia.top.saturating_add(uia.height / 2);
+            strip_around_point(cx, cy)
         };
     }
 
@@ -504,20 +503,22 @@ fn window_focus_bounds() -> Option<ScreenRect> {
     unsafe {
         let hwnd = get_effective_input_hwnd()?;
         let mut rect = RECT::default();
-        if GetWindowRect(hwnd, &mut rect).is_err() {
+        if GetWindowRect(hwnd, &raw mut rect).is_err() {
             return None;
         }
         ScreenRect::from_win32(rect)
     }
 }
 
-/// Schedule focus reevaluation off the WinEvent callback stack.
+/// Schedule focus reevaluation off the `WinEvent` callback stack.
 /// Calling UI Automation inside a hook re-enters the message loop and can abort
-/// the process (STATUS_STACK_BUFFER_OVERRUN) — see GetFocusedElement crash.
+/// the process (`STATUS_STACK_BUFFER_OVERRUN`) — see `GetFocusedElement` crash.
 fn schedule_reevaluate_input_focus() {
     ensure_reeval_worker();
     REEVAL_DIRTY.store(true, Ordering::Release);
-    let _guard = REEVAL_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let _guard = REEVAL_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     REEVAL_CV.notify_one();
 }
 
@@ -528,10 +529,12 @@ fn ensure_reeval_worker() {
             .spawn(|| {
                 loop {
                     {
-                        let guard = REEVAL_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+                        let guard = REEVAL_LOCK
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner);
                         let _guard = REEVAL_CV
-                            .wait_while(guard, |_| !REEVAL_DIRTY.load(Ordering::Acquire))
-                            .unwrap_or_else(|e| e.into_inner());
+                            .wait_while(guard, |()| !REEVAL_DIRTY.load(Ordering::Acquire))
+                            .unwrap_or_else(std::sync::PoisonError::into_inner);
                     }
                     // Leave the WinEvent / message-callback stack before touching UIA.
                     // Debounce coalesces bursts onto this long-lived COM/UIA worker.
@@ -686,7 +689,9 @@ pub fn restore_target_focus() -> Result<()> {
             }
             restore_plan::RestoreFocusPlan::Restore => {}
         }
-        let hwnd = hwnd.expect("valid target");
+        let Some(hwnd) = hwnd else {
+            anyhow::bail!("restore_target_focus failed: no valid target hwnd");
+        };
         bring_to_foreground(hwnd)?;
     }
     Ok(())

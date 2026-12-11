@@ -113,7 +113,7 @@ fn lang_id_display_name(lang_id: u32) -> String {
 /// App chrome locales only (`en` / `el` / `de` / `fr` / `it` / `es` / `pt`); unsupported → `en`.
 pub fn windows_ui_language() -> String {
     use windows::Win32::Globalization::GetUserDefaultUILanguage;
-    let lang_id = unsafe { GetUserDefaultUILanguage() } as u32;
+    let lang_id = u32::from(unsafe { GetUserDefaultUILanguage() });
     let tag = lang_id_to_iso_tag(lang_id);
     match tag.as_str() {
         "el" | "de" | "fr" | "it" | "es" | "pt" => tag,
@@ -127,7 +127,7 @@ fn klid_to_layout_name(klid: &str) -> String {
         "00000409" | "00000809" | "00000C09" | "00001009" | "00001409" | "00001809"
         | "00001C09" | "00002009" | "00002409" | "00002809" | "00002C09" | "00003009"
         | "00003409" | "00003809" | "00003C09" | "00004009" | "00004409" | "00004809"
-        | "00004C09" | "00005009" => "QWERTY".to_string(),
+        | "00004C09" | "00005009" | "00020409" | "00010409" => "QWERTY".to_string(),
         "00000407" | "00000807" | "00000C07" | "00001007" | "00001407" | "0000040E"
         | "0000041B" | "00000405" | "0000041A" | "00000424" => "QWERTZ".to_string(),
         "0000040C" | "0000080C" | "0000100C" | "0000140C" | "0000180C" | "00020C0C"
@@ -137,7 +137,6 @@ fn klid_to_layout_name(klid: &str) -> String {
         "00000411" => "Japanese".to_string(),
         "00000412" => "Korean".to_string(),
         "00000404" | "00000804" | "00000C04" | "00001004" => "Chinese".to_string(),
-        "00020409" | "00010409" => "QWERTY".to_string(), // US International / Dvorak variants still Latin
         _ => {
             if normalized.ends_with("0408") {
                 "Greek".to_string()
@@ -261,7 +260,7 @@ pub(super) fn load_layout_for_language(
     unsafe {
         LoadKeyboardLayoutW(
             PCWSTR(wide.as_ptr()),
-            ACTIVATE_KEYBOARD_LAYOUT_FLAGS(0x00000001),
+            ACTIVATE_KEYBOARD_LAYOUT_FLAGS(0x0000_0001),
         )
         .map_err(|_| anyhow!("Failed to load keyboard layout for {lang}"))
     }
@@ -302,7 +301,7 @@ fn activate_hkl(hkl: windows::Win32::UI::Input::KeyboardAndMouse::HKL) -> Result
         let _ = SystemParametersInfoW(
             SPI_SETDEFAULTINPUTLANG,
             0,
-            Some((&mut hkl_param as *mut _) as *mut _),
+            Some((&raw mut hkl_param).cast()),
             SPIF_SENDCHANGE,
         );
 
@@ -321,10 +320,10 @@ fn activate_hkl(hkl: windows::Win32::UI::Input::KeyboardAndMouse::HKL) -> Result
         if let Some(hwnd) = hwnd {
             let target_thread = GetWindowThreadProcessId(hwnd, None);
             let current_thread = GetCurrentThreadId();
-            let attached = if target_thread != current_thread {
-                AttachThreadInput(current_thread, target_thread, true).as_bool()
-            } else {
+            let attached = if target_thread == current_thread {
                 false
+            } else {
+                AttachThreadInput(current_thread, target_thread, true).as_bool()
             };
 
             let _ = PostMessageW(
@@ -342,7 +341,11 @@ fn activate_hkl(hkl: windows::Win32::UI::Input::KeyboardAndMouse::HKL) -> Result
     Ok(())
 }
 
-/// Map QWERTY-position key names to glyphs for the given (or active) HKL via ToUnicodeEx.
+/// Map QWERTY-position key names to glyphs for the given (or active) HKL via `ToUnicodeEx`.
+#[allow(
+    clippy::items_after_statements,
+    reason = "Physical key VK table sits next to the resolved HKL for this call."
+)]
 pub fn get_layout_key_labels(hkl_value: Option<u64>) -> Vec<LayoutKeyLabel> {
     use windows::Win32::UI::Input::KeyboardAndMouse::HKL;
 
@@ -435,16 +438,16 @@ fn to_unicode_for_vk(
     };
 
     unsafe {
-        let scan = MapVirtualKeyExW(vk as u32, MAPVK_VK_TO_VSC, hkl);
+        let scan = MapVirtualKeyExW(u32::from(vk), MAPVK_VK_TO_VSC, hkl);
         let mut state = [0u8; 256];
         if shift {
             state[0x10] = 0x80; // VK_SHIFT
         }
         let mut buf = [0u16; 8];
         // Clear dead-key state from prior calls.
-        let _ = ToUnicodeEx(vk as u32, scan, &state, &mut buf, 0, hkl);
+        let _ = ToUnicodeEx(u32::from(vk), scan, &state, &mut buf, 0, hkl);
         let mut buf = [0u16; 8];
-        let result = ToUnicodeEx(vk as u32, scan, &state, &mut buf, 0, hkl);
+        let result = ToUnicodeEx(u32::from(vk), scan, &state, &mut buf, 0, hkl);
         if result != 0 {
             let len = if result > 0 {
                 result as usize
@@ -535,7 +538,7 @@ fn pending_dead_keys() -> &'static Mutex<HashMap<u64, PendingDeadKey>> {
 fn lock_pending_dead_keys() -> std::sync::MutexGuard<'static, HashMap<u64, PendingDeadKey>> {
     pending_dead_keys()
         .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
 fn is_layout_dead_key_vk(vk: u16) -> bool {
@@ -570,10 +573,10 @@ fn flush_thread_dead_state(hkl: windows::Win32::UI::Input::KeyboardAndMouse::HKL
 
     let space = VK_SPACE;
     unsafe {
-        let scan = MapVirtualKeyExW(space.0 as u32, MAPVK_VK_TO_VSC, hkl);
+        let scan = MapVirtualKeyExW(u32::from(space.0), MAPVK_VK_TO_VSC, hkl);
         let state = [0u8; 256];
         let mut buf = [0u16; 8];
-        let _ = ToUnicodeEx(space.0 as u32, scan, &state, &mut buf, 0, hkl);
+        let _ = ToUnicodeEx(u32::from(space.0), scan, &state, &mut buf, 0, hkl);
     }
 }
 
@@ -625,7 +628,7 @@ fn to_unicode_ex(
 }
 
 /// Translate a QWERTY-position key via the active Windows layout.
-/// Tracks pending dead keys in-process because ToUnicodeEx state is thread-local.
+/// Tracks pending dead keys in-process because `ToUnicodeEx` state is thread-local.
 pub fn translate_layout_key_press(
     physical_key: &str,
     shift: bool,
@@ -649,12 +652,13 @@ pub fn translate_layout_key_press(
 
     if let Some(dead) = lock_pending_dead_keys().remove(&hkl_id) {
         if is_layout_dead_key_vk(dead.vk) {
-            let (replay_result, _) = to_unicode_ex(dead.vk as u32, dead.shift, dead.caps_lock, hkl);
+            let (replay_result, _) =
+                to_unicode_ex(u32::from(dead.vk), dead.shift, dead.caps_lock, hkl);
             let _ = replay_result;
         }
     }
 
-    let (result, text) = to_unicode_ex(vk as u32, shift, caps_lock, hkl);
+    let (result, text) = to_unicode_ex(u32::from(vk), shift, caps_lock, hkl);
 
     if result < 0 || is_spacing_accent_text(&text) {
         if is_layout_dead_key_vk(vk) {
@@ -672,7 +676,7 @@ pub fn translate_layout_key_press(
             };
         }
         flush_thread_dead_state(hkl);
-        let (retry_result, retry_text) = to_unicode_ex(vk as u32, shift, caps_lock, hkl);
+        let (retry_result, retry_text) = to_unicode_ex(u32::from(vk), shift, caps_lock, hkl);
         if retry_result > 0 && !retry_text.is_empty() && !is_spacing_accent_text(&retry_text) {
             lock_pending_dead_keys().remove(&hkl_id);
             return LayoutKeyTranslation {
@@ -718,9 +722,9 @@ pub fn reset_layout_compose_state(hkl_value: Option<u64>) {
     lock_pending_dead_keys().remove(&hkl_id);
 
     unsafe {
-        let scan = MapVirtualKeyExW(VK_SPACE.0 as u32, MAPVK_VK_TO_VSC, hkl);
+        let scan = MapVirtualKeyExW(u32::from(VK_SPACE.0), MAPVK_VK_TO_VSC, hkl);
         let state = [0u8; 256];
         let mut buf = [0u16; 8];
-        let _ = ToUnicodeEx(VK_SPACE.0 as u32, scan, &state, &mut buf, 0, hkl);
+        let _ = ToUnicodeEx(u32::from(VK_SPACE.0), scan, &state, &mut buf, 0, hkl);
     }
 }

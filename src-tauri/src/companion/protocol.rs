@@ -57,7 +57,7 @@ pub struct PairingPayload {
     pub protocol_version: u32,
     /// Host identity material for future channel binding (not a TLS cert yet).
     pub pubkey: String,
-    /// Other local IPv4s (Wi‑Fi + USB tether) so parents can pick the right link.
+    /// Other local `IPv4s` (Wi‑Fi + USB tether) so parents can pick the right link.
     #[serde(default)]
     pub candidate_ips: Vec<String>,
 }

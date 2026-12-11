@@ -1,4 +1,4 @@
-//! Companion remote dictation: tablet mic audio → host Groq STT → SendInput.
+//! Companion remote dictation: tablet mic audio → host Groq STT → `SendInput`.
 
 use crate::db::Database;
 use crate::profiles::INTERNAL_PROFILE_ID;
@@ -37,7 +37,7 @@ static SESSION: Mutex<Session> = Mutex::new(Session {
 });
 
 pub fn is_active() -> bool {
-    SESSION.lock().map(|guard| guard.active).unwrap_or(false)
+    SESSION.lock().is_ok_and(|guard| guard.active)
 }
 
 pub fn abort() {
@@ -99,8 +99,12 @@ pub fn push_chunk(
 
     match format {
         "pcm16le" | "pcm16" => {
-            if let Some(sr) = payload.get("sampleRate").and_then(|v| v.as_u64()) {
-                guard.sample_rate = (sr as u32).max(8_000);
+            if let Some(sr) = payload
+                .get("sampleRate")
+                .and_then(serde_json::Value::as_u64)
+                .and_then(|v| u32::try_from(v).ok())
+            {
+                guard.sample_rate = sr.max(8_000);
             }
             guard.pcm.extend_from_slice(&bytes);
             let should_flush = guard.pcm.len() >= PCM_FLUSH_BYTES;
@@ -193,7 +197,7 @@ fn resolve_host_groq_key(db: &Database) -> Result<String, String> {
                 .and_then(|v| {
                     v.get("groqApiKey")
                         .and_then(|k| k.as_str())
-                        .map(|s| s.to_string())
+                        .map(std::string::ToString::to_string)
                 })
         });
     groq::resolve_api_key(from_settings.as_deref()).ok_or_else(|| {

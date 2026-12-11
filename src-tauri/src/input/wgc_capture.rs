@@ -113,6 +113,10 @@ fn property_present(type_name: &str, property: &str) -> bool {
         .unwrap_or(false)
 }
 
+#[allow(
+    clippy::items_after_statements,
+    reason = "WGC support probe shares COM init thread-locals with a process-wide OnceLock cache."
+)]
 fn wgc_supported() -> bool {
     use std::cell::Cell;
     thread_local! {
@@ -131,7 +135,7 @@ fn wgc_supported() -> bool {
 /// One-time borderless capture access request (#312). Cached for the process lifetime.
 fn request_borderless_access_once() {
     static DONE: OnceLock<()> = OnceLock::new();
-    let _ = DONE.get_or_init(|| {
+    let () = DONE.get_or_init(|| {
         ensure_com();
         let present = ApiInformation::IsTypePresent(&HSTRING::from(
             "Windows.Graphics.Capture.GraphicsCaptureAccess",
@@ -175,9 +179,9 @@ fn create_d3d() -> Result<D3dState, String> {
             D3D11_CREATE_DEVICE_BGRA_SUPPORT,
             Some(&feature_levels),
             D3D11_SDK_VERSION,
-            Some(&mut device),
+            Some(&raw mut device),
             None,
-            Some(&mut context),
+            Some(&raw mut context),
         )
         .map_err(|e| format!("D3D11CreateDevice: {e}"))?;
         let device = device.ok_or_else(|| "D3D11CreateDevice returned no device".to_string())?;
@@ -206,7 +210,7 @@ fn extended_frame_bounds(hwnd: HWND) -> Result<RECT, String> {
         DwmGetWindowAttribute(
             hwnd,
             DWMWA_EXTENDED_FRAME_BOUNDS,
-            &mut rect as *mut _ as *mut _,
+            (&raw mut rect).cast(),
             std::mem::size_of::<RECT>() as u32,
         )
         .map_err(|e| format!("DwmGetWindowAttribute: {e}"))?;
@@ -291,13 +295,17 @@ fn close_session_inner(rt: &mut Runtime) {
 
 /// Tear down the active capture session (focus clear, preview disable, app idle).
 pub(crate) fn close_session() {
-    let mut rt = RUNTIME.lock().unwrap_or_else(|e| e.into_inner());
+    let mut rt = RUNTIME
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     close_session_inner(&mut rt);
 }
 
 /// Mark that field bounds changed; next capture refreshes content size if needed.
 pub(crate) fn note_bounds_changed() {
-    let mut rt = RUNTIME.lock().unwrap_or_else(|e| e.into_inner());
+    let mut rt = RUNTIME
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     rt.bounds_dirty = true;
 }
 
@@ -381,7 +389,7 @@ fn ensure_staging(
     let mut texture: Option<ID3D11Texture2D> = None;
     unsafe {
         d3d.device
-            .CreateTexture2D(&desc, None, Some(&mut texture))
+            .CreateTexture2D(&raw const desc, None, Some(&raw mut texture))
             .map_err(|e| format!("CreateTexture2D(staging): {e}"))?;
     }
     let texture = texture.ok_or_else(|| "CreateTexture2D returned no staging".to_string())?;
@@ -432,12 +440,18 @@ fn copy_strip_from_texture(
             0,
             Some(&source_res),
             0,
-            Some(&region),
+            Some(&raw const region),
         );
 
         let mut mapped = D3D11_MAPPED_SUBRESOURCE::default();
         d3d.context
-            .Map(Some(&staging_res), 0, D3D11_MAP_READ, 0, Some(&mut mapped))
+            .Map(
+                Some(&staging_res),
+                0,
+                D3D11_MAP_READ,
+                0,
+                Some(&raw mut mapped),
+            )
             .map_err(|e| format!("Map(staging): {e}"))?;
 
         let row_bytes = (width as usize).saturating_mul(4);
@@ -470,6 +484,10 @@ fn drain_latest_frame(
     latest
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "WGC frame pool setup and D3D readback run in one strip capture path."
+)]
 fn capture_once_inner(
     rt: &mut Runtime,
     hwnd: HWND,
@@ -570,7 +588,7 @@ fn capture_once_inner(
 
     let mut tex_desc = D3D11_TEXTURE2D_DESC::default();
     unsafe {
-        texture.GetDesc(&mut tex_desc);
+        texture.GetDesc(&raw mut tex_desc);
     }
     let tex_w = tex_desc.Width as i32;
     let tex_h = tex_desc.Height as i32;
@@ -611,8 +629,7 @@ fn not_ready_or_timeout(rt: &Runtime) -> Result<StripCapture, String> {
     let since = rt
         .session
         .as_ref()
-        .map(|s| s.waiting_since)
-        .unwrap_or_else(Instant::now);
+        .map_or_else(Instant::now, |s| s.waiting_since);
     let now = Instant::now();
     if first_frame_timed_out(since, now) {
         return Err(format!(
@@ -649,7 +666,9 @@ pub(crate) fn try_capture_strip(hwnd: HWND, screen: &CaptureRect) -> Result<Stri
     // Must run before any session calls SetIsBorderRequired(false), and outside the
     // RUNTIME lock so a slow RequestAccessAsync cannot stall close_session()/note_bounds_changed().
     request_borderless_access_once();
-    let mut rt = RUNTIME.lock().unwrap_or_else(|e| e.into_inner());
+    let mut rt = RUNTIME
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
 
     match capture_once_inner(&mut rt, hwnd, screen) {
         Ok(result) => {
@@ -683,7 +702,9 @@ mod tests {
     #[test]
     fn first_frame_wait_holds_before_deadline() {
         let start = Instant::now();
-        let now = start + WGC_FIRST_FRAME_TIMEOUT - Duration::from_millis(1);
+        let now = (start + WGC_FIRST_FRAME_TIMEOUT)
+            .checked_sub(Duration::from_millis(1))
+            .unwrap();
         assert!(!first_frame_timed_out(start, now));
     }
 

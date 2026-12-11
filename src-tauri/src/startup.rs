@@ -2,8 +2,8 @@
 
 use tauri::Manager;
 
-/// WebView2 `ERROR_BUSY` / `HRESULT 0x800700AA` ("The requested resource is in use.").
-pub const WEBVIEW2_RESOURCE_IN_USE: i32 = 0x8007_00AA_u32 as i32;
+/// `WebView2` `ERROR_BUSY` / `HRESULT 0x800700AA` ("The requested resource is in use.").
+pub const WEBVIEW2_RESOURCE_IN_USE: i32 = 0x8007_00AA_u32.cast_signed();
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WebviewCreateFailure {
@@ -43,12 +43,12 @@ pub fn hresult_from_webview_error(message: &str) -> Option<i32> {
     let start = message.find("0x").or_else(|| message.find("0X"))?;
     let hex: String = message[start + 2..]
         .chars()
-        .take_while(|c| c.is_ascii_hexdigit())
+        .take_while(char::is_ascii_hexdigit)
         .collect();
     if hex.is_empty() {
         return None;
     }
-    u32::from_str_radix(&hex, 16).ok().map(|value| value as i32)
+    u32::from_str_radix(&hex, 16).ok().map(u32::cast_signed)
 }
 
 pub const WEBVIEW_BUSY_MESSAGE: &str = "ReachPanel is already running or WebView2 is busy; close other ReachPanel windows and try again.";
@@ -76,9 +76,8 @@ pub fn create_with_retry<T>(
             Ok(value) => return Ok(value),
             Err(raw) => {
                 let code = hresult_from_webview_error(&raw);
-                let failure = code
-                    .map(classify_webview_create_error)
-                    .unwrap_or(WebviewCreateFailure::Fatal);
+                let failure =
+                    code.map_or(WebviewCreateFailure::Fatal, classify_webview_create_error);
                 on_failure(attempt + 1, code, &raw);
                 match after_create_failure(attempt, failure) {
                     CreateRetry::WaitMs(delay_ms) => {
@@ -151,17 +150,16 @@ pub fn open_main_window(app: &tauri::AppHandle) {
 
     let username = std::env::var("USERNAME").unwrap_or_default();
     let profile = std::env::var("USERPROFILE").unwrap_or_default();
-    let user_data = app
-        .path()
-        .app_local_data_dir()
-        .map(|dir| dir.join("EBWebView").display().to_string())
-        .unwrap_or_else(|_| "unknown".to_string());
+    let user_data = app.path().app_local_data_dir().map_or_else(
+        |_| "unknown".to_string(),
+        |dir| dir.join("EBWebView").display().to_string(),
+    );
     let redacted_dir = redact_user_data_dir(&user_data, &username, &profile);
 
     let created = create_with_retry(
         || {
             tauri::WebviewWindowBuilder::from_config(app, &conf)
-                .and_then(|builder| builder.build())
+                .and_then(tauri::WebviewWindowBuilder::build)
                 .map_err(|err| err.to_string())
         },
         |delay_ms| std::thread::sleep(std::time::Duration::from_millis(delay_ms)),
@@ -233,7 +231,7 @@ mod tests {
     #[test]
     fn other_hresults_are_fatal() {
         assert_eq!(
-            classify_webview_create_error(0x8000_4005_u32 as i32),
+            classify_webview_create_error(0x8000_4005_u32.cast_signed()),
             WebviewCreateFailure::Fatal
         );
     }
@@ -330,8 +328,10 @@ mod tests {
 
     #[test]
     fn fatal_dialog_names_the_hresult_and_not_a_busy_panel() {
-        let message =
-            startup_user_message(WebviewCreateFailure::Fatal, Some(0x8000_4005_u32 as i32));
+        let message = startup_user_message(
+            WebviewCreateFailure::Fatal,
+            Some(0x8000_4005_u32.cast_signed()),
+        );
         assert!(message.contains("0x80004005"));
         assert!(!message.contains("already running"));
         assert_eq!(

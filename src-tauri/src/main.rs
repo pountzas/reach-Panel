@@ -5,5 +5,5 @@
 )]
 
 fn main() {
-    reach_panel_lib::run()
+    reach_panel_lib::run();
 }

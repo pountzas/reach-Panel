@@ -1,4 +1,4 @@
-//! Persistent logs for ReachPanel.
+//! Persistent logs for `ReachPanel`.
 //!
 //! Never log typed or dictated text, typed buffers, suggestion words, clipboard
 //! contents, Groq or API keys, the full `settings_json`, or companion pairing
@@ -90,9 +90,13 @@ fn active_mode<R: Runtime>(app: &tauri::App<R>) -> &'static str {
 }
 
 fn active_mode_from_settings(settings: &serde_json::Value) -> &'static str {
-    if settings.get("micMode").and_then(|v| v.as_bool()) == Some(true) {
+    if settings.get("micMode").and_then(serde_json::Value::as_bool) == Some(true) {
         "mic"
-    } else if settings.get("focusModeOverride").and_then(|v| v.as_bool()) == Some(true) {
+    } else if settings
+        .get("focusModeOverride")
+        .and_then(serde_json::Value::as_bool)
+        == Some(true)
+    {
         "focus"
     } else if settings.get("keyboardSectionMode").and_then(|v| v.as_str()) == Some("synthesizer") {
         "teaching"
@@ -101,7 +105,11 @@ fn active_mode_from_settings(settings: &serde_json::Value) -> &'static str {
     }
 }
 
-/// True OS build via `RtlGetVersion` (avoids GetVersionExW compatibility lies).
+/// True OS build via `RtlGetVersion` (avoids `GetVersionExW` compatibility lies).
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "RtlGetVersion struct size always fits in u32 on Windows."
+)]
 pub(crate) fn windows_build_number() -> u32 {
     #[repr(C)]
     struct OsVersionInfoW {
@@ -121,7 +129,7 @@ pub(crate) fn windows_build_number() -> u32 {
     unsafe {
         let mut info = std::mem::zeroed::<OsVersionInfoW>();
         info.dw_os_version_info_size = std::mem::size_of::<OsVersionInfoW>() as u32;
-        if RtlGetVersion(&mut info) == 0 {
+        if RtlGetVersion(&raw mut info) == 0 {
             return info.dw_build_number;
         }
     }

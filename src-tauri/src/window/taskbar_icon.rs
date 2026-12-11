@@ -1,7 +1,7 @@
-//! Windows taskbar button icon (WM_SETICON ICON_BIG).
+//! Windows taskbar button icon (`WM_SETICON` `ICON_BIG`).
 //!
 //! Tauri/wry's `set_icon` only applies `ICON_SMALL` (title bar / Alt+Tab small).
-//! The taskbar button uses `ICON_BIG`. WebView2 can reset icons after the webview HWND
+//! The taskbar button uses `ICON_BIG`. `WebView2` can reset icons after the webview HWND
 //! exists, so callers re-apply on page load and window events (`icon_sync`).
 
 use std::sync::OnceLock;
@@ -25,7 +25,7 @@ static LOAD_EMBEDDED_APP_ICON_CALLS: std::sync::atomic::AtomicUsize =
 fn load_image_error_message(
     module: windows::Win32::Foundation::HMODULE,
     resource_id: u16,
-    error: windows::core::Error,
+    error: &windows::core::Error,
 ) -> String {
     use windows::core::PCWSTR;
     use windows::Win32::System::LibraryLoader::FindResourceW;
@@ -52,14 +52,14 @@ fn load_image_error_message(
 }
 
 fn try_load_embedded_app_icon() -> Result<usize, String> {
-    #[cfg(test)]
-    LOAD_EMBEDDED_APP_ICON_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-
     use windows::core::PCWSTR;
     use windows::Win32::System::LibraryLoader::GetModuleHandleW;
     use windows::Win32::UI::WindowsAndMessaging::{
         LoadImageW, IMAGE_ICON, LR_DEFAULTSIZE, LR_SHARED,
     };
+
+    #[cfg(test)]
+    LOAD_EMBEDDED_APP_ICON_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
 
     let resource_id = embedded_app_icon_resource_id();
 
@@ -75,7 +75,7 @@ fn try_load_embedded_app_icon() -> Result<usize, String> {
         );
         match icon {
             Ok(handle) => Ok(handle.0 as usize),
-            Err(e) => Err(load_image_error_message(module, resource_id, e)),
+            Err(e) => Err(load_image_error_message(module, resource_id, &e)),
         }
     }
 }
@@ -114,7 +114,7 @@ unsafe extern "system" fn enum_child_icon_proc(hwnd: HWND, _: LPARAM) -> BOOL {
     BOOL(1)
 }
 
-/// Apply to the root window and child HWNDs (WebView2 host).
+/// Apply to the root window and child HWNDs (`WebView2` host).
 pub(crate) fn apply_embedded_icons_to_window_tree(root: HWND) -> Result<(), String> {
     apply_embedded_icons_to_hwnd(root)?;
     unsafe {

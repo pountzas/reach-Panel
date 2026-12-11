@@ -172,6 +172,10 @@ fn signals_with_text_pattern(
     )
 }
 
+#[allow(
+    clippy::fn_params_excessive_bools,
+    reason = "Test helper builds UIA signal fixtures with independent capability flags."
+)]
 fn signals_with_text_editability(
     control_type: i32,
     value_writable: bool,

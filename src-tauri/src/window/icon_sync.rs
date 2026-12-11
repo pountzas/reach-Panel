@@ -1,4 +1,4 @@
-//! Re-apply Windows HWND icons when WebView2 creates or reparents child windows.
+//! Re-apply Windows HWND icons when `WebView2` creates or reparents child windows.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 

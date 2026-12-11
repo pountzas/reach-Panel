@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 use tauri::{AppHandle, Manager};
 
-/// Max bytes accepted by `cmd_read_music_file` (JSON / MIDI / MusicXML imports).
+/// Max bytes accepted by `cmd_read_music_file` (JSON / MIDI / `MusicXML` imports).
 const MAX_MUSIC_FILE_BYTES: u64 = 16 * 1024 * 1024;
 
 const ALLOWED_MUSIC_EXTENSIONS: &[&str] = &["json", "mid", "midi", "xml", "musicxml", "mxl"];
@@ -93,7 +93,7 @@ pub fn delete_imported_song(app: &AppHandle, id: &str) -> Result<(), String> {
 pub fn allow_music_read_path(path: &Path) {
     let mut guard = allowed_read_paths()
         .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner());
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     if let Ok(canonical) = path.canonicalize() {
         guard.insert(canonical);
     } else {
@@ -104,13 +104,12 @@ pub fn allow_music_read_path(path: &Path) {
 fn has_allowed_music_extension(path: &Path) -> bool {
     path.extension()
         .and_then(|ext| ext.to_str())
-        .map(|ext| {
+        .is_some_and(|ext| {
             let lower = ext.to_ascii_lowercase();
             ALLOWED_MUSIC_EXTENSIONS
                 .iter()
                 .any(|allowed| *allowed == lower)
         })
-        .unwrap_or(false)
 }
 
 fn is_under_dir(path: &Path, root: &Path) -> bool {
@@ -125,7 +124,7 @@ fn path_is_allowed(app: &AppHandle, canonical: &Path, original: &Path) -> Result
     }
     let guard = allowed_read_paths()
         .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner());
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     Ok(guard.contains(canonical) || guard.contains(original))
 }
 

@@ -6,11 +6,15 @@ use serde::Serialize;
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, GetKeyState, VK_CAPITAL};
 
 fn get_caps_lock_state() -> bool {
-    unsafe { GetKeyState(VK_CAPITAL.0 as i32) & 0x0001 != 0 }
+    unsafe { GetKeyState(i32::from(VK_CAPITAL.0)) & 0x0001 != 0 }
 }
 
 #[derive(Debug, Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "Keyboard snapshot mirrors Win32 modifier key state for the UI."
+)]
 pub struct KeyboardState {
     pub caps_lock: bool,
     pub shift: bool,

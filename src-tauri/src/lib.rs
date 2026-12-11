@@ -31,6 +31,10 @@ pub(crate) struct AppState {
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
+#[allow(
+    clippy::too_many_lines,
+    reason = "Tauri builder setup wires plugins, state, and platform hooks in one place."
+)]
 pub fn run() {
     crate::diagnostics::install_panic_hook();
     tauri::Builder::default()
@@ -210,8 +214,7 @@ mod vendored_deps {
         let rest = &lock[start..];
         let end = rest[1..]
             .find("\n\n[[package]]")
-            .map(|i| i + 1)
-            .unwrap_or(rest.len());
+            .map_or(rest.len(), |i| i + 1);
         Some(&rest[..end])
     }
 

@@ -28,7 +28,10 @@ impl SessionState {
     }
 
     pub fn phase(&self) -> SessionPhase {
-        *self.phase.lock().unwrap_or_else(|e| e.into_inner())
+        *self
+            .phase
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
     pub fn epoch(&self) -> u64 {
@@ -46,25 +49,52 @@ impl SessionState {
     /// Start (or replace) the live session; returns the epoch this socket must hold.
     pub fn set_active(&self, device_id: String, device_name: String) -> u64 {
         let epoch = self.bump_epoch();
-        *self.phase.lock().unwrap_or_else(|e| e.into_inner()) = SessionPhase::Active;
-        *self.device_id.lock().unwrap_or_else(|e| e.into_inner()) = Some(device_id);
-        *self.device_name.lock().unwrap_or_else(|e| e.into_inner()) = Some(device_name);
-        *self.audio_routing.lock().unwrap_or_else(|e| e.into_inner()) = AudioRouting::Tablet;
+        *self
+            .phase
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = SessionPhase::Active;
+        *self
+            .device_id
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(device_id);
+        *self
+            .device_name
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(device_name);
+        *self
+            .audio_routing
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = AudioRouting::Tablet;
         epoch
     }
 
     pub fn set_reconnecting(&self) {
-        let mut phase = self.phase.lock().unwrap_or_else(|e| e.into_inner());
+        let mut phase = self
+            .phase
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         if *phase == SessionPhase::Active {
             *phase = SessionPhase::Reconnecting;
         }
     }
 
     pub fn clear(&self) {
-        *self.phase.lock().unwrap_or_else(|e| e.into_inner()) = SessionPhase::Idle;
-        *self.device_id.lock().unwrap_or_else(|e| e.into_inner()) = None;
-        *self.device_name.lock().unwrap_or_else(|e| e.into_inner()) = None;
-        *self.audio_routing.lock().unwrap_or_else(|e| e.into_inner()) = AudioRouting::Host;
+        *self
+            .phase
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = SessionPhase::Idle;
+        *self
+            .device_id
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+        *self
+            .device_name
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+        *self
+            .audio_routing
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = AudioRouting::Host;
         self.has_rtt.store(false, Ordering::Relaxed);
         let _ = self.bump_epoch();
         super::dictation::abort();
@@ -87,19 +117,22 @@ impl SessionState {
     pub fn device_name(&self) -> Option<String> {
         self.device_name
             .lock()
-            .unwrap_or_else(|e| e.into_inner())
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
             .clone()
     }
 
     pub fn device_id(&self) -> Option<String> {
         self.device_id
             .lock()
-            .unwrap_or_else(|e| e.into_inner())
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
             .clone()
     }
 
     pub fn audio_routing(&self) -> AudioRouting {
-        *self.audio_routing.lock().unwrap_or_else(|e| e.into_inner())
+        *self
+            .audio_routing
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
     /// True while companion owns mic/TTS paths (active or briefly reconnecting).

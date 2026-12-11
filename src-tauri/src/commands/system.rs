@@ -11,7 +11,7 @@ use std::time::Duration;
 use tauri::{AppHandle, Manager};
 use tauri_plugin_opener::OpenerExt;
 
-const CREATE_NO_WINDOW: u32 = 0x08000000;
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 /// Strict allowlist of Windows Settings pages this app may open.
 const ALLOWED_MS_SETTINGS_PAGES: &[&str] = &[
@@ -243,9 +243,10 @@ fn upload_failure_code(status: Option<u16>, transport: bool) -> String {
 }
 
 fn open_logs_in_explorer(dir: &Path) -> Result<(), String> {
-    let explorer = std::env::var("WINDIR")
-        .map(|windir| std::path::PathBuf::from(windir).join("explorer.exe"))
-        .unwrap_or_else(|_| std::path::PathBuf::from(r"C:\Windows\explorer.exe"));
+    let explorer = std::env::var("WINDIR").map_or_else(
+        |_| std::path::PathBuf::from(r"C:\Windows\explorer.exe"),
+        |windir| std::path::PathBuf::from(windir).join("explorer.exe"),
+    );
     Command::new(explorer)
         .arg(dir)
         .creation_flags(CREATE_NO_WINDOW)
