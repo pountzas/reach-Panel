@@ -15,8 +15,9 @@
     "tauri": "tauri",
     "generate:brand-icons": "node scripts/generate-brand-icons.mjs",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src",
+    "lint": "eslint src --max-warnings 0",
     "lint:fix": "eslint src --fix",
+    "prepare": "simple-git-hooks",
     "format": "prettier --write \"src/**/*.{ts,tsx}\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx}\"",
     "ci": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run test:blob",
@@ -48,8 +49,9 @@
     "zod": "^4.6.6"
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.5",
+    "@pountzas/eslint-config": "^1.1.0",
     "@tauri-apps/cli": "^2.12.4",
+    "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.3.3",
     "@types/jszip": "^3.4.1",
     "@types/qrcode": "^1.5.6",
@@ -57,18 +59,21 @@
     "@types/react-dom": "^19.3.0",
     "@vercel/blob": "^2.9.0",
     "@vitejs/plugin-react": "^6.3.0",
-    "eslint": "^9.39.5",
-    "eslint-plugin-jsx-a11y": "^6.10.2",
-    "eslint-plugin-react": "^7.37.5",
-    "eslint-plugin-react-hooks": "^7.1.1",
-    "eslint-plugin-react-refresh": "^0.5.7",
-    "globals": "^17.14.0",
+    "eslint": "^10.16.0",
+    "eslint-plugin-boundaries": "^7.4.5",
     "jsdom": "^29.1.1",
     "prettier": "^3.10.1",
     "sharp": "^0.35.5",
     "typescript": "~6.0.3",
-    "typescript-eslint": "^8.72.2",
     "vite": "^8.3.8",
+    "lint-staged": "^16.2.7",
+    "simple-git-hooks": "^2.13.1",
     "vitest": "^4.1.11"
+  },
+  "simple-git-hooks": {
+    "pre-commit": "npx lint-staged"
+  },
+  "allowScripts": {
+    "simple-git-hooks@2.14.0": true
   }
 }

@@ -15,7 +15,10 @@ function flag(value: unknown): string {
   if (value == null) {
     return "—";
   }
-  return String(value);
+  if (typeof value === "string" || typeof value === "number") {
+    return String(value);
+  }
+  return "—";
 }
 
 export function ProfilePanel({ snapshot, loading, error, onRefresh }: Props) {

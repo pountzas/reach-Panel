@@ -6,9 +6,9 @@
 //! The retry clears `WS_EX_LAYERED` around the call when the window is layered
 //! (unverified as the cause); otherwise it falls back to `WDA_MONITOR` immediately.
 //!
-//! Live preview fallback: when exclusion is not active, desktop BitBlt frames
+//! Live preview fallback: when exclusion is not active, desktop `BitBlt` frames
 //! whose strip intersects the panel are dropped. Windows.Graphics.Capture and
-//! PrintWindow read the target window, not the composed desktop, so they stay.
+//! `PrintWindow` read the target window, not the composed desktop, so they stay.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
@@ -25,6 +25,8 @@ pub const HRESULT_NOT_ENOUGH_MEMORY: u32 = 0x8007_0008;
 
 /// Failed exclude attempts before `WDA_MONITOR`.
 pub const EXCLUDE_RETRY_LIMIT: u32 = 3;
+
+static CAPTURE_DOWNGRADE_LOGGED: AtomicBool = AtomicBool::new(false);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CaptureAffinity {
@@ -132,7 +134,6 @@ pub fn apply_main_window_exclusion(hwnd: isize) -> Result<(), String> {
             CaptureExclusionAction::RetryExclude if !window_is_layered(handle) => {
                 // Same window state, same call: it will fail the same way.
                 attempt = EXCLUDE_RETRY_LIMIT;
-                continue;
             }
             CaptureExclusionAction::ApplyExclude | CaptureExclusionAction::RetryExclude => {
                 let layered_retry =
@@ -164,7 +165,6 @@ pub fn apply_main_window_exclusion(hwnd: isize) -> Result<(), String> {
                             );
                             last_error = Some(HRESULT_NOT_ENOUGH_MEMORY);
                             attempt = attempt.saturating_add(1);
-                            continue;
                         }
                     },
                     Err(err) => {
@@ -186,8 +186,7 @@ pub fn apply_main_window_exclusion(hwnd: isize) -> Result<(), String> {
                             current,
                             last_error.unwrap_or(HRESULT_NOT_ENOUGH_MEMORY),
                         );
-                        static DOWNGRADE_LOGGED: AtomicBool = AtomicBool::new(false);
-                        if !DOWNGRADE_LOGGED.swap(true, Ordering::AcqRel) {
+                        if !CAPTURE_DOWNGRADE_LOGGED.swap(true, Ordering::AcqRel) {
                             log::warn!(
                                 "main window capture exclusion downgraded to WDA_MONITOR; desktop BitBlt preview drops strips that overlap the panel"
                             );
@@ -205,7 +204,9 @@ pub fn apply_main_window_exclusion(hwnd: isize) -> Result<(), String> {
 }
 
 fn warn_once(hwnd: HWND, current: Option<CaptureAffinity>, hresult: u32) {
-    let mut gate = LOG_GATE.lock().unwrap_or_else(|e| e.into_inner());
+    let mut gate = LOG_GATE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     if !gate.should_warn() {
         return;
     }
@@ -228,7 +229,7 @@ fn warn_once(hwnd: HWND, current: Option<CaptureAffinity>, hresult: u32) {
 
 fn read_affinity(hwnd: HWND) -> Option<CaptureAffinity> {
     let mut value = 0u32;
-    if unsafe { GetWindowDisplayAffinity(hwnd, &mut value) }.is_err() {
+    if unsafe { GetWindowDisplayAffinity(hwnd, &raw mut value) }.is_err() {
         return None;
     }
     if value == WDA_EXCLUDEFROMCAPTURE.0 {
@@ -294,7 +295,7 @@ pub enum BitbltOcclusion {
     DropFrame,
 }
 
-/// Drop a desktop BitBlt strip that would show the panel when exclusion is off.
+/// Drop a desktop `BitBlt` strip that would show the panel when exclusion is off.
 pub fn bitblt_panel_occlusion(
     exclusion_active: bool,
     desktop_bitblt: bool,

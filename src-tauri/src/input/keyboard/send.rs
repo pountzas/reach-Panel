@@ -50,7 +50,9 @@ pub(crate) fn combo_keys_to_vks(keys: &[String]) -> Result<Vec<VIRTUAL_KEY>> {
         } else if let Some(vk) = special_vk(key) {
             vks.push(vk);
         } else if key.len() == 1 {
-            let ch = key.chars().next().expect("len checked");
+            let Some(ch) = key.chars().next() else {
+                return Err(anyhow!("Unknown key token: {key}"));
+            };
             let vk = char_to_vk(ch).ok_or_else(|| anyhow!("Unknown key token: {key}"))?;
             vks.push(vk);
         } else {
@@ -280,7 +282,7 @@ fn press_key_with_sender(request: KeyPressRequest, sender: &mut dyn KeySender) -
         } else if let Some(vk) = special_vk(key) {
             sender.send_vk(vk, false)?;
             sender.send_vk(vk, true)?;
-        } else if key.starts_with("F") && key.len() <= 3 {
+        } else if key.starts_with('F') && key.len() <= 3 {
             if let Ok(num) = key[1..].parse::<u16>() {
                 if (1..=24).contains(&num) {
                     sender.send_vk(VIRTUAL_KEY(0x70 + num - 1), false)?;
@@ -316,7 +318,7 @@ fn type_text_with_sender(text: &str, sender: &mut dyn KeySender) -> Result<()> {
                     sender.send_vk(VK_SHIFT, false)?;
                     let result = sender
                         .send_vk(vk, false)
-                        .and_then(|_| sender.send_vk(vk, true));
+                        .and_then(|()| sender.send_vk(vk, true));
                     // Always release Shift, even if the main key failed (#299).
                     let released = release_modifiers(sender, &[VK_SHIFT]);
                     result.and(released)?;
@@ -364,7 +366,7 @@ mod tests {
     use std::cell::RefCell;
 
     struct MockSender {
-        /// Fail on the Nth send_vk call (1-based). None = never fail.
+        /// Fail on the Nth `send_vk` call (1-based). None = never fail.
         fail_on_call: Option<usize>,
         calls: RefCell<Vec<(u16, bool)>>,
     }
@@ -413,7 +415,7 @@ mod tests {
         let calls = sender.calls();
         assert_eq!(calls.len(), 3);
         assert_eq!(calls[0], (VK_CONTROL.0, false));
-        assert_eq!(calls[1].1, false); // main key down
+        assert!(!calls[1].1); // main key down
         assert_eq!(calls[2], (VK_CONTROL.0, true)); // always released
     }
 
@@ -469,7 +471,7 @@ mod tests {
         let calls = sender.calls();
         assert_eq!(calls.len(), 3);
         assert_eq!(calls[0], (VK_SHIFT.0, false));
-        assert_eq!(calls[1].1, false);
+        assert!(!calls[1].1);
         assert_eq!(calls[2], (VK_SHIFT.0, true));
     }
 }

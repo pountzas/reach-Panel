@@ -1,4 +1,4 @@
-//! Companion remote dictation: tablet mic audio → host Groq STT → SendInput.
+//! Companion remote dictation: tablet mic audio → host Groq STT → `SendInput`.
 
 use crate::db::Database;
 use crate::profiles::INTERNAL_PROFILE_ID;
@@ -37,7 +37,7 @@ static SESSION: Mutex<Session> = Mutex::new(Session {
 });
 
 pub fn is_active() -> bool {
-    SESSION.lock().map(|guard| guard.active).unwrap_or(false)
+    SESSION.lock().is_ok_and(|guard| guard.active)
 }
 
 pub fn abort() {
@@ -90,9 +90,7 @@ pub fn push_chunk(
     if data_b64.is_empty() {
         return Ok(events);
     }
-    let bytes = B64
-        .decode(data_b64.trim())
-        .map_err(|e| format!("Invalid audio base64: {e}"))?;
+    let bytes = decode_audio_chunk_b64(data_b64)?;
 
     let format = payload
         .get("format")
@@ -101,8 +99,12 @@ pub fn push_chunk(
 
     match format {
         "pcm16le" | "pcm16" => {
-            if let Some(sr) = payload.get("sampleRate").and_then(|v| v.as_u64()) {
-                guard.sample_rate = (sr as u32).max(8_000);
+            if let Some(sr) = payload
+                .get("sampleRate")
+                .and_then(serde_json::Value::as_u64)
+                .and_then(|v| u32::try_from(v).ok())
+            {
+                guard.sample_rate = sr.max(8_000);
             }
             guard.pcm.extend_from_slice(&bytes);
             let should_flush = guard.pcm.len() >= PCM_FLUSH_BYTES;
@@ -195,7 +197,7 @@ fn resolve_host_groq_key(db: &Database) -> Result<String, String> {
                 .and_then(|v| {
                     v.get("groqApiKey")
                         .and_then(|k| k.as_str())
-                        .map(|s| s.to_string())
+                        .map(std::string::ToString::to_string)
                 })
         });
     groq::resolve_api_key(from_settings.as_deref()).ok_or_else(|| {
@@ -274,4 +276,42 @@ fn transcribe_encoded(
     }
     handle_result(app, &result.text);
     Ok(Some(result.text.trim().to_string()))
+}
+
+fn decode_audio_chunk_b64(data_b64: &str) -> Result<Vec<u8>, String> {
+    B64.decode(data_b64.trim())
+        .map_err(|e| format!("Invalid audio base64: {e}"))
+}
+
+#[cfg(test)]
+mod companion_audio_base64_tests {
+    use super::*;
+
+    #[test]
+    fn companion_audio_base64_round_trip_trim_three_byte_no_padding() {
+        let raw: &[u8] = &[0x01, 0x02, 0xfe];
+        let encoded = B64.encode(raw);
+        assert_eq!(encoded, "AQL+");
+        assert_eq!(
+            decode_audio_chunk_b64(&format!("  {encoded}  ")).expect("decode"),
+            raw
+        );
+    }
+
+    #[test]
+    fn companion_audio_base64_decodes_two_byte_with_padding() {
+        let raw: &[u8] = &[0x01, 0x02];
+        assert_eq!(B64.encode(raw), "AQI=");
+        assert_eq!(decode_audio_chunk_b64("AQI=").expect("decode"), raw);
+    }
+
+    #[test]
+    fn companion_audio_base64_rejects_unpadded_two_byte_chunk() {
+        assert!(decode_audio_chunk_b64("AQI").is_err());
+    }
+
+    #[test]
+    fn companion_audio_base64_rejects_garbage() {
+        assert!(decode_audio_chunk_b64("!!!").is_err());
+    }
 }

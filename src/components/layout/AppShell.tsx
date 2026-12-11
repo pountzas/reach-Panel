@@ -169,6 +169,7 @@ export function AppShell() {
     : null;
 
   return (
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- shell only suppresses the OS context menu; not a click target
     <div
       className="relative flex min-h-0 flex-col"
       style={{ ...shellStyle, width: "100vw", height: "100vh" }}

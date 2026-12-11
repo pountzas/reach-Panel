@@ -4,6 +4,7 @@ version = "0.20.2"
 description = "ReachPanel — assistive virtual keyboard and mouse"
 authors = ["Nik"]
 edition = "2021"
+license = "MIT"
 
 [lib]
 name = "reach_panel_lib"
@@ -26,7 +27,7 @@ serde_json = "1"
 rusqlite = { version = "0.41", features = ["bundled"] }
 uuid = { version = "1", features = ["v4", "serde"] }
 chrono = { version = "0.4", features = ["serde"] }
-base64 = "0.22"
+base64 = "0.23"
 anyhow = "1"
 rfd = "0.17"
 tokio = { version = "1", features = ["rt", "rt-multi-thread", "time", "net", "sync", "macros", "io-util"] }
@@ -88,3 +89,25 @@ windows = { version = "0.58", features = [
 [patch.crates-io]
 softbuffer = { path = "vendor/softbuffer" }
 tauri-runtime-wry = { path = "vendor/tauri-runtime-wry" }
+
+# BEGIN pountzas-shared-rust-lints
+# Copied from pountzas/my-eslint-config rust/lints.Cargo.toml. App-specific
+# [lints] keys go outside this block.
+
+[lints.rust]
+# Leave `unsafe_code` at the default. These apps use Windows FFI and a few other
+# unsafe blocks. Do not `forbid` or `deny` it from the template.
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
+
+# END pountzas-shared-rust-lints

@@ -7,12 +7,12 @@ For the caregiver-facing install and pairing walkthrough (Wi‑Fi + USB tether),
 ## Prerequisites
 
 - Node 22+
-- Android tablet or emulator (SDK 57 Expo Go **or** a local development build)
+- Android tablet or emulator (SDK 58 Expo Go **or** a local development build)
 - ReachPanel host running; start the companion bridge from **Settings → Companion** or the Companion mode tablet
 
 ## Run on device (recommended: Expo Go)
 
-Dictation uses `expo-audio`, which is included in Expo Go for SDK 57. You do **not** need a custom native build for local dictation.
+Dictation uses `expo-audio`, which is included in Expo Go for SDK 58. You do **not** need a custom native build for local dictation.
 
 ```bash
 # Terminal 1 — Windows host
@@ -28,7 +28,7 @@ npx expo start
 
 On the tablet:
 
-1. Install **Expo Go** from the Play Store (must be recent enough for SDK 57).
+1. Install **Expo Go** from the Play Store (must be recent enough for SDK 58).
 2. Scan the Metro QR / open the project in Expo Go.
 3. Pair with the host: scan the host Settings → Companion QR, or paste pairing JSON.
 
@@ -106,7 +106,7 @@ That refreshes:
 
 ## Troubleshooting: `ExponentAV` / native module errors
 
-SDK 57 removed `expo-av`. This app uses `expo-audio` instead. If you still see `cannot find native module ExponentAV`:
+SDK 58 (like SDK 57) does not ship `expo-av`. This app uses `expo-audio` instead. If you still see `cannot find native module ExponentAV`:
 
 1. Confirm `companion/package.json` has `expo-audio` and **not** `expo-av`.
 2. Restart with a clean cache: `npx expo start -c`.

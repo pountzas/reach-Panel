@@ -213,6 +213,7 @@ export function FloatingSection({
         persist(next.x, next.y, next.width, next.height);
       }}>
       <div
+        data-testid="floating-section-panel"
         className="flex h-full flex-col overflow-hidden rounded-md border shadow-lg"
         style={{
           backgroundColor: surface.panelBg,

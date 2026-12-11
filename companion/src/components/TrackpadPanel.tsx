@@ -1,6 +1,7 @@
 import { useRef } from "react";
+import type {
+  GestureResponderEvent} from "react-native";
 import {
-  GestureResponderEvent,
   Pressable,
   StyleSheet,
   Text,

@@ -70,11 +70,14 @@ static START: Once = Once::new();
 static FLUSH_IO: Mutex<()> = Mutex::new(());
 
 fn lock_ring() -> std::sync::MutexGuard<'static, BreadcrumbRing> {
-    RING.lock().unwrap_or_else(|e| e.into_inner())
+    RING.lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
 fn lock_path() -> std::sync::MutexGuard<'static, Option<PathBuf>> {
-    FLUSH_PATH.lock().unwrap_or_else(|e| e.into_inner())
+    FLUSH_PATH
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
 pub fn record(line: impl Into<String>) {
@@ -119,7 +122,9 @@ pub fn flush() {
         return;
     };
     let text = lock_ring().render();
-    let _io = FLUSH_IO.lock().unwrap_or_else(|e| e.into_inner());
+    let _io = FLUSH_IO
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let _ = write_atomic(&path, &text);
 }
 

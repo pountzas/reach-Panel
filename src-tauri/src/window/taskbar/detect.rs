@@ -1,4 +1,4 @@
-//! Auto-hide taskbar detection and bottom-overlap lift for ReachPanel.
+//! Auto-hide taskbar detection and bottom-overlap lift for `ReachPanel`.
 //!
 //! Auto-hide taskbars do not shrink `rcWork`; they overlay the work area.
 //! When a bottom auto-hide taskbar intersects the window, lift (and optionally
@@ -120,7 +120,7 @@ fn is_taskbar_autohide() -> bool {
         cbSize: std::mem::size_of::<APPBARDATA>() as u32,
         ..Default::default()
     };
-    let state = unsafe { SHAppBarMessage(ABM_GETSTATE, &mut data) } as u32;
+    let state = unsafe { SHAppBarMessage(ABM_GETSTATE, &raw mut data) } as u32;
     state & ABS_AUTOHIDE != 0
 }
 
@@ -130,7 +130,7 @@ fn hwnd_rect(hwnd: HWND) -> Option<RectI> {
     }
     let mut rect = RECT::default();
     unsafe {
-        GetWindowRect(hwnd, &mut rect).ok()?;
+        GetWindowRect(hwnd, &raw mut rect).ok()?;
     }
     Some(RectI {
         left: rect.left,
@@ -182,12 +182,12 @@ fn monitor_top_for_layout(layout: WindowLayout) -> i32 {
         bottom: layout.y.saturating_add(layout.height as i32),
     };
     unsafe {
-        let hmonitor = MonitorFromRect(&rect, MONITOR_DEFAULTTONEAREST);
+        let hmonitor = MonitorFromRect(&raw const rect, MONITOR_DEFAULTTONEAREST);
         let mut info = MONITORINFO {
             cbSize: std::mem::size_of::<MONITORINFO>() as u32,
             ..Default::default()
         };
-        if GetMonitorInfoW(hmonitor, &mut info).as_bool() {
+        if GetMonitorInfoW(hmonitor, &raw mut info).as_bool() {
             return info.rcMonitor.top;
         }
     }
@@ -238,23 +238,23 @@ fn apply_bounds(hwnd: isize, layout: WindowLayout) -> Result<(), String> {
     Ok(())
 }
 
-/// Fingerprint of tray geometry used to detect show/hide without WinEvent hooks.
+/// Fingerprint of tray geometry used to detect show/hide without `WinEvent` hooks.
 fn tray_fingerprint() -> u64 {
-    let autohide = is_taskbar_autohide() as u64;
+    let autohide = u64::from(is_taskbar_autohide());
     let mut hash = autohide;
     for (i, r) in collect_tray_rects().into_iter().enumerate() {
         let i = i as u64;
         hash ^= (r.left as u64)
-            .wrapping_mul(0x9E3779B97F4A7C15)
+            .wrapping_mul(0x9E37_79B9_7F4A_7C15)
             .wrapping_add(i);
         hash ^= (r.top as u64)
-            .wrapping_mul(0xC2B2AE3D27D4EB4F)
+            .wrapping_mul(0xC2B2_AE3D_27D4_EB4F)
             .wrapping_add(i << 8);
         hash ^= (r.right as u64)
-            .wrapping_mul(0x165667B19E3779F9)
+            .wrapping_mul(0x1656_67B1_9E37_79F9)
             .wrapping_add(i << 16);
         hash ^= (r.bottom as u64)
-            .wrapping_mul(0x85EBCA77C2B2AE63)
+            .wrapping_mul(0x85EB_CA77_C2B2_AE63)
             .wrapping_add(i << 24);
     }
     hash

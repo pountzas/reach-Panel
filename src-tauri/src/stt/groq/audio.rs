@@ -4,7 +4,7 @@ pub(super) fn pcm16le_to_f32(pcm: &[u8]) -> Vec<f32> {
     let mut out = Vec::with_capacity(pcm.len() / 2);
     for chunk in pcm.chunks_exact(2) {
         let sample = i16::from_le_bytes([chunk[0], chunk[1]]);
-        out.push(sample as f32 / i16::MAX as f32);
+        out.push(f32::from(sample) / f32::from(i16::MAX));
     }
     out
 }
@@ -28,7 +28,7 @@ pub(super) fn encode_wav_pcm16(samples: &[f32], sample_rate: u32) -> Vec<u8> {
     out.extend_from_slice(&data_size.to_le_bytes());
     for &s in samples {
         let clamped = s.clamp(-1.0, 1.0);
-        let i = (clamped * i16::MAX as f32) as i16;
+        let i = (clamped * f32::from(i16::MAX)) as i16;
         out.extend_from_slice(&i.to_le_bytes());
     }
     out
@@ -42,7 +42,7 @@ pub(super) fn resample_linear(input: &[f32], from_rate: u32, to_rate: u32) -> Ve
     if from_rate == to_rate {
         return input.to_vec();
     }
-    let ratio = to_rate as f64 / from_rate as f64;
+    let ratio = f64::from(to_rate) / f64::from(from_rate);
     let out_len = ((input.len() as f64) * ratio).round().max(0.0) as usize;
     if out_len == 0 {
         return Vec::new();

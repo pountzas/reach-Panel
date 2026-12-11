@@ -31,6 +31,10 @@ pub(crate) struct AppState {
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
+#[allow(
+    clippy::too_many_lines,
+    reason = "Tauri builder setup wires plugins, state, and platform hooks in one place."
+)]
 pub fn run() {
     crate::diagnostics::install_panic_hook();
     tauri::Builder::default()
@@ -38,7 +42,7 @@ pub fn run() {
             startup::on_second_instance(app);
         }))
         .on_page_load(|webview, payload| {
-            window::icon_sync::on_app_page_load(&webview, &payload);
+            window::icon_sync::on_app_page_load(webview, payload);
             if let Some(window) = webview.app_handle().get_webview_window(webview.label()) {
                 crate::diagnostics::register_process_failed(&window);
             }
@@ -210,8 +214,7 @@ mod vendored_deps {
         let rest = &lock[start..];
         let end = rest[1..]
             .find("\n\n[[package]]")
-            .map(|i| i + 1)
-            .unwrap_or(rest.len());
+            .map_or(rest.len(), |i| i + 1);
         Some(&rest[..end])
     }
 

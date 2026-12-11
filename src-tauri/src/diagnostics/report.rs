@@ -94,10 +94,12 @@ mod tests {
 
     #[test]
     fn caps_log_tail_at_200_lines() {
+        use std::fmt::Write;
+
         let dir = temp_logs();
         let mut body = String::new();
         for i in 1..=250 {
-            body.push_str(&format!("LOG_LINE_{i:03}\n"));
+            let _ = writeln!(body, "LOG_LINE_{i:03}");
         }
         fs::write(dir.join(LOG_FILE), body).expect("write log");
 

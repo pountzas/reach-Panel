@@ -31,7 +31,7 @@ pub(super) fn is_our_window(hwnd: HWND) -> bool {
     }
     unsafe {
         let mut pid = 0u32;
-        GetWindowThreadProcessId(hwnd, Some(&mut pid));
+        GetWindowThreadProcessId(hwnd, Some(&raw mut pid));
         pid == GetCurrentProcessId()
     }
 }
@@ -87,7 +87,7 @@ pub(super) fn hwnd_or_ancestor_is_shell(hwnd: HWND) -> bool {
     false
 }
 
-/// Top-level window to hand to WGC / PrintWindow for a (possibly child) typing HWND.
+/// Top-level window to hand to WGC / `PrintWindow` for a (possibly child) typing HWND.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CaptureRoot {
     pub hwnd: HWND,
@@ -121,7 +121,7 @@ pub(super) fn capture_root(
 }
 
 /// `CreateForWindow` only accepts top-level windows; UIA / focus hooks often cache a child
-/// (Edit, RichEdit, `Chrome_RenderWidgetHostHWND`).
+/// (Edit, `RichEdit`, `Chrome_RenderWidgetHostHWND`).
 pub(super) fn capture_root_for_hwnd(hwnd: HWND) -> Option<CaptureRoot> {
     capture_root(
         hwnd,
@@ -210,7 +210,7 @@ pub(super) fn gui_thread_info() -> Option<GUITHREADINFO> {
             ..Default::default()
         };
         // idThread 0 → foreground thread (cross-process focus query).
-        if GetGUIThreadInfo(0, &mut info).is_err() {
+        if GetGUIThreadInfo(0, &raw mut info).is_err() {
             return None;
         }
         Some(info)
@@ -243,7 +243,7 @@ pub(super) fn is_chromium_class(class: &str) -> bool {
 /// In-page nodes (e.g. Base UI `<button role="combobox">`) often have
 /// `NativeWindowHandle == 0`, so the element's own class is empty. UIA
 /// `FrameworkId` is `"Chrome"` for every Chromium node (Chrome/Edge/Electron/
-/// WebView2, including WebView2 hosted in non-Chromium top-level windows).
+/// `WebView2`, including `WebView2` hosted in non-Chromium top-level windows).
 /// Fall back to the element HWND class, then the foreground window class.
 pub fn host_is_chromium(framework_id: &str, native_class: &str, foreground_class: &str) -> bool {
     framework_id.eq_ignore_ascii_case("chrome")
@@ -268,21 +268,21 @@ pub(super) fn win32_caret_point() -> Option<(i32, i32)> {
                 x: rc.left + w / 2,
                 y: rc.top + h / 2,
             };
-            if ClientToScreen(caret_hwnd, &mut pt).as_bool() {
+            if ClientToScreen(caret_hwnd, &raw mut pt).as_bool() {
                 return Some((pt.x, pt.y));
             }
         }
 
         let mut pid = 0;
-        let tid = GetWindowThreadProcessId(caret_hwnd, Some(&mut pid));
+        let tid = GetWindowThreadProcessId(caret_hwnd, Some(&raw mut pid));
         let our = GetCurrentThreadId();
         let attached = tid != 0 && tid != our && AttachThreadInput(our, tid, true).as_bool();
         let mut pt = POINT::default();
-        let ok = GetCaretPos(&mut pt).is_ok();
+        let ok = GetCaretPos(&raw mut pt).is_ok();
         if attached {
             let _ = AttachThreadInput(our, tid, false);
         }
-        if !ok || !ClientToScreen(caret_hwnd, &mut pt).as_bool() {
+        if !ok || !ClientToScreen(caret_hwnd, &raw mut pt).as_bool() {
             return None;
         }
         Some((pt.x, pt.y))
@@ -299,15 +299,15 @@ pub(super) unsafe fn bring_to_foreground(hwnd: HWND) -> Result<()> {
     let target_thread = GetWindowThreadProcessId(hwnd, None);
     let current_thread = GetCurrentThreadId();
 
-    let attached_fore = if fore_thread != target_thread {
+    let attached_fore = if fore_thread == target_thread {
+        false
+    } else {
         AttachThreadInput(fore_thread, target_thread, true).as_bool()
-    } else {
-        false
     };
-    let attached_cur = if current_thread != target_thread {
-        AttachThreadInput(current_thread, target_thread, true).as_bool()
-    } else {
+    let attached_cur = if current_thread == target_thread {
         false
+    } else {
+        AttachThreadInput(current_thread, target_thread, true).as_bool()
     };
 
     let _ = ShowWindow(hwnd, SW_RESTORE);

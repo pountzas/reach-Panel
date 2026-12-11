@@ -1,12 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import { emit } from "@tauri-apps/api/event";
 import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
-import {
-  AppSettings,
-  DEFAULT_SETTINGS,
-  INTERNAL_PROFILE_ID,
-  MonitorInfo,
-} from "../lib/types";
+import type { AppSettings, MonitorInfo } from "../lib/types";
+import { DEFAULT_SETTINGS, INTERNAL_PROFILE_ID } from "../lib/types";
 import {
   isWidePianoOctaveCount,
   resolveSynthOctaveCount,

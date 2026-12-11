@@ -5,6 +5,35 @@ on:
     branches: [main, dev]
 
 jobs:
+  check-companion:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: companion/package-lock.json
+
+      - name: Install dependencies
+        working-directory: companion
+        run: npm ci
+
+      - name: Expo Doctor
+        working-directory: companion
+        run: npx expo-doctor
+
+      - name: Expo install version check
+        working-directory: companion
+        run: npx expo install --check
+
+      - name: Lint (companion)
+        working-directory: companion
+        run: npm run lint
+
   check:
     runs-on: windows-latest
     steps:
@@ -49,7 +78,7 @@ jobs:
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
         with:
           toolchain: "1.96.0"
-          components: rustfmt
+          components: rustfmt, clippy
 
       - name: Rust cache
         uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -59,6 +88,19 @@ jobs:
       - name: Rust fmt
         working-directory: src-tauri
         run: cargo fmt --check
+
+      - name: Rust clippy
+        working-directory: src-tauri
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      - name: Install cargo-deny
+        uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
+        with:
+          tool: cargo-deny
+
+      - name: Cargo deny
+        working-directory: src-tauri
+        run: cargo deny --all-features check
 
       - name: Rust check + tests
         working-directory: src-tauri

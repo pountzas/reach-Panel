@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -94,13 +94,6 @@ export function LanguagePickerModal({
     }
   }, [activeHkl, client]);
 
-  useEffect(() => {
-    if (!visible) {
-      return;
-    }
-    void load();
-  }, [visible, load]);
-
   const pick = async (method: InputMethod) => {
     if (picking) {
       return;
@@ -136,6 +129,9 @@ export function LanguagePickerModal({
       visible={visible}
       animationType="fade"
       transparent
+      onShow={() => {
+        void load();
+      }}
       onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <Pressable
@@ -169,10 +165,10 @@ export function LanguagePickerModal({
                   : styles.listContent
               }
               ListHeaderComponent={
-                error ? <Text style={styles.error}>{error}</Text> : null
+                error ? <Text style={styles.error}>{error}</Text> : undefined
               }
               ListEmptyComponent={
-                error ? null : (
+                error ? undefined : (
                   <Text style={styles.empty}>No keyboard languages found</Text>
                 )
               }

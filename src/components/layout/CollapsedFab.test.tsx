@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { DEFAULT_SETTINGS } from "../../lib/types";
 import { MODE_MENU_WIDTH, modeMenuHeight } from "../../lib/focusMode";
 import { APP_MODE_OPTIONS } from "../../lib/appModeLayout";
@@ -117,7 +123,7 @@ describe("CollapsedFab mode menu", () => {
     const { rerender } = render(<CollapsedFab />);
     const modeFab = screen.getByRole("button", { name: "Choose mode" });
     expect(
-      modeFab.querySelector('img[alt=""][aria-hidden="true"]'),
+      within(modeFab).getByRole("presentation", { hidden: true }),
     ).toBeTruthy();
     expect(modeFab.textContent).not.toContain("R");
     fireEvent.click(modeFab);
@@ -196,6 +202,15 @@ describe("CollapsedFab mode menu", () => {
     });
   });
 
+  it("Escape on the Choose mode button closes the menu", () => {
+    storeState.modeMenuOpen = true;
+    render(<CollapsedFab />);
+    fireEvent.keyDown(screen.getByRole("button", { name: "Choose mode" }), {
+      key: "Escape",
+    });
+    expect(closeModeMenu).toHaveBeenCalled();
+  });
+
   it("Escape closes the menu", () => {
     storeState.modeMenuOpen = true;
     const { rerender } = render(<CollapsedFab />);
@@ -204,6 +219,13 @@ describe("CollapsedFab mode menu", () => {
     storeState.modeMenuOpen = false;
     rerender(<CollapsedFab />);
     expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("clicking the mode menu backdrop closes the menu", () => {
+    storeState.modeMenuOpen = true;
+    render(<CollapsedFab />);
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(closeModeMenu).toHaveBeenCalled();
   });
 
   it("Companion is disabled when unavailable", () => {

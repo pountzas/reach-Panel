@@ -113,6 +113,7 @@ export function FocusModeShell() {
       style={{ background: "transparent" }}>
       <div
         data-fab-layer
+        data-testid="fab-layer"
         className={fabInteractive ? "absolute inset-0" : "hidden"}
         aria-hidden={!fabInteractive}>
         <CollapsedFab
@@ -126,8 +127,10 @@ export function FocusModeShell() {
         />
       </div>
       {showKeyboardLayer && (
+        // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- keyboard layer only suppresses the OS context menu; not a click target
         <div
           id="focus-keyboard-layer"
+          data-testid="focus-keyboard-layer"
           className={`absolute inset-0 flex flex-col ${keyboardTransition} ${
             keyboardSlideIn ? "translate-y-0" : "translate-y-full"
           } ${focusModeKeyboardVisible && keyboardSlideIn ? "" : "pointer-events-none"}`}

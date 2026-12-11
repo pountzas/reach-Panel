@@ -18,7 +18,7 @@ fn greek_tonos_then_o_produces_omicron_with_accent() {
         reset_layout_compose_state(None);
         return;
     }
-    assert!(tonos.dead, "tonos key should be dead, got {:?}", tonos);
+    assert!(tonos.dead, "tonos key should be dead, got {tonos:?}");
     assert!(tonos.text.is_empty());
 
     let vowel = translate_layout_key_press("o", false, false, None);

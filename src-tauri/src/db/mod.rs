@@ -1,8 +1,14 @@
+#![allow(
+    clippy::cast_sign_loss,
+    clippy::cast_possible_truncation,
+    reason = "SQLite row values are read as i64 then narrowed after validation."
+)]
+
 use anyhow::{anyhow, Result};
 use chrono::Utc;
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 pub struct Database {
@@ -60,9 +66,10 @@ fn default_settings_json(ui_language: &str) -> serde_json::Value {
 }
 
 impl Database {
-    pub fn new(app_data_dir: PathBuf) -> Result<Self> {
-        std::fs::create_dir_all(&app_data_dir)?;
-        let db_path = Self::resolve_db_path(&app_data_dir)?;
+    pub fn new(app_data_dir: impl AsRef<Path>) -> Result<Self> {
+        let app_data_dir = app_data_dir.as_ref();
+        std::fs::create_dir_all(app_data_dir)?;
+        let db_path = Self::resolve_db_path(app_data_dir)?;
         let conn = Connection::open(db_path)?;
         let db = Self {
             conn: Mutex::new(conn),
@@ -72,7 +79,7 @@ impl Database {
         Ok(db)
     }
 
-    fn resolve_db_path(app_data_dir: &PathBuf) -> Result<PathBuf> {
+    fn resolve_db_path(app_data_dir: &Path) -> Result<PathBuf> {
         const DB_FILE: &str = "reach-panel.db";
         const LEGACY_DB_FILE: &str = "accessibility-keyboard.db";
 
@@ -94,7 +101,7 @@ impl Database {
     fn migrate(&self) -> Result<()> {
         let conn = self.conn.lock().map_err(|_| anyhow!("DB lock poisoned"))?;
         conn.execute_batch(
-            r#"
+            r"
             PRAGMA foreign_keys = ON;
             CREATE TABLE IF NOT EXISTS profiles (
                 id TEXT PRIMARY KEY,
@@ -127,7 +134,7 @@ impl Database {
             DROP TABLE IF EXISTS macro_steps;
             DROP TABLE IF EXISTS head_tracking_profiles;
             DROP TABLE IF EXISTS usage_statistics;
-            "#,
+            ",
         )?;
         Ok(())
     }

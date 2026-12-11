@@ -1,13 +1,14 @@
-//! Windows taskbar edge automation via Explorer StuckRects3 / MMStuckRects3 registry settings.
+//! Windows taskbar edge automation via Explorer `StuckRects3` / `MMStuckRects3` registry settings.
 //!
-//! ReachPanel supports **top** and **bottom** only. StuckRects3 `Settings` byte 12 uses
+//! `ReachPanel` supports **top** and **bottom** only. `StuckRects3` `Settings` byte 12 uses
 //! Windows encoding 1=top, 3=bottom (OS bytes 0/2 for left/right are ignored). On Win11 we also
 //! write `Explorer\\Advanced\\TaskbarLocation` when present.
 //! Apply success requires **live tray HWND geometry** after restart and a settle check — registry
 //! alone is never treated as proof (some builds briefly keep byte 01 then snap back to bottom).
-//! Changes apply to the monitor where ReachPanel runs (extended) or all mirrored copies (duplicate).
+//! Changes apply to the monitor where `ReachPanel` runs (extended) or all mirrored copies (duplicate).
 
 use serde::Serialize;
+use std::collections::hash_map::Entry;
 use std::collections::HashMap;
 use std::process::Command;
 
@@ -81,6 +82,10 @@ pub struct TaskbarPositionResult {
 }
 
 #[derive(Debug, Clone, Default)]
+#[allow(
+    clippy::option_option,
+    reason = "Outer Option means we touched the key; inner Option records prior DWORD vs absent."
+)]
 struct RegistryBackup {
     stuck_rects_settings: Option<Vec<u8>>,
     mm_stuck_rects: HashMap<String, Vec<u8>>,
@@ -127,7 +132,7 @@ fn list_monitor_frames() -> Vec<MonitorFrame> {
     }
 
     unsafe extern "system" fn enum_proc(
-        _hmonitor: windows::Win32::Graphics::Gdi::HMONITOR,
+        hmonitor: windows::Win32::Graphics::Gdi::HMONITOR,
         _hdc: windows::Win32::Graphics::Gdi::HDC,
         _rect: *mut RECT,
         lparam: LPARAM,
@@ -135,7 +140,7 @@ fn list_monitor_frames() -> Vec<MonitorFrame> {
         let collector = &mut *(lparam.0 as *mut Collector);
         let mut info = MONITORINFOEXW::default();
         info.monitorInfo.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
-        if GetMonitorInfoW(_hmonitor, &mut info as *mut _ as *mut MONITORINFO).as_bool() {
+        if GetMonitorInfoW(hmonitor, (&raw mut info).cast::<MONITORINFO>()).as_bool() {
             let rc = info.monitorInfo.rcMonitor;
             let device = String::from_utf16_lossy(
                 &info.szDevice[..info
@@ -167,7 +172,7 @@ fn list_monitor_frames() -> Vec<MonitorFrame> {
             None,
             None,
             Some(enum_proc),
-            LPARAM(&mut collector as *mut _ as isize),
+            LPARAM(&raw mut collector as isize),
         );
     }
     collector.frames
@@ -210,8 +215,8 @@ pub(super) fn build_mm_key_map(
     for key in unassigned_keys.clone() {
         if key.starts_with("Default_Monitor") {
             if let Some(primary) = monitors.iter().find(|m| m.is_primary) {
-                if !map.contains_key(&primary.id) {
-                    map.insert(primary.id, key.clone());
+                if let Entry::Vacant(slot) = map.entry(primary.id) {
+                    slot.insert(key.clone());
                     unassigned_keys.retain(|k| k != &key);
                 }
             }
@@ -253,15 +258,14 @@ fn resolve_monitor_id(monitor_id: Option<u32>) -> u32 {
     list_monitors()
         .into_iter()
         .find(|m| m.is_primary)
-        .map(|m| m.id)
-        .unwrap_or(0)
+        .map_or(0, |m| m.id)
 }
 
-fn monitor_frame<'a>(frames: &'a [MonitorFrame], id: u32) -> Option<&'a MonitorFrame> {
+fn monitor_frame(frames: &[MonitorFrame], id: u32) -> Option<&MonitorFrame> {
     frames.iter().find(|m| m.id == id)
 }
 
-/// True OS build via `RtlGetVersion` (avoids GetVersionExW compatibility lies).
+/// True OS build via `RtlGetVersion` (avoids `GetVersionExW` compatibility lies).
 fn windows_build_number() -> u32 {
     #[repr(C)]
     struct OsVersionInfoW {
@@ -281,7 +285,7 @@ fn windows_build_number() -> u32 {
     unsafe {
         let mut info = std::mem::zeroed::<OsVersionInfoW>();
         info.dw_os_version_info_size = std::mem::size_of::<OsVersionInfoW>() as u32;
-        if RtlGetVersion(&mut info) == 0 {
+        if RtlGetVersion(&raw mut info) == 0 {
             return info.dw_build_number;
         }
     }
@@ -298,7 +302,7 @@ fn should_write_taskbar_location_dword() -> bool {
 }
 
 /// Success requires live tray geometry to match both after poll and after settle.
-/// Registry alone is never proof — Explorer may still rewrite StuckRects to bottom.
+/// Registry alone is never proof — Explorer may still rewrite `StuckRects` to bottom.
 #[cfg(test)]
 pub(super) fn live_position_verified(
     live_after_poll: Option<TaskbarPosition>,
@@ -320,7 +324,7 @@ fn read_registry_binary(hkey_path: &str, value_name: &str) -> Result<Vec<u8>, St
     use windows::core::PCWSTR;
     use windows::Win32::Foundation::ERROR_SUCCESS;
     use windows::Win32::System::Registry::{
-        RegCloseKey, RegOpenKeyExW, RegQueryValueExW, HKEY_CURRENT_USER, KEY_READ, REG_BINARY,
+        RegCloseKey, RegOpenKeyExW, RegQueryValueExW, HKEY, HKEY_CURRENT_USER, KEY_READ, REG_BINARY,
     };
 
     let path_wide: Vec<u16> = hkey_path.encode_utf16().chain(std::iter::once(0)).collect();
@@ -330,13 +334,13 @@ fn read_registry_binary(hkey_path: &str, value_name: &str) -> Result<Vec<u8>, St
         .collect();
 
     unsafe {
-        let mut hkey = Default::default();
+        let mut hkey = HKEY::default();
         let open = RegOpenKeyExW(
             HKEY_CURRENT_USER,
             PCWSTR(path_wide.as_ptr()),
             0,
             KEY_READ,
-            &mut hkey,
+            &raw mut hkey,
         );
         if open != ERROR_SUCCESS {
             return Err(format!("Registry key not found: {hkey_path}"));
@@ -348,9 +352,9 @@ fn read_registry_binary(hkey_path: &str, value_name: &str) -> Result<Vec<u8>, St
             hkey,
             PCWSTR(value_wide.as_ptr()),
             None,
-            Some(&mut data_type),
+            Some(&raw mut data_type),
             None,
-            Some(&mut size),
+            Some(&raw mut size),
         );
         if size_query != ERROR_SUCCESS || size == 0 {
             let _ = RegCloseKey(hkey);
@@ -364,9 +368,9 @@ fn read_registry_binary(hkey_path: &str, value_name: &str) -> Result<Vec<u8>, St
             hkey,
             PCWSTR(value_wide.as_ptr()),
             None,
-            Some(&mut data_type),
+            Some(&raw mut data_type),
             Some(data.as_mut_ptr()),
-            Some(&mut size),
+            Some(&raw mut size),
         );
         let _ = RegCloseKey(hkey);
         if query != ERROR_SUCCESS {
@@ -383,7 +387,8 @@ fn write_registry_binary(hkey_path: &str, value_name: &str, data: &[u8]) -> Resu
     use windows::core::PCWSTR;
     use windows::Win32::Foundation::ERROR_SUCCESS;
     use windows::Win32::System::Registry::{
-        RegCloseKey, RegOpenKeyExW, RegSetValueExW, HKEY_CURRENT_USER, KEY_SET_VALUE, REG_BINARY,
+        RegCloseKey, RegOpenKeyExW, RegSetValueExW, HKEY, HKEY_CURRENT_USER, KEY_SET_VALUE,
+        REG_BINARY,
     };
 
     let path_wide: Vec<u16> = hkey_path.encode_utf16().chain(std::iter::once(0)).collect();
@@ -393,13 +398,13 @@ fn write_registry_binary(hkey_path: &str, value_name: &str, data: &[u8]) -> Resu
         .collect();
 
     unsafe {
-        let mut hkey = Default::default();
+        let mut hkey = HKEY::default();
         let open = RegOpenKeyExW(
             HKEY_CURRENT_USER,
             PCWSTR(path_wide.as_ptr()),
             0,
             KEY_SET_VALUE,
-            &mut hkey,
+            &raw mut hkey,
         );
         if open != ERROR_SUCCESS {
             return Err(format!("Registry key not writable: {hkey_path}"));
@@ -420,8 +425,8 @@ fn read_mm_stuck_rects() -> HashMap<String, Vec<u8>> {
     use windows::core::{PCWSTR, PWSTR};
     use windows::Win32::Foundation::{ERROR_NO_MORE_ITEMS, ERROR_SUCCESS};
     use windows::Win32::System::Registry::{
-        RegCloseKey, RegEnumValueW, RegOpenKeyExW, RegQueryValueExW, HKEY_CURRENT_USER, KEY_READ,
-        REG_BINARY,
+        RegCloseKey, RegEnumValueW, RegOpenKeyExW, RegQueryValueExW, HKEY, HKEY_CURRENT_USER,
+        KEY_READ, REG_BINARY,
     };
 
     let path_wide: Vec<u16> = MM_STUCK_RECTS_PATH
@@ -430,13 +435,13 @@ fn read_mm_stuck_rects() -> HashMap<String, Vec<u8>> {
         .collect();
 
     unsafe {
-        let mut hkey = Default::default();
+        let mut hkey = HKEY::default();
         if RegOpenKeyExW(
             HKEY_CURRENT_USER,
             PCWSTR(path_wide.as_ptr()),
             0,
             KEY_READ,
-            &mut hkey,
+            &raw mut hkey,
         ) != ERROR_SUCCESS
         {
             return HashMap::new();
@@ -454,11 +459,11 @@ fn read_mm_stuck_rects() -> HashMap<String, Vec<u8>> {
                 hkey,
                 index,
                 PWSTR(name_buf.as_mut_ptr()),
-                &mut name_len,
+                &raw mut name_len,
                 None,
-                Some(&mut data_type_raw),
+                Some(&raw mut data_type_raw),
                 None,
-                Some(&mut data_size),
+                Some(&raw mut data_size),
             );
             if enum_result == ERROR_NO_MORE_ITEMS {
                 break;
@@ -481,9 +486,9 @@ fn read_mm_stuck_rects() -> HashMap<String, Vec<u8>> {
                     hkey,
                     PCWSTR(query_name.as_mut_ptr()),
                     None,
-                    Some(&mut query_type),
+                    Some(&raw mut query_type),
                     Some(data.as_mut_ptr()),
-                    Some(&mut query_size),
+                    Some(&raw mut query_size),
                 ) == ERROR_SUCCESS
                 {
                     data.truncate(query_size as usize);
@@ -591,8 +596,7 @@ fn write_position_to_registry(
             target_ids
                 .first()
                 .copied()
-                .map(|id| id.to_string())
-                .unwrap_or_else(|| "?".to_string())
+                .map_or_else(|| "?".to_string(), |id| id.to_string())
         ));
     }
 
@@ -608,7 +612,7 @@ fn read_taskbar_location_dword() -> Option<u32> {
     use windows::core::PCWSTR;
     use windows::Win32::Foundation::ERROR_SUCCESS;
     use windows::Win32::System::Registry::{
-        RegCloseKey, RegOpenKeyExW, RegQueryValueExW, HKEY_CURRENT_USER, KEY_READ, REG_DWORD,
+        RegCloseKey, RegOpenKeyExW, RegQueryValueExW, HKEY, HKEY_CURRENT_USER, KEY_READ, REG_DWORD,
     };
 
     let path_wide: Vec<u16> = ADVANCED_PATH
@@ -621,13 +625,13 @@ fn read_taskbar_location_dword() -> Option<u32> {
         .collect();
 
     unsafe {
-        let mut hkey = Default::default();
+        let mut hkey = HKEY::default();
         if RegOpenKeyExW(
             HKEY_CURRENT_USER,
             PCWSTR(path_wide.as_ptr()),
             0,
             KEY_READ,
-            &mut hkey,
+            &raw mut hkey,
         ) != ERROR_SUCCESS
         {
             return None;
@@ -640,9 +644,9 @@ fn read_taskbar_location_dword() -> Option<u32> {
             hkey,
             PCWSTR(value_wide.as_ptr()),
             None,
-            Some(&mut data_type),
+            Some(&raw mut data_type),
             Some(data.as_mut_ptr()),
-            Some(&mut size),
+            Some(&raw mut size),
         );
         let _ = RegCloseKey(hkey);
         if query != ERROR_SUCCESS || size < 4 {
@@ -652,11 +656,16 @@ fn read_taskbar_location_dword() -> Option<u32> {
     }
 }
 
+#[allow(
+    clippy::unnecessary_wraps,
+    reason = "Registry write helpers treat a missing key as success for optional taskbar state."
+)]
 fn write_taskbar_location_dword_raw(value: u32) -> Result<(), String> {
     use windows::core::PCWSTR;
     use windows::Win32::Foundation::ERROR_SUCCESS;
     use windows::Win32::System::Registry::{
-        RegCloseKey, RegOpenKeyExW, RegSetValueExW, HKEY_CURRENT_USER, KEY_SET_VALUE, REG_DWORD,
+        RegCloseKey, RegOpenKeyExW, RegSetValueExW, HKEY, HKEY_CURRENT_USER, KEY_SET_VALUE,
+        REG_DWORD,
     };
 
     let path_wide: Vec<u16> = ADVANCED_PATH
@@ -669,13 +678,13 @@ fn write_taskbar_location_dword_raw(value: u32) -> Result<(), String> {
         .collect();
 
     unsafe {
-        let mut hkey = Default::default();
+        let mut hkey = HKEY::default();
         let open = RegOpenKeyExW(
             HKEY_CURRENT_USER,
             PCWSTR(path_wide.as_ptr()),
             0,
             KEY_SET_VALUE,
-            &mut hkey,
+            &raw mut hkey,
         );
         if open != ERROR_SUCCESS {
             return Ok(());
@@ -698,11 +707,15 @@ fn write_taskbar_location_dword_raw(value: u32) -> Result<(), String> {
     Ok(())
 }
 
+#[allow(
+    clippy::unnecessary_wraps,
+    reason = "Registry delete helpers treat a missing key as success for optional taskbar state."
+)]
 fn delete_taskbar_location_dword() -> Result<(), String> {
     use windows::core::PCWSTR;
     use windows::Win32::Foundation::ERROR_SUCCESS;
     use windows::Win32::System::Registry::{
-        RegCloseKey, RegDeleteValueW, RegOpenKeyExW, HKEY_CURRENT_USER, KEY_SET_VALUE,
+        RegCloseKey, RegDeleteValueW, RegOpenKeyExW, HKEY, HKEY_CURRENT_USER, KEY_SET_VALUE,
     };
 
     let path_wide: Vec<u16> = ADVANCED_PATH
@@ -715,13 +728,13 @@ fn delete_taskbar_location_dword() -> Result<(), String> {
         .collect();
 
     unsafe {
-        let mut hkey = Default::default();
+        let mut hkey = HKEY::default();
         if RegOpenKeyExW(
             HKEY_CURRENT_USER,
             PCWSTR(path_wide.as_ptr()),
             0,
             KEY_SET_VALUE,
-            &mut hkey,
+            &raw mut hkey,
         ) != ERROR_SUCCESS
         {
             return Ok(());
@@ -733,7 +746,7 @@ fn delete_taskbar_location_dword() -> Result<(), String> {
 }
 
 fn write_taskbar_location_dword(position: TaskbarPosition) -> Result<(), String> {
-    write_taskbar_location_dword_raw(position.byte() as u32)
+    write_taskbar_location_dword_raw(u32::from(position.byte()))
 }
 
 fn monitor_id_for_tray(tray: RectI, frames: &[MonitorFrame]) -> Option<u32> {
@@ -747,14 +760,10 @@ fn monitor_id_for_tray(tray: RectI, frames: &[MonitorFrame]) -> Option<u32> {
         let ix2 = (tray.right).min(frame.right);
         let iy2 = (tray.bottom).min(frame.bottom);
         let area = if ix2 > ix1 && iy2 > iy1 {
-            (ix2 - ix1) as i64 * (iy2 - iy1) as i64
+            i64::from(ix2 - ix1) * i64::from(iy2 - iy1)
         } else {
             // Center point containment fallback.
-            if cx >= frame.left && cx < frame.right && cy >= frame.top && cy < frame.bottom {
-                1
-            } else {
-                0
-            }
+            i64::from(cx >= frame.left && cx < frame.right && cy >= frame.top && cy < frame.bottom)
         };
         if area > best_area {
             best_area = area;
@@ -922,7 +931,7 @@ fn restart_explorer() -> Result<(), String> {
     use std::path::PathBuf;
     use std::time::Duration;
 
-    const CREATE_NO_WINDOW: u32 = 0x08000000;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
     let kill = Command::new("taskkill")
         .args(["/f", "/im", "explorer.exe"])
@@ -937,9 +946,10 @@ fn restart_explorer() -> Result<(), String> {
 
     std::thread::sleep(Duration::from_millis(500));
 
-    let explorer = std::env::var("WINDIR")
-        .map(|windir| PathBuf::from(windir).join("explorer.exe"))
-        .unwrap_or_else(|_| PathBuf::from(r"C:\Windows\explorer.exe"));
+    let explorer = std::env::var("WINDIR").map_or_else(
+        |_| PathBuf::from(r"C:\Windows\explorer.exe"),
+        |windir| PathBuf::from(windir).join("explorer.exe"),
+    );
 
     Command::new(&explorer)
         .creation_flags(CREATE_NO_WINDOW)
@@ -1033,9 +1043,7 @@ pub fn apply_taskbar_position_for_monitor(
         } else {
             format!(
                 "The taskbar on this monitor stayed at {} instead of {}.",
-                actual
-                    .map(|p| p.as_str())
-                    .unwrap_or("its previous position"),
+                actual.map_or("its previous position", TaskbarPosition::as_str),
                 position.as_str()
             )
         };

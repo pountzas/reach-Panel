@@ -1,6 +1,14 @@
 //! Sibling `name.reach.pdf` with embedded `reach-annotations.json`.
 //! Never writes or deletes the original `name.pdf`.
 
+#![allow(
+    clippy::cast_precision_loss,
+    clippy::cast_possible_truncation,
+    clippy::cast_possible_wrap,
+    clippy::unnecessary_wraps,
+    reason = "Reach PDF layout maps between PDF points and logical pixels."
+)]
+
 use lopdf::{dictionary, Document, Object, ObjectId, Stream};
 use serde::Serialize;
 use std::fs;
@@ -86,8 +94,7 @@ fn assert_allowed_pdf(app: &AppHandle, path: &Path) -> Result<PathBuf, String> {
     let ext_ok = candidate
         .extension()
         .and_then(|e| e.to_str())
-        .map(|e| e.eq_ignore_ascii_case("pdf"))
-        .unwrap_or(false);
+        .is_some_and(|e| e.eq_ignore_ascii_case("pdf"));
     if !ext_ok {
         return Err("Teaching PDF file type is not allowed".to_string());
     }
@@ -160,17 +167,11 @@ fn save_doc(doc: &mut Document, path: &Path) -> Result<(), String> {
 }
 
 fn attachment_name_matches(obj: &Object) -> bool {
-    match obj {
-        Object::String(bytes, _) => {
-            let s = String::from_utf8_lossy(bytes);
-            s.eq_ignore_ascii_case(ATTACHMENT_NAME)
-        }
-        Object::Name(bytes) => {
-            let s = String::from_utf8_lossy(bytes);
-            s.eq_ignore_ascii_case(ATTACHMENT_NAME)
-        }
-        _ => false,
-    }
+    let name = match obj {
+        Object::String(bytes, _) | Object::Name(bytes) => String::from_utf8_lossy(bytes),
+        _ => return false,
+    };
+    name.eq_ignore_ascii_case(ATTACHMENT_NAME)
 }
 
 fn find_filespec_in_names_array(arr: &[Object]) -> Option<ObjectId> {
@@ -225,9 +226,8 @@ fn extract_embedded_json(doc: &mut Document) -> Result<Option<String>, String> {
     let Some(names_arr_obj) = ef_dict.get(b"Names").ok() else {
         return Ok(None);
     };
-    let names_arr = match names_arr_obj {
-        Object::Array(a) => a,
-        _ => return Ok(None),
+    let Object::Array(names_arr) = names_arr_obj else {
+        return Ok(None);
     };
     let Some(filespec_id) = find_filespec_in_names_array(names_arr) else {
         return Ok(None);
@@ -374,7 +374,15 @@ pub fn ensure_reach_pdf(app: &AppHandle, original_path: &str) -> Result<ReachPat
         return Err("Invalid reach PDF path".to_string());
     }
 
-    if !reach.exists() {
+    if reach.exists() {
+        allow_teaching_pdf_read_path(app, &reach)?;
+        // Ensure attachment exists.
+        let mut doc = load_doc(&reach)?;
+        if extract_embedded_json(&mut doc)?.is_none() {
+            upsert_embedded_json(&mut doc, EMPTY_ANNOTATION_JSON)?;
+            save_doc(&mut doc, &reach)?;
+        }
+    } else {
         if !original.exists() {
             return Err("Original teaching PDF not found".to_string());
         }
@@ -386,14 +394,6 @@ pub fn ensure_reach_pdf(app: &AppHandle, original_path: &str) -> Result<ReachPat
         let mut doc = load_doc(&reach)?;
         upsert_embedded_json(&mut doc, EMPTY_ANNOTATION_JSON)?;
         save_doc(&mut doc, &reach)?;
-    } else {
-        allow_teaching_pdf_read_path(app, &reach)?;
-        // Ensure attachment exists.
-        let mut doc = load_doc(&reach)?;
-        if extract_embedded_json(&mut doc)?.is_none() {
-            upsert_embedded_json(&mut doc, EMPTY_ANNOTATION_JSON)?;
-            save_doc(&mut doc, &reach)?;
-        }
     }
 
     Ok(ReachPathResult {

@@ -285,7 +285,7 @@ export function Synthesizer() {
       }
       wrongTimers.clear();
     };
-  }, [clearPlaybackSchedule, stopVoice]);
+  }, [clearActivePointers, clearPlaybackSchedule, stopVoice]);
 
   useEffect(() => {
     if (!musicPlaybackActive || !musicTeachingEnabled) {

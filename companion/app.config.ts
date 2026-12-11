@@ -4,7 +4,10 @@ import { androidVersionCode, VERSION } from './src/versioning.cjs';
 
 export { VERSION, androidVersionCode };
 
-const easProjectId = process.env.EAS_PROJECT_ID;
+const easProjectId =
+  typeof process.env.EAS_PROJECT_ID === "string"
+    ? process.env.EAS_PROJECT_ID
+    : undefined;
 
 const config: ExpoConfig = {
   name: 'ReachPanel Companion',
@@ -65,6 +68,7 @@ const config: ExpoConfig = {
     ],
     'expo-screen-orientation',
     'expo-asset',
+    'expo-status-bar',
   ],
   web: {
     favicon: './assets/favicon.png',

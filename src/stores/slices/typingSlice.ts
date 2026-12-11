@@ -19,7 +19,7 @@ import type {
   LayoutKeyLabel,
   PhysicalKeyState,
 } from "../../lib/keyboardLayouts";
-import { CommandResult } from "../../lib/types";
+import type { CommandResult } from "../../lib/types";
 import { notify } from "../../lib/notify";
 import { shouldClearSuggestions } from "../../lib/suggestionPrefix";
 import { PROFILE_UPDATED_EVENT } from "../../lib/toolWindows";

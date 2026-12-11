@@ -162,7 +162,7 @@ fn http_get_text(url: &str) -> Result<String> {
 
     let agent = ureq::AgentBuilder::new()
         .timeout_connect(Duration::from_secs(15))
-        .timeout(Duration::from_secs(60))
+        .timeout(Duration::from_mins(1))
         .build();
     let response = agent
         .get(url)

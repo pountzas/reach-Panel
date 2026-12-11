@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { SurfaceColors } from "../../lib/colorProfiles";
 import { ConfirmDialog } from "./ConfirmDialog";
 
@@ -145,13 +145,11 @@ describe("ConfirmDialog", () => {
       { container: section },
     );
 
-    const dialog = screen.getByRole("dialog");
-    const overlay = dialog.parentElement;
-    expect(overlay).toBeTruthy();
-    if (!overlay) throw new Error("expected overlay");
-    expect(overlay.className).toContain("fixed");
-    expect(overlay.parentElement).toBe(document.body);
-    expect(section.contains(overlay)).toBe(false);
+    expect(within(section).queryByRole("dialog")).toBeNull();
+    expect(within(document.body).getByRole("dialog")).toBeTruthy();
+    const overlay = within(document.body).getByTestId("confirm-dialog-overlay");
+    expect(overlay).toHaveClass("fixed");
+    expect(within(overlay).getByRole("dialog")).toBeTruthy();
 
     section.remove();
   });

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { useRef } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { act, renderHook } from "@testing-library/react";
+import { renderHook } from "@testing-library/react";
 import {
   applyFlipInvert,
   clearFlipStyles,
@@ -39,14 +39,10 @@ describe("useFlipLayoutTransition trigger gating (issue #274)", () => {
       },
     );
 
-    act(() => {
-      rerender({ layout: { top: 100, height: 80 }, trigger: false });
-    });
+    rerender({ layout: { top: 100, height: 80 }, trigger: false });
     expect(el.style.transform).toBe("");
 
-    act(() => {
-      rerender({ layout: { top: 220, height: 60 }, trigger: true });
-    });
+    rerender({ layout: { top: 220, height: 60 }, trigger: true });
     expect(el.style.transform.startsWith("translateY(")).toBe(true);
 
     el.remove();

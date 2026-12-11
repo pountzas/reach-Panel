@@ -1,7 +1,7 @@
 //! On-screen cursor highlight for assistive mouse use.
 //!
 //! Windows hides the pointer after touch (`CURSOR_SUPPRESSED`). Even after we
-//! restore it via SendInput, a high-contrast ring helps find the pointer.
+//! restore it via `SendInput`, a high-contrast ring helps find the pointer.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, SyncSender};
@@ -26,8 +26,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
 
 const RING_SIZE: i32 = 72;
 const RING_HALF: i32 = RING_SIZE / 2;
-/// Magenta color key — fully transparent via LWA_COLORKEY.
-const COLOR_KEY: COLORREF = COLORREF(0x00FF00FF);
+/// Magenta color key — fully transparent via `LWA_COLORKEY`.
+const COLOR_KEY: COLORREF = COLORREF(0x00FF_00FF);
 const HIDE_AFTER: Duration = Duration::from_millis(900);
 
 enum Cmd {
@@ -84,7 +84,7 @@ fn run_loop(rx: mpsc::Receiver<Cmd>) {
         ..Default::default()
     };
     unsafe {
-        let _ = RegisterClassW(&class);
+        let _ = RegisterClassW(&raw const class);
     }
 
     let hwnd = unsafe {
@@ -174,9 +174,9 @@ fn run_loop(rx: mpsc::Receiver<Cmd>) {
 fn pump_thread_messages() {
     unsafe {
         let mut msg = MSG::default();
-        while PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE).as_bool() {
-            let _ = TranslateMessage(&msg);
-            DispatchMessageW(&msg);
+        while PeekMessageW(&raw mut msg, None, 0, 0, PM_REMOVE).as_bool() {
+            let _ = TranslateMessage(&raw const msg);
+            DispatchMessageW(&raw const msg);
         }
     }
 }
@@ -198,14 +198,14 @@ unsafe extern "system" fn wnd_proc(
     match msg {
         WM_PAINT => {
             let mut ps = PAINTSTRUCT::default();
-            let hdc = unsafe { BeginPaint(hwnd, &mut ps) };
+            let hdc = unsafe { BeginPaint(hwnd, &raw mut ps) };
             if !hdc.is_invalid() {
                 let mut rect = RECT::default();
-                let _ = unsafe { GetClientRect(hwnd, &mut rect) };
+                let _ = unsafe { GetClientRect(hwnd, &raw mut rect) };
                 let key_brush = unsafe { CreateSolidBrush(COLOR_KEY) };
                 if !key_brush.is_invalid() {
-                    let _ = unsafe { FillRect(hdc, &rect, key_brush) };
-                    let _ = unsafe { DeleteObject(HGDIOBJ(key_brush.0 as _)) };
+                    let _ = unsafe { FillRect(hdc, &raw const rect, key_brush) };
+                    let _ = unsafe { DeleteObject(HGDIOBJ(key_brush.0.cast())) };
                 }
                 unsafe {
                     let _ = SetBkMode(hdc, TRANSPARENT);
@@ -213,24 +213,24 @@ unsafe extern "system" fn wnd_proc(
                 let null_brush = unsafe { GetStockObject(NULL_BRUSH) };
                 let old_brush = unsafe { SelectObject(hdc, null_brush) };
 
-                let outer_pen = unsafe { CreatePen(PS_SOLID, 6, COLORREF(0x00000000)) };
+                let outer_pen = unsafe { CreatePen(PS_SOLID, 6, COLORREF(0x0000_0000)) };
                 if !outer_pen.is_invalid() {
-                    let old = unsafe { SelectObject(hdc, HGDIOBJ(outer_pen.0 as _)) };
+                    let old = unsafe { SelectObject(hdc, HGDIOBJ(outer_pen.0.cast())) };
                     let _ = unsafe { Ellipse(hdc, 4, 4, RING_SIZE - 4, RING_SIZE - 4) };
                     let _ = unsafe { SelectObject(hdc, old) };
-                    let _ = unsafe { DeleteObject(HGDIOBJ(outer_pen.0 as _)) };
+                    let _ = unsafe { DeleteObject(HGDIOBJ(outer_pen.0.cast())) };
                 }
                 // Bright yellow ring for high visibility.
-                let inner_pen = unsafe { CreatePen(PS_SOLID, 4, COLORREF(0x0000FFFF)) };
+                let inner_pen = unsafe { CreatePen(PS_SOLID, 4, COLORREF(0x0000_FFFF)) };
                 if !inner_pen.is_invalid() {
-                    let old = unsafe { SelectObject(hdc, HGDIOBJ(inner_pen.0 as _)) };
+                    let old = unsafe { SelectObject(hdc, HGDIOBJ(inner_pen.0.cast())) };
                     let _ = unsafe { Ellipse(hdc, 6, 6, RING_SIZE - 6, RING_SIZE - 6) };
                     let _ = unsafe { SelectObject(hdc, old) };
-                    let _ = unsafe { DeleteObject(HGDIOBJ(inner_pen.0 as _)) };
+                    let _ = unsafe { DeleteObject(HGDIOBJ(inner_pen.0.cast())) };
                 }
                 let _ = unsafe { SelectObject(hdc, old_brush) };
             }
-            let _ = unsafe { EndPaint(hwnd, &ps) };
+            let _ = unsafe { EndPaint(hwnd, &raw const ps) };
             LRESULT(0)
         }
         WM_DESTROY => LRESULT(0),

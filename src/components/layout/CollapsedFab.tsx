@@ -3,7 +3,6 @@ import {
   useState,
   type CSSProperties,
   type KeyboardEvent,
-  type MouseEvent,
 } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { MicrophoneIcon, SettingsIcon } from "../common/SectionIcons";
@@ -175,45 +174,40 @@ export function CollapsedFab({
     void toggleCollapsed();
   };
 
-  const handleRootClick = (event: MouseEvent<HTMLDivElement>) => {
-    if (event.target === event.currentTarget && modeMenuOpen) {
-      void closeModeMenu();
-    }
-  };
-
-  const handleRootKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === "Escape" && modeMenuOpen) {
-      event.preventDefault();
-      void closeModeMenu();
-    }
-  };
-
   const micAriaLabel = t(
     micDictateAriaKey({
       externalInputFocused,
     }),
   );
 
+  const rootClassName = fillWindow
+    ? "relative flex h-full w-full flex-row items-end justify-end overflow-visible"
+    : "relative flex flex-row items-end justify-end overflow-visible";
+
   return (
-    <div
-      className={
-        fillWindow
-          ? "flex h-full w-full flex-row items-end justify-end overflow-visible"
-          : "flex flex-row items-end justify-end overflow-visible"
-      }
-      style={{ background: "transparent" }}
-      onClick={handleRootClick}
-      onKeyDown={handleRootKeyDown}>
+    <div className={rootClassName} style={{ background: "transparent" }}>
+      {menuMounted && modeMenuOpen ? (
+        <button
+          type="button"
+          className="absolute inset-0 z-0 border-0 bg-transparent p-0"
+          aria-label={t("dismiss")}
+          onClick={() => {
+            void closeModeMenu();
+          }}
+        />
+      ) : null}
       {focusModeHiddenTipVisible && !modeMenuOpen ? (
         <FocusModeHintBubble
           onDismiss={() => void dismissFocusModeHiddenTip({ persist: true })}
         />
       ) : null}
       {menuMounted ? (
-        <ModeMenu onShowKeyboard={handleExpand} entered={menuEntered} />
+        <div className="relative z-10">
+          <ModeMenu onShowKeyboard={handleExpand} entered={menuEntered} />
+        </div>
       ) : null}
       <div
-        className="flex flex-col items-center justify-center"
+        className="relative z-10 flex flex-col items-center justify-center"
         style={{
           gap: COLLAPSED_FAB_GAP,
           padding: COLLAPSED_FAB_PAD,
@@ -286,6 +280,12 @@ export function CollapsedFab({
             ),
           }}
           onClick={() => void (modeMenuOpen ? closeModeMenu() : openModeMenu())}
+          onKeyDown={(event: KeyboardEvent<HTMLButtonElement>) => {
+            if (event.key === "Escape" && modeMenuOpen) {
+              event.preventDefault();
+              void closeModeMenu();
+            }
+          }}
           disabled={isAnimatingWindow}
           aria-haspopup="menu"
           aria-expanded={modeMenuOpen}

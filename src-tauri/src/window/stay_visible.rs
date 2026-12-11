@@ -71,7 +71,9 @@ fn restore_now(hwnd: HWND, event: VisibilityEvent) {
 }
 
 pub(crate) fn uninstall() {
-    let mut guard = STATE.lock().unwrap_or_else(|e| e.into_inner());
+    let mut guard = STATE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     if let Some(state) = guard.take() {
         unsafe {
             let _ = UnhookWinEvent(state.minimize_hook);
@@ -101,7 +103,9 @@ unsafe extern "system" fn stay_visible_hook(
         return;
     }
     let stored = {
-        let guard = STATE.lock().unwrap_or_else(|e| e.into_inner());
+        let guard = STATE
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         guard.as_ref().map(|s| s.hwnd)
     };
     let Some(stored) = stored else {
@@ -149,7 +153,9 @@ pub(crate) fn install_hooks_for_hwnd(hwnd: HWND) -> bool {
         }
         return false;
     }
-    *STATE.lock().unwrap_or_else(|e| e.into_inner()) = Some(HookState {
+    *STATE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(HookState {
         hwnd,
         minimize_hook,
         hide_hook,
@@ -157,20 +163,19 @@ pub(crate) fn install_hooks_for_hwnd(hwnd: HWND) -> bool {
     true
 }
 
-/// Tauri Resized/`is_minimized` backstop is independent of WinEvent hooks.
+/// Tauri Resized/`is_minimized` backstop is independent of `WinEvent` hooks.
 pub(crate) fn should_register_tauri_backstop(hwnd_available: bool, _hooks_installed: bool) -> bool {
     hwnd_available
 }
 
 pub fn install<R: tauri::Runtime>(window: &WebviewWindow<R>) {
-    let hwnd = match window.hwnd() {
-        Ok(raw) => Some(HWND(raw.0)),
-        Err(_) => {
-            log::error!("stay_visible: main hwnd unavailable");
-            None
-        }
+    let hwnd = if let Ok(raw) = window.hwnd() {
+        Some(HWND(raw.0))
+    } else {
+        log::error!("stay_visible: main hwnd unavailable");
+        None
     };
-    let hooks_installed = hwnd.map(install_hooks_for_hwnd).unwrap_or(false);
+    let hooks_installed = hwnd.is_some_and(install_hooks_for_hwnd);
     if !should_register_tauri_backstop(hwnd.is_some(), hooks_installed) {
         return;
     }
@@ -236,7 +241,7 @@ mod tests {
     }
 
     #[cfg(windows)]
-    #[ignore]
+    #[ignore = "opens a real HWND; run locally when changing stay-visible Win32 handling"]
     #[test]
     fn minimize_is_restored_on_plain_hwnd() {
         use std::time::{Duration, Instant};
@@ -266,7 +271,7 @@ mod tests {
             ..Default::default()
         };
         unsafe {
-            let _ = RegisterClassW(&class);
+            let _ = RegisterClassW(&raw const class);
         }
         let hwnd = unsafe {
             CreateWindowExW(
@@ -293,12 +298,12 @@ mod tests {
         }
 
         let started = Instant::now();
-        while started.elapsed() < Duration::from_millis(1000) {
+        while started.elapsed() < Duration::from_secs(1) {
             let mut msg = MSG::default();
             unsafe {
-                while PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE).as_bool() {
-                    let _ = TranslateMessage(&msg);
-                    DispatchMessageW(&msg);
+                while PeekMessageW(&raw mut msg, None, 0, 0, PM_REMOVE).as_bool() {
+                    let _ = TranslateMessage(&raw const msg);
+                    DispatchMessageW(&raw const msg);
                 }
             }
             if !unsafe { IsIconic(hwnd).as_bool() } {

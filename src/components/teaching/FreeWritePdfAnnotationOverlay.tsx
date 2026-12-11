@@ -378,6 +378,7 @@ export function FreeWritePdfAnnotationOverlay({ page, width, height }: Props) {
   return (
     <div
       ref={rootRef}
+      data-testid="pdf-annotation-overlay"
       className="absolute inset-0"
       style={{ cursor, touchAction: "none" }}
       onPointerDown={onPointerDown}
@@ -419,6 +420,7 @@ export function FreeWritePdfAnnotationOverlay({ page, width, height }: Props) {
           <div
             key={box.id}
             data-pdf-text-box
+            data-testid="pdf-text-box"
             className="absolute box-border min-h-[1.25em] border px-1 py-0.5 text-sm leading-snug"
             style={{
               left: `${x * 100}%`,

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { DEFAULT_SETTINGS } from "../../lib/types";
 
 const { storeState } = vi.hoisted(() => ({
@@ -54,7 +54,7 @@ describe("FloatingSection paint containment", () => {
   });
 
   it("applies contain layout paint on the section container", () => {
-    const { container } = render(
+    render(
       <FloatingSection
         id="teaching"
         rect={{ xPct: 10, yPct: 10, wPct: 40, hPct: 40 }}
@@ -70,8 +70,7 @@ describe("FloatingSection paint containment", () => {
       </FloatingSection>,
     );
 
-    const panel = container.querySelector(".rounded-md.border.shadow-lg");
-    expect(panel).toBeTruthy();
-    expect((panel as HTMLElement).style.contain).toBe("layout paint");
+    const panel = screen.getByTestId("floating-section-panel");
+    expect(panel.style.contain).toBe("layout paint");
   });
 });

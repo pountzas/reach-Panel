@@ -54,23 +54,26 @@ pub enum AriaRoleKind {
 
 /// Signals used to decide whether a UIA-focused control accepts text.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "UIA exposes separate capability flags that do not map to a single enum."
+)]
 pub struct UiaTextInputSignals {
     pub control_type: i32,
     pub value_writable: bool,
     /// Chromium reports a page-level Document even when no text field is focused.
     pub is_chromium_document: bool,
     pub aria_role: AriaRoleKind,
-    /// True when TextPattern or TextPattern2 is available (contenteditable hosts).
+    /// True when `TextPattern` or `TextPattern2` is available (contenteditable hosts).
     pub has_text_pattern: bool,
-    /// TextPattern document range is editable (`IsReadOnly` is false / unavailable).
-    /// Independent of ValuePattern — Chromium contenteditable Groups often lack ValuePattern.
+    /// `TextPattern` document range is editable (`IsReadOnly` is false / unavailable).
+    /// Independent of `ValuePattern` — Chromium contenteditable Groups often lack `ValuePattern`.
     pub text_pattern_editable: bool,
 }
 
 /// Maps an ARIA role string from UIA (`CurrentAriaRole`) to a classifier bucket.
 pub fn classify_aria_role(role: &str) -> AriaRoleKind {
     match role.trim().to_ascii_lowercase().as_str() {
-        "" => AriaRoleKind::Unspecified,
         // spinbutton: HTML <input type="number"> / ARIA spinbutton (UIA Spinner).
         "textbox" | "searchbox" | "spinbutton" => AriaRoleKind::TextInput,
         "combobox" => AriaRoleKind::ComboBox,
@@ -85,10 +88,10 @@ pub fn classify_aria_role(role: &str) -> AriaRoleKind {
     }
 }
 
-/// Comboboxes accept typing only when they expose an editable TextPattern
+/// Comboboxes accept typing only when they expose an editable `TextPattern`
 /// (editable combobox `<input>`). Chromium reports select-only comboboxes
-/// (`<select>`, `role=combobox` div/button) with a writable ValuePattern, so
-/// ValuePattern alone is only trusted for non-Chromium hosts — and never for
+/// (`<select>`, `role=combobox` div/button) with a writable `ValuePattern`, so
+/// `ValuePattern` alone is only trusted for non-Chromium hosts — and never for
 /// Button triggers (Base UI / Radix / shadcn Select), which are select-only.
 pub fn combo_box_accepts_text(signals: UiaTextInputSignals) -> bool {
     if signals.has_text_pattern && signals.text_pattern_editable {
@@ -154,7 +157,7 @@ pub fn uia_control_is_text_input(signals: UiaTextInputSignals) -> bool {
 }
 
 /// Keep the mini keyboard up while focus is on a search autocomplete popup
-/// that appeared after a real text field (YouTube suggestions, etc.).
+/// that appeared after a real text field (`YouTube` suggestions, etc.).
 pub fn should_retain_text_focus(
     current_is_text_input: bool,
     current_is_autocomplete_satellite: bool,
@@ -245,8 +248,7 @@ fn uia_element_hwnd_usize(element: &IUIAutomationElement) -> usize {
             .CurrentNativeWindowHandle()
             .ok()
             .filter(|hwnd| !is_null(*hwnd))
-            .map(hwnd_to_usize)
-            .unwrap_or(0)
+            .map_or(0, hwnd_to_usize)
     }
 }
 
@@ -380,10 +382,10 @@ pub(super) fn uia_element_has_text_pattern(element: &IUIAutomationElement) -> bo
     }
 }
 
-/// True when TextPattern's document range is not read-only.
+/// True when `TextPattern`'s document range is not read-only.
 ///
 /// Falls open when the attribute is Mixed/unavailable so Chromium contenteditable
-/// Groups that lack ValuePattern still count as editable.
+/// Groups that lack `ValuePattern` still count as editable.
 pub(super) fn uia_element_text_pattern_editable(element: &IUIAutomationElement) -> bool {
     unsafe {
         let range = if let Ok(pattern2) =
@@ -423,7 +425,7 @@ pub(super) fn uia_caret_point(element: &IUIAutomationElement) -> Option<(i32, i3
             element.GetCurrentPatternAs::<IUIAutomationTextPattern2>(UIA_TextPattern2Id)
         {
             let mut active = BOOL(0);
-            if let Ok(range) = pattern2.GetCaretRange(&mut active) {
+            if let Ok(range) = pattern2.GetCaretRange(&raw mut active) {
                 if let Some(pt) = text_range_caret_point(&range) {
                     return Some(pt);
                 }
@@ -472,7 +474,7 @@ fn first_rect_center(psa: *mut SAFEARRAY) -> Option<(i32, i32)> {
     }
     unsafe {
         let mut data: *mut std::ffi::c_void = std::ptr::null_mut();
-        let accessed = SafeArrayAccessData(psa, &mut data).is_ok();
+        let accessed = SafeArrayAccessData(psa, &raw mut data).is_ok();
         let result = if accessed && !data.is_null() {
             match SafeArrayGetUBound(psa, 1) {
                 Ok(ubound) if ubound >= 3 => {
