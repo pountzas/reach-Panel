@@ -1,6 +1,6 @@
 [package]
 name = "reach-panel"
-version = "0.20.2"
+version = "0.20.3"
 description = "ReachPanel — assistive virtual keyboard and mouse"
 authors = ["Nik"]
 edition = "2021"
