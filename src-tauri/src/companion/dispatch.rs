@@ -10,6 +10,21 @@ use crate::profiles::INTERNAL_PROFILE_ID;
 use crate::services::build_profile_snapshot;
 use tauri::{AppHandle, Emitter, Manager};
 
+fn payload_i32(payload: &serde_json::Value, field: &str) -> Result<i32, String> {
+    let raw = payload
+        .get(field)
+        .and_then(serde_json::Value::as_i64)
+        .unwrap_or(0);
+    i32::try_from(raw).map_err(|_| format!("{field} out of range"))
+}
+
+fn optional_payload_u32(payload: &serde_json::Value, field: &str) -> Option<u32> {
+    payload
+        .get(field)
+        .and_then(serde_json::Value::as_u64)
+        .and_then(|v| u32::try_from(v).ok())
+}
+
 fn active_typing_language(db: &Database, fallback: &str) -> String {
     db.get_profile_by_id(INTERNAL_PROFILE_ID)
         .ok()
@@ -335,5 +350,101 @@ pub fn handle_message(app: &AppHandle, db: &Database, env: &Envelope) -> Vec<Env
             "unknown_type",
             format!("Unsupported message type: {other}"),
         )],
+    }
+}
+
+fn mouse_move_rel_coords(payload: &serde_json::Value) -> Result<(i32, i32), String> {
+    let dx = payload_i32(payload, "dx")?;
+    let dy = payload_i32(payload, "dy")?;
+    Ok((dx, dy))
+}
+
+fn mouse_move_abs_coords(payload: &serde_json::Value) -> Result<(i32, i32), String> {
+    let x = payload_i32(payload, "x")?;
+    let y = payload_i32(payload, "y")?;
+    Ok((x, y))
+}
+
+#[cfg(test)]
+mod payload_range_tests {
+    use super::{mouse_move_abs_coords, mouse_move_rel_coords, optional_payload_u32, payload_i32};
+
+    fn overflow_i64() -> i64 {
+        i64::from(i32::MAX) + 1
+    }
+
+    #[test]
+    fn payload_i32_rejects_dx_out_of_range() {
+        let payload = serde_json::json!({ "dx": overflow_i64(), "dy": 0 });
+        assert_eq!(
+            payload_i32(&payload, "dx").unwrap_err(),
+            "dx out of range"
+        );
+    }
+
+    #[test]
+    fn payload_i32_rejects_negative_dy_out_of_range() {
+        let payload = serde_json::json!({ "dx": 0, "dy": i64::from(i32::MIN) - 1 });
+        assert_eq!(
+            payload_i32(&payload, "dy").unwrap_err(),
+            "dy out of range"
+        );
+    }
+
+    #[test]
+    fn optional_payload_u32_rejects_sample_rate_overflow() {
+        let payload = serde_json::json!({ "sampleRate": u64::from(u32::MAX) + 1 });
+        assert!(optional_payload_u32(&payload, "sampleRate").is_none());
+    }
+
+    #[test]
+    fn mouse_move_rel_coords_rejects_overflow() {
+        let payload = serde_json::json!({ "dx": overflow_i64(), "dy": 0 });
+        assert_eq!(
+            mouse_move_rel_coords(&payload).unwrap_err(),
+            "dx out of range"
+        );
+    }
+
+    #[test]
+    fn mouse_move_abs_coords_rejects_overflow() {
+        let payload = serde_json::json!({ "x": overflow_i64(), "y": 0 });
+        assert_eq!(
+            mouse_move_abs_coords(&payload).unwrap_err(),
+            "x out of range"
+        );
+    }
+
+    #[test]
+    fn mouse_move_rel_dispatch_does_not_cast_i64_to_i32() {
+        let src = include_str!("dispatch.rs");
+        let arm = src.split("\"mouse.moveRel\"").nth(1).expect("arm");
+        let next_arm = arm.split("\"mouse.moveAbs\"").next().expect("slice");
+        assert!(
+            !next_arm.contains("as i32"),
+            "mouse.moveRel must not use `as i32` on tablet JSON"
+        );
+    }
+
+    #[test]
+    fn mouse_scroll_dispatch_does_not_cast_i64_to_i32() {
+        let src = include_str!("dispatch.rs");
+        let arm = src.split("\"mouse.scroll\"").nth(1).expect("arm");
+        let next_arm = arm.split("\"predict.query\"").next().expect("slice");
+        assert!(
+            !next_arm.contains("as i32"),
+            "mouse.scroll must not use `as i32` on tablet JSON"
+        );
+    }
+
+    #[test]
+    fn dictation_start_dispatch_does_not_cast_u64_to_u32() {
+        let src = include_str!("dispatch.rs");
+        let arm = src.split("\"dictation.start\"").nth(1).expect("arm");
+        let next_arm = arm.split("\"audio.chunk\"").next().expect("slice");
+        assert!(
+            !next_arm.contains("as u32"),
+            "dictation.start must not use `as u32` on sampleRate"
+        );
     }
 }
