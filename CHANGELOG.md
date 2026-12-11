@@ -11,6 +11,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Rename Normal mode user-facing label to Standard (#426).
 
+## 0.20.3 (2026-12-11)
+
+## What's Changed
+* chore: adopt @pountzas/eslint-config and fix all violations by @pountzas in https://github.com/pountzas/reach-Panel/pull/445
+* chore(deps): bump @pountzas/eslint-config to 1.0.2 and drop handlebars override by @pountzas in https://github.com/pountzas/reach-Panel/pull/447
+* chore(eslint): replace deprecated boundaries element mode with v7 file descriptors by @pountzas in https://github.com/pountzas/reach-Panel/pull/448
+* chore: notify Issue Writer when a dev-to-main promotion merges by @pountzas in https://github.com/pountzas/reach-Panel/pull/450
+* chore: add Reviewer PR gate workflow by @pountzas in https://github.com/pountzas/reach-Panel/pull/451
+* chore: harden Reviewer PR gate by @pountzas in https://github.com/pountzas/reach-Panel/pull/452
+* chore: send Authorization Bearer on Issue Writer webhook POSTs by @pountzas in https://github.com/pountzas/reach-Panel/pull/454
+* docs: keep test assertions when fixing Testing Library lint by @pountzas in https://github.com/pountzas/reach-Panel/pull/457
+* chore(deps-dev): bump eslint from 9.39.5 to 10.16.0 by @dependabot[bot] in https://github.com/pountzas/reach-Panel/pull/405
+* chore(deps-dev): bump @pountzas/eslint-config to ^1.1.0 by @pountzas in https://github.com/pountzas/reach-Panel/pull/458
+* Add Expo Doctor and install --check to companion CI by @pountzas in https://github.com/pountzas/reach-Panel/pull/459
+* fix(companion): override css-what to 8.1.0 for OSV advisories by @pountzas in https://github.com/pountzas/reach-Panel/pull/461
+* chore: fail CI and pre-commit on ESLint warnings by @pountzas in https://github.com/pountzas/reach-Panel/pull/460
+* chore(deps): bump base64 from 0.22.1 to 0.23.1 in /src-tauri by @dependabot[bot] in https://github.com/pountzas/reach-Panel/pull/123
+* ci: review gate skips delta pings to Reviewer (dev) by @pountzas in https://github.com/pountzas/reach-Panel/pull/464
+* docs: add AGENTS.md React hooks exhaustive-deps guidance by @pountzas in https://github.com/pountzas/reach-Panel/pull/470
+* chore(dependabot): unpause cargo and GitHub Actions (#463) by @pountzas in https://github.com/pountzas/reach-Panel/pull/469
+* chore(companion): upgrade Expo SDK to 58 by @pountzas in https://github.com/pountzas/reach-Panel/pull/471
+* fix: load embedded window icon once and log real Win32 errors by @pountzas in https://github.com/pountzas/reach-Panel/pull/473
+* Lint companion Expo app with shared Expo ESLint preset by @pountzas in https://github.com/pountzas/reach-Panel/pull/474
+* chore(#439): adopt shared Rust lints, CI, and fix Clippy by @pountzas in https://github.com/pountzas/reach-Panel/pull/475
+* chore(#446): run rustfmt and Clippy in pre-commit hook by @pountzas in https://github.com/pountzas/reach-Panel/pull/477
+* chore: promote dev to main by @pountzas in https://github.com/pountzas/reach-Panel/pull/480
+
+
+**Full Changelog**: https://github.com/pountzas/reach-Panel/compare/v0.20.2...v0.20.3
+
 ## 0.20.2 (2026-12-10)
 
 ## What's Changed
