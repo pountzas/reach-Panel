@@ -97,10 +97,8 @@ describe("build.yml PR checks", () => {
     expect(rustCheckStart).toBeGreaterThan(fmtStepPos);
     expect(checkOnly).toContain("cargo fmt --check");
     expect(checkOnly).toContain("cargo clippy --locked --all-targets -- -D warnings");
-    expect(checkOnly).toContain(
-      "EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa",
-    );
-    expect(checkOnly).toContain("manifest-path: src-tauri/Cargo.toml");
+    expect(checkOnly).toContain("tool: cargo-deny");
+    expect(checkOnly).toContain("cargo deny --all-features check");
     expect(checkOnly).toContain("cargo check --locked --all-targets");
   });
 
@@ -111,6 +109,9 @@ describe("build.yml PR checks", () => {
     );
     expect(checkOnly).toMatch(
       /- name: Rust clippy\r?\n\s+working-directory: src-tauri\r?\n\s+run: cargo clippy --locked --all-targets -- -D warnings\b/,
+    );
+    expect(checkOnly).toMatch(
+      /- name: Cargo deny\r?\n\s+working-directory: src-tauri\r?\n\s+run: cargo deny --all-features check\b/,
     );
     const rustCheckStart = checkOnly.indexOf("Rust check + tests");
     expect(rustCheckStart).toBeGreaterThanOrEqual(0);
