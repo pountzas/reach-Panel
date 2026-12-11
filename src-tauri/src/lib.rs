@@ -1,39 +1,7 @@
-#[allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    clippy::cast_possible_wrap,
-    clippy::cast_precision_loss,
-    clippy::needless_pass_by_value,
-    reason = "Tauri command handlers are invoked with owned AppHandle/State params from the runtime."
-)]
 mod commands;
-#[allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    clippy::cast_possible_wrap,
-    clippy::needless_pass_by_value,
-    reason = "Companion WebSocket dispatch passes owned handles and JSON-derived values between threads."
-)]
 mod companion;
-#[allow(
-    clippy::cast_sign_loss,
-    clippy::cast_possible_truncation,
-    reason = "SQLite row values are read as i64 then narrowed after validation."
-)]
 mod db;
-#[allow(
-    clippy::needless_pass_by_value,
-    reason = "Diagnostics helpers accept owned paths and handles from setup and logging hooks."
-)]
 mod diagnostics;
-#[allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    clippy::cast_possible_wrap,
-    clippy::cast_precision_loss,
-    clippy::needless_pass_by_value,
-    reason = "Win32 keyboard, mouse, and capture APIs use fixed-width C integers."
-)]
 mod input;
 mod install_prefs;
 mod language;
@@ -43,37 +11,10 @@ mod prediction;
 mod profiles;
 mod services;
 mod startup;
-#[allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    clippy::cast_precision_loss,
-    clippy::cast_possible_wrap,
-    reason = "Groq STT encodes audio sample rates and HTTP timing as platform numeric types."
-)]
 mod stt;
 mod teaching_pdf;
-#[allow(
-    clippy::cast_precision_loss,
-    clippy::cast_possible_truncation,
-    reason = "PDF user-space coordinates are stored as f32 points in the file format."
-)]
 mod teaching_pdf_appearances;
-#[allow(
-    clippy::cast_precision_loss,
-    clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap,
-    clippy::unnecessary_wraps,
-    reason = "Reach PDF layout maps between PDF points and logical pixels."
-)]
 mod teaching_pdf_reach;
-#[allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    clippy::cast_possible_wrap,
-    clippy::cast_precision_loss,
-    clippy::needless_pass_by_value,
-    reason = "Win32 monitor, taskbar, and HWND APIs use platform integer widths."
-)]
 mod window;
 
 #[cfg(not(target_os = "windows"))]

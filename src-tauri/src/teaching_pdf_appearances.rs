@@ -2,6 +2,12 @@
 //! Overlay streams are tagged `/ReachOverlay true` so regenerates replace,
 //! rather than stack, previous drawings.
 
+#![allow(
+    clippy::cast_precision_loss,
+    clippy::cast_possible_truncation,
+    reason = "PDF user-space coordinates are stored as f32 points in the file format."
+)]
+
 use lopdf::{dictionary, Document, Object, ObjectId, Stream};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;

@@ -102,8 +102,9 @@ pub fn push_chunk(
             if let Some(sr) = payload
                 .get("sampleRate")
                 .and_then(serde_json::Value::as_u64)
+                .and_then(|v| u32::try_from(v).ok())
             {
-                guard.sample_rate = (sr as u32).max(8_000);
+                guard.sample_rate = sr.max(8_000);
             }
             guard.pcm.extend_from_slice(&bytes);
             let should_flush = guard.pcm.len() >= PCM_FLUSH_BYTES;

@@ -1,6 +1,11 @@
 //! Crash capture: panic hook, unclean-exit marker, `WebView2` process failure.
 //! Breadcrumbs from #356 live in the sibling module.
 
+#![allow(
+    clippy::needless_pass_by_value,
+    reason = "Diagnostics helpers accept owned paths and handles from setup and logging hooks."
+)]
+
 pub(crate) mod breadcrumbs;
 mod bundle;
 mod crash;

@@ -1,6 +1,14 @@
 //! Sibling `name.reach.pdf` with embedded `reach-annotations.json`.
 //! Never writes or deletes the original `name.pdf`.
 
+#![allow(
+    clippy::cast_precision_loss,
+    clippy::cast_possible_truncation,
+    clippy::cast_possible_wrap,
+    clippy::unnecessary_wraps,
+    reason = "Reach PDF layout maps between PDF points and logical pixels."
+)]
+
 use lopdf::{dictionary, Document, Object, ObjectId, Stream};
 use serde::Serialize;
 use std::fs;

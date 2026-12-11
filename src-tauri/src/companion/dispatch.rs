@@ -121,32 +121,24 @@ pub fn handle_message(app: &AppHandle, db: &Database, env: &Envelope) -> Vec<Env
             }
         }
         "mouse.moveRel" => {
-            let dx = env
-                .payload
-                .get("dx")
-                .and_then(serde_json::Value::as_i64)
-                .unwrap_or(0) as i32;
-            let dy = env
-                .payload
-                .get("dy")
-                .and_then(serde_json::Value::as_i64)
-                .unwrap_or(0) as i32;
+            let (dx, dy) = match mouse_move_rel_coords(&env.payload) {
+                Ok(coords) => coords,
+                Err(message) => {
+                    return vec![Envelope::error(id, "bad_payload", message)];
+                }
+            };
             match move_cursor_relative(dx, dy) {
                 Ok(()) => vec![Envelope::reply(id, "ok", serde_json::json!({}))],
                 Err(e) => vec![Envelope::error(id, "input_failed", e.to_string())],
             }
         }
         "mouse.moveAbs" => {
-            let x = env
-                .payload
-                .get("x")
-                .and_then(serde_json::Value::as_i64)
-                .unwrap_or(0) as i32;
-            let y = env
-                .payload
-                .get("y")
-                .and_then(serde_json::Value::as_i64)
-                .unwrap_or(0) as i32;
+            let (x, y) = match mouse_move_abs_coords(&env.payload) {
+                Ok(coords) => coords,
+                Err(message) => {
+                    return vec![Envelope::error(id, "bad_payload", message)];
+                }
+            };
             match move_cursor_absolute(x, y) {
                 Ok(()) => vec![Envelope::reply(id, "ok", serde_json::json!({}))],
                 Err(e) => vec![Envelope::error(id, "input_failed", e.to_string())],
@@ -168,11 +160,10 @@ pub fn handle_message(app: &AppHandle, db: &Database, env: &Envelope) -> Vec<Env
             Err(e) => vec![Envelope::error(id, "input_failed", e.to_string())],
         },
         "mouse.scroll" => {
-            let delta = env
-                .payload
-                .get("delta")
-                .and_then(serde_json::Value::as_i64)
-                .unwrap_or(0) as i32;
+            let delta = match payload_i32(&env.payload, "delta") {
+                Ok(value) => value,
+                Err(message) => return vec![Envelope::error(id, "bad_payload", message)],
+            };
             let horizontal = env
                 .payload
                 .get("horizontal")
@@ -251,11 +242,7 @@ pub fn handle_message(app: &AppHandle, db: &Database, env: &Envelope) -> Vec<Env
                 .get("language")
                 .and_then(|v| v.as_str())
                 .unwrap_or("en");
-            let sample_rate = env
-                .payload
-                .get("sampleRate")
-                .and_then(serde_json::Value::as_u64)
-                .map(|v| v as u32);
+            let sample_rate = optional_payload_u32(&env.payload, "sampleRate");
             match super::dictation::start(language, sample_rate, db) {
                 Ok(payload) => vec![Envelope::reply(id, "dictation.started", payload)],
                 Err(e) => vec![Envelope::error(id, "dictation_failed", e)],
@@ -376,19 +363,13 @@ mod payload_range_tests {
     #[test]
     fn payload_i32_rejects_dx_out_of_range() {
         let payload = serde_json::json!({ "dx": overflow_i64(), "dy": 0 });
-        assert_eq!(
-            payload_i32(&payload, "dx").unwrap_err(),
-            "dx out of range"
-        );
+        assert_eq!(payload_i32(&payload, "dx").unwrap_err(), "dx out of range");
     }
 
     #[test]
     fn payload_i32_rejects_negative_dy_out_of_range() {
         let payload = serde_json::json!({ "dx": 0, "dy": i64::from(i32::MIN) - 1 });
-        assert_eq!(
-            payload_i32(&payload, "dy").unwrap_err(),
-            "dy out of range"
-        );
+        assert_eq!(payload_i32(&payload, "dy").unwrap_err(), "dy out of range");
     }
 
     #[test]

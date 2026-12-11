@@ -1,3 +1,12 @@
+#![allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::cast_possible_wrap,
+    clippy::cast_precision_loss,
+    clippy::needless_pass_by_value,
+    reason = "Tauri command handlers are invoked with owned AppHandle/State params from the runtime."
+)]
+
 use serde::Serialize;
 
 pub mod files;

@@ -1,5 +1,10 @@
 //! Local companion bridge: QR pairing, WebSocket auth/session, protocol dispatch.
 
+#![allow(
+    clippy::needless_pass_by_value,
+    reason = "Companion Tauri command handlers receive owned State from the runtime."
+)]
+
 mod auth;
 mod dictation;
 mod dispatch;

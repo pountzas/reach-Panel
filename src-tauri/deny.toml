@@ -9,7 +9,7 @@ targets = [
 
 [advisories]
 ignore = [
-    # chrono unmaintained advisory; dependency updates are tracked in security.yml cargo audit.
+    # chrono unmaintained (no fixed release); tracked in https://github.com/pountzas/reach-Panel/issues/476
     "RUSTSEC-2026-0543",
 ]
 

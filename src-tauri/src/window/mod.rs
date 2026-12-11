@@ -1,3 +1,12 @@
+#![allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::cast_possible_wrap,
+    clippy::cast_precision_loss,
+    clippy::needless_pass_by_value,
+    reason = "Win32 monitor, taskbar, and HWND APIs use platform integer widths."
+)]
+
 use serde::Serialize;
 
 #[derive(Debug, Clone, Serialize)]
