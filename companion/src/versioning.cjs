@@ -1,6 +1,6 @@
 "use strict";
 
-const VERSION = "0.5.4";
+const VERSION = "0.5.5";
 
 function androidVersionCode(version) {
   const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
