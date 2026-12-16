@@ -27,6 +27,12 @@ describe("build.yml PR checks", () => {
     expect(yaml).toContain("cargo test --locked");
   });
 
+  it("runs on pushes to dev so a bad combination of PRs turns dev red", () => {
+    const push = yaml.match(/^ {2}push:\r?\n((?: {4}.*\r?\n?)+)/m);
+    expect(push?.[1]).toMatch(/branches:\s*\[[^\]]*\bdev\b/);
+    expect(push?.[1]).not.toMatch(/\bmain\b/);
+  });
+
   it("uses Node 22 in every job", () => {
     const setupNodeBlocks = yaml.split(
       /uses:\s*actions\/setup-node@[0-9a-f]{40}/,
