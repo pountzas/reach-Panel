@@ -271,8 +271,8 @@ jobs:
 
               secret = os.environ.get("REVIEWER_WEBHOOK_SECRET") or ""
               if not secret:
-                  print("::warning::REVIEWER_WEBHOOK_SECRET is not set; skipping Reviewer notify")
-                  return 0
+                  print("::error::REVIEWER_WEBHOOK_SECRET is not set; Reviewer was not notified")
+                  return 1
 
               payload = {
                   "event": "review-gate",
@@ -307,8 +307,14 @@ jobs:
           body_file="$(mktemp)"
           trap 'rm -f "$helper_py" "$body_file"' EXIT
           export GATE_BODY_FILE="$body_file"
-          verdict="$(python3 "$helper_py")"
+          # Keep the verdict output even when the helper exits non-zero, so its
+          # ::error:: line (for example a missing REVIEWER_WEBHOOK_SECRET) is logged.
+          py_rc=0
+          verdict="$(python3 "$helper_py")" || py_rc=$?
           printf '%s\n' "$verdict"
+          if [ "$py_rc" -ne 0 ]; then
+            exit "$py_rc"
+          fi
 
           # python prints the SKIP/WAIT/FAIL/REVIEW line first; a REVIEW payload is
           # written to GATE_BODY_FILE only when posting is possible.
@@ -317,16 +323,49 @@ jobs:
           fi
 
           if [ -z "${REVIEWER_WEBHOOK_SECRET:-}" ]; then
-            echo "::warning::REVIEWER_WEBHOOK_SECRET is not set; skipping Reviewer notify"
-            exit 0
+            echo "::error::REVIEWER_WEBHOOK_SECRET is not set; Reviewer was not notified"
+            exit 1
           fi
 
           sig="$(openssl dgst -sha256 -hmac "$REVIEWER_WEBHOOK_SECRET" "$body_file" | awk '{print $NF}')"
 
-          curl --fail-with-body --max-time 30 -sS \
+          resp_file="$(mktemp)"
+          trap 'rm -f "$helper_py" "$body_file" "$resp_file"' EXIT
+
+          # Record the HTTP status instead of trusting curl's exit code alone, so any
+          # non-2xx response (for example 401 from a wrong REVIEWER_WEBHOOK_SECRET) fails
+          # the job with a clear message. The secret is only passed to curl, never printed.
+          curl_rc=0
+          http_code="$(curl --max-time 30 -sS \
+            -o "$resp_file" \
+            -w '%{http_code}' \
             -X POST \
             -H "Content-Type: application/json" \
             -H "X-Hub-Signature-256: sha256=${sig}" \
             -H "Authorization: Bearer ${REVIEWER_WEBHOOK_SECRET}" \
             --data-binary @"$body_file" \
-            "$WEBHOOK_URL"
+            "$WEBHOOK_URL")" || curl_rc=$?
+
+          if [ "$curl_rc" -ne 0 ]; then
+            echo "::error::Review gate could not POST to the Reviewer webhook (curl exit ${curl_rc}). Reviewer was not notified."
+            exit 1
+          fi
+
+          case "$http_code" in
+            2??)
+              cat "$resp_file"
+              echo
+              ;;
+            401|403)
+              echo "::error::Reviewer webhook returned HTTP ${http_code}. REVIEWER_WEBHOOK_SECRET is wrong or lacks the scope for this webhook (secret mismatch). Reviewer was not notified."
+              cat "$resp_file"
+              echo
+              exit 1
+              ;;
+            *)
+              echo "::error::Reviewer webhook returned HTTP ${http_code}, not a 2xx status. Reviewer was not notified."
+              cat "$resp_file"
+              echo
+              exit 1
+              ;;
+          esac
