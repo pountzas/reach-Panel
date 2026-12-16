@@ -81,29 +81,49 @@ const GH_STUB = [
   '',
 ].join('\n')
 
-// Fake curl: honours -o and -w like the real one; --fail exits 22 on HTTP errors.
+// Fake curl: honours -o/-w; with --retry replays conn-then-ok like curl retries connrefused.
 const CURL_STUB = [
   '#!/usr/bin/env bash',
-  'out=""; fmt=""; prev=""; fail=0',
+  'out=""; fmt=""; prev=""; fail=0; retry=0; retry_delay=0; connrefused=0',
   'for a in "$@"; do',
   '  [ "$prev" = "-o" ] && out="$a"',
   '  [ "$prev" = "-w" ] && fmt="$a"',
-  '  case "$a" in --fail|--fail-with-body|-f) fail=1 ;; esac',
+  '  [ "$prev" = "--retry" ] && retry="$a"',
+  '  [ "$prev" = "--retry-delay" ] && retry_delay="$a"',
+  '  case "$a" in --fail|--fail-with-body|-f) fail=1 ;; --retry-connrefused) connrefused=1 ;; esac',
   '  prev="$a"',
   'done',
-  'emit() { if [ -n "$out" ]; then printf \'%s\' "$1" > "$out"; else printf \'%s\' "$1"; fi; [ -n "$fmt" ] && printf \'%s\' "$2"; }',
-  'case "$SCENARIO" in',
-  '  ok) emit \'{"success":true,"runUuid":"stub"}\' 200; exit 0 ;;',
-  '  401) emit \'{"code":"error","message":"Invalid API key"}\' 401; [ "$fail" = 1 ] && exit 22; exit 0 ;;',
-  '  403) emit \'{"code":"forbidden","message":"scope denied"}\' 403; [ "$fail" = 1 ] && exit 22; exit 0 ;;',
-  '  500) emit \'internal error\' 500; [ "$fail" = 1 ] && exit 22; exit 0 ;;',
-  '  netfail) emit \'\' 000; exit 7 ;;',
-  '  conn-then-ok)',
-  '    n=0; [ -n "${CURL_ATTEMPT_FILE:-}" ] && [ -f "$CURL_ATTEMPT_FILE" ] && n=$(cat "$CURL_ATTEMPT_FILE")',
-  '    n=$((n + 1)); [ -n "${CURL_ATTEMPT_FILE:-}" ] && echo "$n" > "$CURL_ATTEMPT_FILE"',
-  '    if [ "$n" -le 1 ]; then emit \'\' 000; exit 7; fi',
-  '    emit \'{"success":true,"runUuid":"stub"}\' 200; exit 0 ;;',
-  'esac',
+  'http_out=""; emit() { if [ -n "$out" ]; then printf \'%s\' "$1" > "$out"; else printf \'%s\' "$1"; fi; http_out="$2"; }',
+  'finish() { [ -n "$fmt" ] && [ -n "$http_out" ] && printf \'%s\' "$http_out"; }',
+  'attempt_conn_then_ok() {',
+  '  local n=0',
+  '  [ -n "${CURL_ATTEMPT_FILE:-}" ] && [ -f "$CURL_ATTEMPT_FILE" ] && n=$(cat "$CURL_ATTEMPT_FILE")',
+  '  n=$((n + 1)); [ -n "${CURL_ATTEMPT_FILE:-}" ] && echo "$n" > "$CURL_ATTEMPT_FILE"',
+  '  if [ "$n" -le 1 ]; then emit \'\' 000; return 7; fi',
+  '  emit \'{"success":true,"runUuid":"stub"}\' 200; return 0',
+  '}',
+  'run_once() {',
+  '  case "$SCENARIO" in',
+  '    ok) emit \'{"success":true,"runUuid":"stub"}\' 200; return 0 ;;',
+  '    401) emit \'{"code":"error","message":"Invalid API key"}\' 401; [ "$fail" = 1 ] && return 22; return 0 ;;',
+  '    403) emit \'{"code":"forbidden","message":"scope denied"}\' 403; [ "$fail" = 1 ] && return 22; return 0 ;;',
+  '    500) emit \'internal error\' 500; [ "$fail" = 1 ] && return 22; return 0 ;;',
+  '    netfail) emit \'\' 000; return 7 ;;',
+  '    conn-then-ok) attempt_conn_then_ok ;;',
+  '    *) return 1 ;;',
+  '  esac',
+  '}',
+  'if [ "$SCENARIO" = "conn-then-ok" ] && [ "$retry" -gt 0 ] && [ "$connrefused" = 1 ]; then',
+  '  i=0; rc=7',
+  '  while [ "$i" -le "$retry" ]; do',
+  '    rc=0; run_once || rc=$?',
+  '    [ "$rc" -eq 0 ] && finish && exit 0',
+  '  i=$((i + 1))',
+  '  [ "$i" -le "$retry" ] && sleep "$retry_delay"',
+  '  done',
+  '  finish; exit "$rc"',
+  'fi',
+  'run_once; rc=$?; finish; exit "$rc"',
   '',
 ].join('\n')
 
@@ -119,7 +139,7 @@ function runGate(
     writeFileSync(ghPrFile, ghPrJson)
     writeFileSync(join(stubBin, 'gh'), GH_STUB)
     writeFileSync(join(stubBin, 'curl'), CURL_STUB)
-    const curlAttemptFile = join(dir, 'curl-attempts.txt')
+    const curlAttemptFile = 'curl-attempts.txt'
     if (process.platform === 'win32') {
       const ghCmd = [
         '@echo off',
@@ -165,13 +185,14 @@ function runGate(
         : bashPath(stubBin)
     const res = spawnSync(bashExecutable(), ['--noprofile', '--norc', '-e', '-o', 'pipefail', join(dir, 'step.sh')], {
       encoding: 'utf8',
+      cwd: dir,
       env: {
         ...process.env,
         PATH: pathEnv,
         // Keep Windows PATH segments for stub gh.cmd when Git Bash invokes Windows Python.
         ...(process.platform === 'win32' ? { MSYS2_PATH_TYPE: 'inherit' } : {}),
         SCENARIO: scenario,
-        GH_PR_JSON_FILE: ghPrFile,
+        GH_PR_JSON_FILE: process.platform === 'win32' ? toMsysPath(ghPrFile) : ghPrFile,
         CURL_ATTEMPT_FILE: curlAttemptFile,
         REPO: 'pountzas/stub',
         EVENT_NAME: 'pull_request',
@@ -248,6 +269,6 @@ test('review gate POST uses curl retry for transient connection refused', () => 
 
 test('review gate succeeds when curl retries after a connection refused blip', () => {
   const { code, output } = runGate('conn-then-ok')
-  assert.equal(code, 0, 'curl --retry should recover from the first connection refused')
+  assert.equal(code, 0, `curl --retry should recover from the first connection refused.\n${output}`)
   assert.match(output, /"success":true/)
 })
