@@ -63,10 +63,18 @@ function runScript() {
   return body.join('\n')
 }
 
+const GH_PR_REVIEW =
+  '{"author":{"login":"pountzas"},"isDraft":false,"state":"OPEN","baseRefName":"dev","headRefName":"feat/x","headRefOid":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","reviews":[],"statusCheckRollup":[{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"SUCCESS"}]}'
+
+const GH_PR_WAIT_IN_PROGRESS =
+  '{"author":{"login":"pountzas"},"isDraft":false,"state":"OPEN","baseRefName":"dev","headRefName":"feat/x","headRefOid":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","reviews":[],"statusCheckRollup":[{"__typename":"CheckRun","name":"build","status":"IN_PROGRESS"}]}'
+
 const GH_STUB = [
   '#!/usr/bin/env bash',
   'if [ "$1" = "pr" ] && [ "$2" = "view" ]; then',
-  '  echo \'{"author":{"login":"pountzas"},"isDraft":false,"state":"OPEN","baseRefName":"dev","headRefName":"feat/x","headRefOid":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","reviews":[],"statusCheckRollup":[{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"SUCCESS"}]}\'',
+  '  if [ -n "${GH_PR_JSON_FILE:-}" ] && [ -f "$GH_PR_JSON_FILE" ]; then cat "$GH_PR_JSON_FILE"; else',
+  `    echo '${GH_PR_REVIEW}'`,
+  '  fi',
   '  exit 0',
   'fi',
   'exit 1',
@@ -87,25 +95,36 @@ const CURL_STUB = [
   'case "$SCENARIO" in',
   '  ok) emit \'{"success":true,"runUuid":"stub"}\' 200; exit 0 ;;',
   '  401) emit \'{"code":"error","message":"Invalid API key"}\' 401; [ "$fail" = 1 ] && exit 22; exit 0 ;;',
+  '  403) emit \'{"code":"forbidden","message":"scope denied"}\' 403; [ "$fail" = 1 ] && exit 22; exit 0 ;;',
   '  500) emit \'internal error\' 500; [ "$fail" = 1 ] && exit 22; exit 0 ;;',
   '  netfail) emit \'\' 000; exit 7 ;;',
+  '  conn-then-ok)',
+  '    n=0; [ -n "${CURL_ATTEMPT_FILE:-}" ] && [ -f "$CURL_ATTEMPT_FILE" ] && n=$(cat "$CURL_ATTEMPT_FILE")',
+  '    n=$((n + 1)); [ -n "${CURL_ATTEMPT_FILE:-}" ] && echo "$n" > "$CURL_ATTEMPT_FILE"',
+  '    if [ "$n" -le 1 ]; then emit \'\' 000; exit 7; fi',
+  '    emit \'{"success":true,"runUuid":"stub"}\' 200; exit 0 ;;',
   'esac',
   '',
 ].join('\n')
 
-function runGate(scenario, { secret = STUB_SECRET } = {}) {
+function runGate(
+  scenario,
+  { secret = STUB_SECRET, ghPrJson = GH_PR_REVIEW, expectOutput = /REVIEW first/ } = {},
+) {
   const dir = mkdtempSync(join(tmpdir(), 'review-gate-test-'))
   try {
     const stubBin = join(dir, 'bin')
     mkdirSync(stubBin)
+    const ghPrFile = join(dir, 'gh-pr.json')
+    writeFileSync(ghPrFile, ghPrJson)
     writeFileSync(join(stubBin, 'gh'), GH_STUB)
     writeFileSync(join(stubBin, 'curl'), CURL_STUB)
+    const curlAttemptFile = join(dir, 'curl-attempts.txt')
     if (process.platform === 'win32') {
-      // Windows Python resolves gh via PATHEXT (.cmd/.exe), not the bash stub above.
       const ghCmd = [
         '@echo off',
         'if "%1"=="pr" if "%2"=="view" (',
-        '  echo {"author":{"login":"pountzas"},"isDraft":false,"state":"OPEN","baseRefName":"dev","headRefName":"feat/x","headRefOid":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","reviews":[],"statusCheckRollup":[{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"SUCCESS"}]}',
+        `  type "${ghPrFile.replace(/\//g, '\\')}"`,
         '  exit /b 0',
         ')',
         'exit /b 1',
@@ -152,6 +171,8 @@ function runGate(scenario, { secret = STUB_SECRET } = {}) {
         // Keep Windows PATH segments for stub gh.cmd when Git Bash invokes Windows Python.
         ...(process.platform === 'win32' ? { MSYS2_PATH_TYPE: 'inherit' } : {}),
         SCENARIO: scenario,
+        GH_PR_JSON_FILE: ghPrFile,
+        CURL_ATTEMPT_FILE: curlAttemptFile,
         REPO: 'pountzas/stub',
         EVENT_NAME: 'pull_request',
         EVENT_ACTION: 'synchronize',
@@ -162,7 +183,7 @@ function runGate(scenario, { secret = STUB_SECRET } = {}) {
       },
     })
     const output = String(res.stdout) + String(res.stderr)
-    assert.match(output, /REVIEW first/, 'stub PR should reach a REVIEW first verdict')
+    assert.match(output, expectOutput)
     assert.ok(!output.includes(STUB_SECRET), 'the webhook secret must never be printed')
     return { code: res.status, output }
   } finally {
@@ -194,8 +215,39 @@ test('review gate fails loudly when the webhook cannot be reached', () => {
   assert.match(output, /::error::.*Reviewer webhook/)
 })
 
-test('review gate fails loudly when REVIEWER_WEBHOOK_SECRET is not set', () => {
+test('review gate fails loudly when REVIEWER_WEBHOOK_SECRET is not set on REVIEW', () => {
   const { code, output } = runGate('ok', { secret: '' })
   assert.notEqual(code, 0, 'a missing secret must fail the job instead of skipping silently')
   assert.match(output, /::error::REVIEWER_WEBHOOK_SECRET is not set/)
+})
+
+test('WAIT with checks IN_PROGRESS exits 0 without secret or ::error::', () => {
+  const { code, output } = runGate('ok', {
+    secret: '',
+    ghPrJson: GH_PR_WAIT_IN_PROGRESS,
+    expectOutput: /^WAIT build/m,
+  })
+  assert.equal(code, 0)
+  assert.doesNotMatch(output, /::error::/)
+})
+
+test('review gate fails loudly when the webhook returns 403 (forbidden scope)', () => {
+  const { code, output } = runGate('403')
+  assert.notEqual(code, 0)
+  assert.match(output, /::error::.*HTTP 403/)
+  assert.match(output, /::error::.*REVIEWER_WEBHOOK_SECRET/)
+})
+
+test('review gate POST uses curl retry for transient connection refused', () => {
+  assert.match(
+    yaml,
+    /--retry 2 --retry-delay 5 --retry-connrefused/,
+    'review-gate.yml must pass curl retry flags on the Reviewer POST',
+  )
+})
+
+test('review gate succeeds when curl retries after a connection refused blip', () => {
+  const { code, output } = runGate('conn-then-ok')
+  assert.equal(code, 0, 'curl --retry should recover from the first connection refused')
+  assert.match(output, /"success":true/)
 })
