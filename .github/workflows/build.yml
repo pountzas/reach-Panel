@@ -3,6 +3,9 @@ name: Build
 on:
   pull_request:
     branches: [main, dev]
+  # Run Build after every merge into dev so a bad combination of PRs turns dev red right away.
+  push:
+    branches: [dev]
 
 jobs:
   check-companion:
