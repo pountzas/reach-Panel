@@ -4,13 +4,50 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, chmodSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, join, delimiter as pathDelimiter } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const yaml = readFileSync(join(here, 'review-gate.yml'), 'utf8')
 const STUB_SECRET = 'stub-secret-value-not-real'
+
+function bashExecutable() {
+  if (process.platform !== 'win32') return 'bash'
+  const candidates = [
+    process.env.BASH_EXE,
+    'C:\\Program Files\\Git\\bin\\bash.exe',
+    'C:\\Program Files\\Git\\usr\\bin\\bash.exe',
+  ].filter(Boolean)
+  for (const candidate of candidates) {
+    try {
+      if (spawnSync(candidate, ['--version'], { encoding: 'utf8' }).status === 0) return candidate
+    } catch {
+      // try next candidate
+    }
+  }
+  return 'bash'
+}
+
+/** Git Bash on Windows needs MSYS paths and ':' separators in PATH. */
+function toMsysPath(segment) {
+  return segment.replace(/\\/g, '/').replace(/^([A-Za-z]):/, (_, drive) => `/${drive.toLowerCase()}`)
+}
+
+function bashPath(...leading) {
+  const parts = leading.filter(Boolean).map((p) => toMsysPath(p))
+  for (const segment of (process.env.PATH ?? '').split(pathDelimiter)) {
+    if (segment) parts.push(toMsysPath(segment))
+  }
+  return parts.join(':')
+}
+
+function resolvePython3ForBash() {
+  if (process.platform !== 'win32') return null
+  const r = spawnSync('where.exe', ['python'], { encoding: 'utf8' })
+  const line = r.stdout?.split(/\r?\n/).find((entry) => entry && !/WindowsApps/i.test(entry))
+  return line?.trim() ?? null
+}
 
 // Pull the single "run: |" block out of the workflow and strip its indentation.
 function runScript() {
@@ -59,17 +96,61 @@ const CURL_STUB = [
 function runGate(scenario, { secret = STUB_SECRET } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'review-gate-test-'))
   try {
-    mkdirSync(join(dir, 'bin'))
-    writeFileSync(join(dir, 'bin', 'gh'), GH_STUB)
-    writeFileSync(join(dir, 'bin', 'curl'), CURL_STUB)
-    chmodSync(join(dir, 'bin', 'gh'), 0o755)
-    chmodSync(join(dir, 'bin', 'curl'), 0o755)
-    writeFileSync(join(dir, 'step.sh'), runScript())
-    const res = spawnSync('bash', ['--noprofile', '--norc', '-e', '-o', 'pipefail', join(dir, 'step.sh')], {
+    const stubBin = join(dir, 'bin')
+    mkdirSync(stubBin)
+    writeFileSync(join(stubBin, 'gh'), GH_STUB)
+    writeFileSync(join(stubBin, 'curl'), CURL_STUB)
+    if (process.platform === 'win32') {
+      // Windows Python resolves gh via PATHEXT (.cmd/.exe), not the bash stub above.
+      const ghCmd = [
+        '@echo off',
+        'if "%1"=="pr" if "%2"=="view" (',
+        '  echo {"author":{"login":"pountzas"},"isDraft":false,"state":"OPEN","baseRefName":"dev","headRefName":"feat/x","headRefOid":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","reviews":[],"statusCheckRollup":[{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"SUCCESS"}]}',
+        '  exit /b 0',
+        ')',
+        'exit /b 1',
+        '',
+      ].join('\r\n')
+      writeFileSync(join(stubBin, 'gh.cmd'), ghCmd)
+    }
+    const python3 = resolvePython3ForBash()
+    if (python3) {
+      writeFileSync(
+        join(stubBin, 'python3'),
+        `#!/usr/bin/env bash\nexec '${toMsysPath(python3)}' "$@"\n`,
+      )
+      chmodSync(join(stubBin, 'python3'), 0o755)
+    }
+    chmodSync(join(stubBin, 'gh'), 0o755)
+    chmodSync(join(stubBin, 'curl'), 0o755)
+    let script = runScript()
+    if (process.platform === 'win32') {
+      const ghCmd = join(stubBin, 'gh.cmd').replace(/\\/g, '/')
+      const curlStub = join(stubBin, 'curl').replace(/\\/g, '/')
+      script = script.replaceAll('["gh",', `["${ghCmd}",`)
+      // mingw64 curl.exe wins over the extensionless bash stub; force the stub for SCENARIO tests.
+      script = `curl() { '${curlStub}' "$@"; }\nexport -f curl\n\n${script}`
+    }
+    writeFileSync(join(dir, 'step.sh'), script)
+    const pathEnv =
+      process.platform === 'win32'
+        ? [
+            stubBin,
+            'C:\\Program Files\\Git\\usr\\bin',
+            'C:\\Program Files\\Git\\mingw64\\bin',
+            'C:\\Program Files\\Git\\bin',
+            process.env.SystemRoot ? join(process.env.SystemRoot, 'System32') : '',
+          ]
+            .filter(Boolean)
+            .join(pathDelimiter)
+        : bashPath(stubBin)
+    const res = spawnSync(bashExecutable(), ['--noprofile', '--norc', '-e', '-o', 'pipefail', join(dir, 'step.sh')], {
       encoding: 'utf8',
       env: {
         ...process.env,
-        PATH: join(dir, 'bin') + ':' + process.env.PATH,
+        PATH: pathEnv,
+        // Keep Windows PATH segments for stub gh.cmd when Git Bash invokes Windows Python.
+        ...(process.platform === 'win32' ? { MSYS2_PATH_TYPE: 'inherit' } : {}),
         SCENARIO: scenario,
         REPO: 'pountzas/stub',
         EVENT_NAME: 'pull_request',
