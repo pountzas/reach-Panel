@@ -3,7 +3,7 @@ export function firstNonemptyLine(body) {
   if (body == null || typeof body !== 'string') return ''
   for (const line of body.split(/\r?\n/)) {
     const trimmed = line.trim()
-    if (trimmed) return trimmed
+    if (trimmed) return trimmed.replace(/^[*_ ]+/, '')
   }
   return ''
 }
