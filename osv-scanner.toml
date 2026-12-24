@@ -44,3 +44,33 @@ reason = "css-what selector delimiter re-emit; fixed in 8.1.0 only. Same css-sel
 id = "GHSA-9j36-46c5-8qff"
 effectiveUntil = 2027-02-17
 reason = "css-what stringify stack overflow; fixed in 8.1.0 only. Same css-select 5 / react-native-svg 15 constraint as GHSA-2xp8-p559-r942."
+
+[[IgnoredVulns]]
+id = "GHSA-42h4-gpjh-8xhf"
+effectiveUntil = 2027-02-17
+reason = "domutils 4.x fixes; css-select ^5 (react-native-svg 15) requires domutils ^3. Same css-select 5 / react-native-svg 15 constraint as GHSA-2xp8-p559-r942."
+
+[[IgnoredVulns]]
+id = "GHSA-5pwf-qwq7-cwxj"
+effectiveUntil = 2027-02-17
+reason = "domutils 4.x fixes; same css-select 5 / react-native-svg 15 constraint as GHSA-2xp8-p559-r942."
+
+[[IgnoredVulns]]
+id = "GHSA-67qx-9g9r-35qr"
+effectiveUntil = 2027-02-17
+reason = "domutils 4.x fixes; same css-select 5 / react-native-svg 15 constraint as GHSA-2xp8-p559-r942."
+
+[[IgnoredVulns]]
+id = "GHSA-f3vc-4w2g-4762"
+effectiveUntil = 2027-02-17
+reason = "domutils 4.x fixes; same css-select 5 / react-native-svg 15 constraint as GHSA-2xp8-p559-r942."
+
+[[IgnoredVulns]]
+id = "GHSA-pvqx-4ghw-x6gp"
+effectiveUntil = 2027-02-17
+reason = "domutils 4.x fixes; same css-select 5 / react-native-svg 15 constraint as GHSA-2xp8-p559-r942."
+
+[[IgnoredVulns]]
+id = "GHSA-qx47-vpjg-465w"
+effectiveUntil = 2027-02-17
+reason = "domutils 4.x fixes; same css-select 5 / react-native-svg 15 constraint as GHSA-2xp8-p559-r942."

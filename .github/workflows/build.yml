@@ -3,6 +3,9 @@ name: Build
 on:
   pull_request:
     branches: [main, dev]
+  # Run Build after every merge into dev so a bad combination of PRs turns dev red right away.
+  push:
+    branches: [dev]
 
 jobs:
   check-companion:
@@ -94,7 +97,7 @@ jobs:
         run: cargo clippy --locked --all-targets -- -D warnings
 
       - name: Install cargo-deny
-        uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
+        uses: taiki-e/install-action@17db32337b3715288dea8304bf85edea507ed2df # v2.91.4
         with:
           tool: cargo-deny
 

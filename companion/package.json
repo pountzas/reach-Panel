@@ -4,10 +4,10 @@
   "main": "index.ts",
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",
-    "expo": "~58.1.2",
+    "expo": "~58.1.5",
     "expo-asset": "~58.0.21",
     "expo-audio": "~58.0.12",
-    "expo-camera": "~58.0.14",
+    "expo-camera": "~58.0.15",
     "expo-device": "~58.0.5",
     "expo-file-system": "~58.0.17",
     "expo-navigation-bar": "~58.0.4",
@@ -21,11 +21,11 @@
     "svg-flags": "^1.1.1"
   },
   "devDependencies": {
-    "@pountzas/eslint-config": "^1.1.0",
+    "@pountzas/eslint-config": "^1.2.0",
+    "@testing-library/react": "^16.3.0",
     "@types/react": "~19.3.0",
     "@vercel/blob": "^2.0.0",
     "eslint": "^9.39.5",
-    "@testing-library/react": "^16.3.0",
     "expo-doctor": "^1.21.9",
     "happy-dom": "^21.0.4",
     "react-dom": "19.3.0",
