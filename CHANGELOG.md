@@ -11,6 +11,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Rename Normal mode user-facing label to Standard (#426).
 
+## 0.20.5 (2026-12-24)
+
+## What's Changed
+* chore(companion): bump @pountzas/eslint-config to ^1.2.0 by @pountzas in https://github.com/pountzas/reach-Panel/pull/489
+* chore(deps-dev): bump @pountzas/eslint-config to ^1.2.0 by @pountzas in https://github.com/pountzas/reach-Panel/pull/490
+* fix(companion): align Expo SDK 58 deps and refresh semver lockfiles by @pountzas in https://github.com/pountzas/reach-Panel/pull/497
+* ci: fail review gate loudly on Reviewer webhook errors by @pountzas in https://github.com/pountzas/reach-Panel/pull/496
+* ci: run Build on pushes to dev by @pountzas in https://github.com/pountzas/reach-Panel/pull/495
+* ci: forward Reviewer verdict reviews to Coder webhook by @pountzas in https://github.com/pountzas/reach-Panel/pull/500
+* chore(deps): bump the npm-minor-and-patch group across 1 directory with 9 updates by @dependabot[bot] in https://github.com/pountzas/reach-Panel/pull/494
+* chore(deps): bump the actions-minor-and-patch group across 1 directory with 4 updates by @dependabot[bot] in https://github.com/pountzas/reach-Panel/pull/499
+* chore(deps): bump the cargo-minor-and-patch group across 1 directory with 7 updates by @dependabot[bot] in https://github.com/pountzas/reach-Panel/pull/498
+* chore: promote dev to main by @pountzas in https://github.com/pountzas/reach-Panel/pull/503
+* ci: fix review-gate and verdict-forwarder CodeRabbit findings by @pountzas in https://github.com/pountzas/reach-Panel/pull/504
+
+
+**Full Changelog**: https://github.com/pountzas/reach-Panel/compare/v0.20.4...v0.20.5
+
 ## 0.20.4 (2026-12-11)
 
 **Full Changelog**: https://github.com/pountzas/reach-Panel/compare/v0.20.3...v0.20.4
