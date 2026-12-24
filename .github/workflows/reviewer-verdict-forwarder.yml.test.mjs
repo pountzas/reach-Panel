@@ -49,3 +49,8 @@ test('workflow uses repo variable and secret without logging the secret', () => 
 test('firstNonemptyLine skips blank lines', () => {
   assert.equal(firstNonemptyLine('\n\n  hello  \nworld'), 'hello')
 })
+
+test('firstNonemptyLine strips leading markdown emphasis before Reviewer check', () => {
+  assert.equal(firstNonemptyLine('**Reviewer**\nbody'), 'Reviewer**')
+  assert.equal(shouldForwardReview('**Reviewer**\nVerdict: WAIT', 'COMMENTED'), true)
+})
