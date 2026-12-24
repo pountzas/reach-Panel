@@ -22,7 +22,7 @@
     "format:check": "prettier --check \"src/**/*.{ts,tsx}\"",
     "ci": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run test:blob",
     "test": "vitest run",
-    "test:blob": "node --test scripts/upload-to-blob.test.mjs scripts/merge-downloads-latest.test.mjs scripts/blob-cleanup-lib.test.mjs companion/scripts/upload-apk-to-blob.test.mjs companion/scripts/bump-version.test.mjs .github/workflows/review-gate.yml.test.mjs"
+    "test:blob": "node --test scripts/upload-to-blob.test.mjs scripts/merge-downloads-latest.test.mjs scripts/blob-cleanup-lib.test.mjs companion/scripts/upload-apk-to-blob.test.mjs companion/scripts/bump-version.test.mjs .github/workflows/review-gate.yml.test.mjs .github/workflows/reviewer-verdict-forwarder.yml.test.mjs .github/workflows/reviewer-verdict-forwarder-post.test.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",
