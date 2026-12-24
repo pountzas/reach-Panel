@@ -49,6 +49,30 @@ test('post.mjs exits 0 when webhook URL or secret is missing', () => {
   assert.equal(missingSecret.status, 0)
 })
 
+test('post.mjs does not POST a verdict review from a non-Reviewer author', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'rvf-cap-'))
+  const capture = join(dir, 'capture.json')
+  const res = runPost(
+    {
+      MOCK_CAPTURE_FILE: capture,
+      MOCK_FETCH_MODE: 'ok',
+      WEBHOOK_URL: HTTPS_HOOK,
+      CODER_REVIEW_WEBHOOK_SECRET: STUB_SECRET,
+      REPO: 'pountzas/stub',
+      PR_NUMBER: '7',
+      REVIEW_ID: '42',
+      REVIEW_STATE: 'APPROVED',
+      REVIEW_AUTHOR: 'coderabbitai',
+      REVIEWER_LOGIN: 'pountzas',
+      HEAD_SHA: 'deadbeef',
+    },
+    { mockFetch: true },
+  )
+  assert.equal(res.status, 0)
+  assert.equal(existsSync(capture), false)
+  assert.match(res.stdout, /Skip:/)
+})
+
 test('post.mjs skip path does not POST', () => {
   const dir = mkdtempSync(join(tmpdir(), 'rvf-cap-'))
   const capture = join(dir, 'capture.json')
@@ -62,6 +86,7 @@ test('post.mjs skip path does not POST', () => {
       PR_NUMBER: '7',
       REVIEW_ID: '42',
       REVIEW_STATE: 'COMMENTED',
+      REVIEW_AUTHOR: 'pountzas',
       REVIEW_BODY_JSON: '"Looks fine"',
       HEAD_SHA: 'deadbeef',
     },
@@ -84,6 +109,7 @@ test('post.mjs does not POST for REVIEW_BODY_JSON null on COMMENTED', () => {
       PR_NUMBER: '7',
       REVIEW_ID: '42',
       REVIEW_STATE: 'COMMENTED',
+      REVIEW_AUTHOR: 'pountzas',
       REVIEW_BODY_JSON: 'null',
       HEAD_SHA: 'deadbeef',
     },
@@ -106,6 +132,7 @@ test('post.mjs forwards bold Reviewer header with signature headers', () => {
       PR_NUMBER: '500',
       REVIEW_ID: '6497402475',
       REVIEW_STATE: 'COMMENTED',
+      REVIEW_AUTHOR: 'pountzas',
       REVIEW_BODY_JSON: JSON.stringify('**Reviewer**\nVerdict: WAIT'),
       HEAD_SHA: '87d3f1a382cb28285439fdc07bb204900a012d8e',
     },
@@ -128,6 +155,30 @@ test('post.mjs forwards bold Reviewer header with signature headers', () => {
   assert.equal(recorded.headers['X-Hub-Signature-256'], expectedSig)
 })
 
+test('post.mjs exits 1 when the webhook returns a redirect', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'rvf-cap-'))
+  const capture = join(dir, 'capture.json')
+  const res = runPost(
+    {
+      MOCK_CAPTURE_FILE: capture,
+      MOCK_FETCH_MODE: 'redirect',
+      WEBHOOK_URL: HTTPS_HOOK,
+      CODER_REVIEW_WEBHOOK_SECRET: STUB_SECRET,
+      REPO: 'pountzas/stub',
+      PR_NUMBER: '3',
+      REVIEW_ID: '11',
+      REVIEW_STATE: 'APPROVED',
+      REVIEW_AUTHOR: 'pountzas',
+      HEAD_SHA: 'sha',
+    },
+    { mockFetch: true },
+  )
+  assert.notEqual(res.status, 0, 'a 301/302 must fail instead of following the redirect')
+  assert.match(res.stderr, /::error::.*HTTP 302/)
+  const recorded = JSON.parse(readFileSync(capture, 'utf8'))
+  assert.equal(recorded.redirect, 'manual')
+})
+
 test('post.mjs exits 1 on non-2xx webhook response', () => {
   const dir = mkdtempSync(join(tmpdir(), 'rvf-cap-'))
   const capture = join(dir, 'capture.json')
@@ -141,6 +192,7 @@ test('post.mjs exits 1 on non-2xx webhook response', () => {
       PR_NUMBER: '3',
       REVIEW_ID: '11',
       REVIEW_STATE: 'APPROVED',
+      REVIEW_AUTHOR: 'pountzas',
       HEAD_SHA: 'sha',
     },
     { mockFetch: true },
@@ -157,6 +209,7 @@ test('post.mjs rejects non-https webhook URL', () => {
     PR_NUMBER: '1',
     REVIEW_ID: '9',
     REVIEW_STATE: 'APPROVED',
+    REVIEW_AUTHOR: 'pountzas',
     HEAD_SHA: 'abc',
   })
   assert.notEqual(res.status, 0)
@@ -173,6 +226,7 @@ test('post.mjs annotates network fetch failures', () => {
       PR_NUMBER: '3',
       REVIEW_ID: '11',
       REVIEW_STATE: 'APPROVED',
+      REVIEW_AUTHOR: 'pountzas',
       HEAD_SHA: 'sha',
     },
     { mockFetch: true },

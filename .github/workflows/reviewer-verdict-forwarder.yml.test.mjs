@@ -46,6 +46,19 @@ test('workflow uses repo variable and secret without logging the secret', () => 
   assert.doesNotMatch(yaml, /set -x/)
 })
 
+test('workflow passes the review author and Reviewer login into the forwarder', () => {
+  assert.match(yaml, /REVIEW_AUTHOR:\s*\$\{\{\s*github\.event\.review\.user\.login\s*\}\}/)
+  assert.match(yaml, /REVIEWER_LOGIN:\s*pountzas/)
+})
+
+test('workflow header describes pull_request_review merge-ref activation', () => {
+  assert.doesNotMatch(
+    yaml,
+    /registered from the repository\s+default branch \(main\), so production forwarding starts after promotion to main/,
+  )
+  assert.match(yaml, /refs\/pull\/<n>\/merge|PR merge ref/)
+})
+
 test('firstNonemptyLine skips blank lines', () => {
   assert.equal(firstNonemptyLine('\n\n  hello  \nworld'), 'hello')
 })

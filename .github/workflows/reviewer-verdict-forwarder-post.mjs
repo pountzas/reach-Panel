@@ -57,6 +57,13 @@ export async function main() {
     process.exit(1)
   }
 
+  const reviewerLogin = (process.env.REVIEWER_LOGIN ?? 'pountzas').trim().toLowerCase()
+  const reviewAuthor = (process.env.REVIEW_AUTHOR ?? '').trim().toLowerCase()
+  if (!reviewAuthor || reviewAuthor !== reviewerLogin) {
+    console.log('Skip: review author is not the configured Reviewer login')
+    process.exit(0)
+  }
+
   if (!shouldForwardReview(reviewBody, state)) {
     console.log('Skip: review does not match verdict forward rules')
     process.exit(0)
@@ -87,6 +94,7 @@ export async function main() {
   try {
     response = await fetch(webhookUrl, {
       method: 'POST',
+      redirect: 'manual',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${secret}`,
