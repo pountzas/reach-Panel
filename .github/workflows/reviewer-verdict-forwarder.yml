@@ -1,0 +1,32 @@
+# Forwards real Reviewer verdict reviews to Coder's webhook. Empty-body COMMENTED
+# thread replies do not POST. pull_request_review is registered from the repository
+# default branch (main), so production forwarding starts after promotion to main.
+name: Reviewer verdict forwarder
+
+on:
+  pull_request_review:
+    types: [submitted]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  forward:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Forward verdict review
+        env:
+          WEBHOOK_URL: ${{ vars.CODER_REVIEW_WEBHOOK_URL }}
+          CODER_REVIEW_WEBHOOK_SECRET: ${{ secrets.CODER_REVIEW_WEBHOOK_SECRET }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REVIEW_ID: ${{ github.event.review.id }}
+          REVIEW_STATE: ${{ github.event.review.state }}
+          HEAD_SHA: ${{ github.event.review.commit_id }}
+          REVIEW_BODY_JSON: ${{ toJSON(github.event.review.body) }}
+        run: node .github/workflows/reviewer-verdict-forwarder-post.mjs
