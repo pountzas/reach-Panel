@@ -12,8 +12,11 @@ const here = dirname(fileURLToPath(import.meta.url))
 const yaml = readFileSync(join(here, 'review-gate.yml'), 'utf8')
 const STUB_SECRET = 'stub-secret-value-not-real'
 
+if (process.platform !== 'win32') {
+  throw new Error('review-gate.yml.test.mjs requires Windows and Git Bash')
+}
+
 function bashExecutable() {
-  if (process.platform !== 'win32') return 'bash'
   const candidates = [
     process.env.BASH_EXE,
     'C:\\Program Files\\Git\\bin\\bash.exe',
@@ -34,16 +37,7 @@ function toMsysPath(segment) {
   return segment.replace(/\\/g, '/').replace(/^([A-Za-z]):/, (_, drive) => `/${drive.toLowerCase()}`)
 }
 
-function bashPath(...leading) {
-  const parts = leading.filter(Boolean).map((p) => toMsysPath(p))
-  for (const segment of (process.env.PATH ?? '').split(pathDelimiter)) {
-    if (segment) parts.push(toMsysPath(segment))
-  }
-  return parts.join(':')
-}
-
 function resolvePython3ForBash() {
-  if (process.platform !== 'win32') return null
   const r = spawnSync('where.exe', ['python'], { encoding: 'utf8' })
   const line = r.stdout?.split(/\r?\n/).find((entry) => entry && !/WindowsApps/i.test(entry))
   return line?.trim() ?? null
@@ -81,26 +75,25 @@ const GH_STUB = [
   '',
 ].join('\n')
 
-// Fake curl: honours -o/-w; with --retry replays conn-then-ok like curl retries connrefused.
+// Fake curl: one process invocation is one attempt. conn-then-ok fails the first
+// connect, then succeeds. 500-then-ok returns 500 on the first POST and 200 later,
+// so a retrying client would hide the original HTTP failure.
 const CURL_STUB = [
   '#!/usr/bin/env bash',
-  'out=""; fmt=""; prev=""; fail=0; retry=0; retry_delay=0; connrefused=0',
+  'out=""; fmt=""; prev=""; fail=0',
   'for a in "$@"; do',
   '  [ "$prev" = "-o" ] && out="$a"',
   '  [ "$prev" = "-w" ] && fmt="$a"',
-  '  [ "$prev" = "--retry" ] && retry="$a"',
-  '  [ "$prev" = "--retry-delay" ] && retry_delay="$a"',
-  '  case "$a" in --fail|--fail-with-body|-f) fail=1 ;; --retry-connrefused) connrefused=1 ;; esac',
+  '  case "$a" in --fail|--fail-with-body|-f) fail=1 ;; esac',
   '  prev="$a"',
   'done',
   'http_out=""; emit() { if [ -n "$out" ]; then printf \'%s\' "$1" > "$out"; else printf \'%s\' "$1"; fi; http_out="$2"; }',
   'finish() { [ -n "$fmt" ] && [ -n "$http_out" ] && printf \'%s\' "$http_out"; }',
-  'attempt_conn_then_ok() {',
+  'next_attempt() {',
   '  local n=0',
   '  [ -n "${CURL_ATTEMPT_FILE:-}" ] && [ -f "$CURL_ATTEMPT_FILE" ] && n=$(cat "$CURL_ATTEMPT_FILE")',
   '  n=$((n + 1)); [ -n "${CURL_ATTEMPT_FILE:-}" ] && echo "$n" > "$CURL_ATTEMPT_FILE"',
-  '  if [ "$n" -le 1 ]; then emit \'\' 000; return 7; fi',
-  '  emit \'{"success":true,"runUuid":"stub"}\' 200; return 0',
+  '  echo "$n"',
   '}',
   'run_once() {',
   '  case "$SCENARIO" in',
@@ -109,20 +102,19 @@ const CURL_STUB = [
   '    403) emit \'{"code":"forbidden","message":"scope denied"}\' 403; [ "$fail" = 1 ] && return 22; return 0 ;;',
   '    500) emit \'internal error\' 500; [ "$fail" = 1 ] && return 22; return 0 ;;',
   '    netfail) emit \'\' 000; return 7 ;;',
-  '    conn-then-ok) attempt_conn_then_ok ;;',
+  '    conn-then-ok)',
+  '      n=$(next_attempt)',
+  '      if [ "$n" -le 1 ]; then emit \'\' 000; return 7; fi',
+  '      emit \'{"success":true,"runUuid":"stub"}\' 200; return 0',
+  '      ;;',
+  '    500-then-ok)',
+  '      n=$(next_attempt)',
+  '      if [ "$n" -le 1 ]; then emit \'internal error\' 500; [ "$fail" = 1 ] && return 22; return 0; fi',
+  '      emit \'{"success":true,"runUuid":"stub"}\' 200; return 0',
+  '      ;;',
   '    *) return 1 ;;',
   '  esac',
   '}',
-  'if [ "$SCENARIO" = "conn-then-ok" ] && [ "$retry" -gt 0 ] && [ "$connrefused" = 1 ]; then',
-  '  i=0; rc=7',
-  '  while [ "$i" -le "$retry" ]; do',
-  '    rc=0; run_once || rc=$?',
-  '    [ "$rc" -eq 0 ] && finish && exit 0',
-  '  i=$((i + 1))',
-  '  [ "$i" -le "$retry" ] && sleep "$retry_delay"',
-  '  done',
-  '  finish; exit "$rc"',
-  'fi',
   'run_once; rc=$?; finish; exit "$rc"',
   '',
 ].join('\n')
@@ -140,18 +132,16 @@ function runGate(
     writeFileSync(join(stubBin, 'gh'), GH_STUB)
     writeFileSync(join(stubBin, 'curl'), CURL_STUB)
     const curlAttemptFile = 'curl-attempts.txt'
-    if (process.platform === 'win32') {
-      const ghCmd = [
-        '@echo off',
-        'if "%1"=="pr" if "%2"=="view" (',
-        `  type "${ghPrFile.replace(/\//g, '\\')}"`,
-        '  exit /b 0',
-        ')',
-        'exit /b 1',
-        '',
-      ].join('\r\n')
-      writeFileSync(join(stubBin, 'gh.cmd'), ghCmd)
-    }
+    const ghCmd = [
+      '@echo off',
+      'if "%1"=="pr" if "%2"=="view" (',
+      `  type "${ghPrFile.replace(/\//g, '\\')}"`,
+      '  exit /b 0',
+      ')',
+      'exit /b 1',
+      '',
+    ].join('\r\n')
+    writeFileSync(join(stubBin, 'gh.cmd'), ghCmd)
     const python3 = resolvePython3ForBash()
     if (python3) {
       writeFileSync(
@@ -163,26 +153,21 @@ function runGate(
     chmodSync(join(stubBin, 'gh'), 0o755)
     chmodSync(join(stubBin, 'curl'), 0o755)
     let script = runScript()
-    if (process.platform === 'win32') {
-      const ghCmd = join(stubBin, 'gh.cmd').replace(/\\/g, '/')
-      const curlStub = join(stubBin, 'curl').replace(/\\/g, '/')
-      script = script.replaceAll('["gh",', `["${ghCmd}",`)
-      // mingw64 curl.exe wins over the extensionless bash stub; force the stub for SCENARIO tests.
-      script = `curl() { '${curlStub}' "$@"; }\nexport -f curl\n\n${script}`
-    }
+    const ghCmdPath = join(stubBin, 'gh.cmd').replace(/\\/g, '/')
+    const curlStub = join(stubBin, 'curl').replace(/\\/g, '/')
+    script = script.replaceAll('["gh",', `["${ghCmdPath}",`)
+    // mingw64 curl.exe wins over the extensionless bash stub; force the stub for SCENARIO tests.
+    script = `curl() { '${curlStub}' "$@"; }\nexport -f curl\n\n${script}`
     writeFileSync(join(dir, 'step.sh'), script)
-    const pathEnv =
-      process.platform === 'win32'
-        ? [
-            stubBin,
-            'C:\\Program Files\\Git\\usr\\bin',
-            'C:\\Program Files\\Git\\mingw64\\bin',
-            'C:\\Program Files\\Git\\bin',
-            process.env.SystemRoot ? join(process.env.SystemRoot, 'System32') : '',
-          ]
-            .filter(Boolean)
-            .join(pathDelimiter)
-        : bashPath(stubBin)
+    const pathEnv = [
+      stubBin,
+      'C:\\Program Files\\Git\\usr\\bin',
+      'C:\\Program Files\\Git\\mingw64\\bin',
+      'C:\\Program Files\\Git\\bin',
+      process.env.SystemRoot ? join(process.env.SystemRoot, 'System32') : '',
+    ]
+      .filter(Boolean)
+      .join(pathDelimiter)
     const res = spawnSync(bashExecutable(), ['--noprofile', '--norc', '-e', '-o', 'pipefail', join(dir, 'step.sh')], {
       encoding: 'utf8',
       cwd: dir,
@@ -190,9 +175,9 @@ function runGate(
         ...process.env,
         PATH: pathEnv,
         // Keep Windows PATH segments for stub gh.cmd when Git Bash invokes Windows Python.
-        ...(process.platform === 'win32' ? { MSYS2_PATH_TYPE: 'inherit' } : {}),
+        MSYS2_PATH_TYPE: 'inherit',
         SCENARIO: scenario,
-        GH_PR_JSON_FILE: process.platform === 'win32' ? toMsysPath(ghPrFile) : ghPrFile,
+        GH_PR_JSON_FILE: toMsysPath(ghPrFile),
         CURL_ATTEMPT_FILE: curlAttemptFile,
         REPO: 'pountzas/stub',
         EVENT_NAME: 'pull_request',
@@ -259,16 +244,25 @@ test('review gate fails loudly when the webhook returns 403 (forbidden scope)', 
   assert.match(output, /::error::.*REVIEWER_WEBHOOK_SECRET/)
 })
 
-test('review gate POST uses curl retry for transient connection refused', () => {
-  assert.match(
+test('review gate POST retries connection refused without curl --retry', () => {
+  assert.doesNotMatch(
     yaml,
-    /--retry 2 --retry-delay 5 --retry-connrefused/,
-    'review-gate.yml must pass curl retry flags on the Reviewer POST',
+    /^\s+--retry(?:-delay|-connrefused)?\b/m,
+    'curl --retry retries HTTP 5xx and can hide an earlier non-2xx failure',
   )
+  assert.match(yaml, /sleep 5/, 'connection-refused retries must keep the 5s delay')
+  assert.match(yaml, /max_attempts=3/, 'keep the original retry limit of 2 retries after the first attempt')
 })
 
-test('review gate succeeds when curl retries after a connection refused blip', () => {
+test('review gate succeeds when a connection refused blip is retried', () => {
   const { code, output } = runGate('conn-then-ok')
-  assert.equal(code, 0, `curl --retry should recover from the first connection refused.\n${output}`)
+  assert.equal(code, 0, `the gate should recover from the first connection refused.\n${output}`)
   assert.match(output, /"success":true/)
+})
+
+test('review gate fails immediately when the webhook returns 500 even if a later retry would return 200', () => {
+  const { code, output } = runGate('500-then-ok')
+  assert.notEqual(code, 0, 'an HTTP 500 must fail the job without retrying the POST')
+  assert.match(output, /::error::.*HTTP 500/)
+  assert.doesNotMatch(output, /"success":true/)
 })

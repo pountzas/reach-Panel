@@ -1,6 +1,8 @@
 # Forwards real Reviewer verdict reviews to Coder's webhook. Empty-body COMMENTED
-# thread replies do not POST. pull_request_review is registered from the repository
-# default branch (main), so production forwarding starts after promotion to main.
+# thread replies do not POST. pull_request_review runs this workflow from the PR
+# merge ref (refs/pull/<n>/merge). A same-repository PR whose merge commit contains
+# this file can forward as soon as a review is submitted, including PRs into dev
+# before promotion to main. Fork PRs do not receive repository secrets.
 name: Reviewer verdict forwarder
 
 on:
@@ -27,6 +29,9 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           REVIEW_ID: ${{ github.event.review.id }}
           REVIEW_STATE: ${{ github.event.review.state }}
+          REVIEW_AUTHOR: ${{ github.event.review.user.login }}
+          # Reviewer posts GitHub reviews as this account (no separate bot login).
+          REVIEWER_LOGIN: pountzas
           HEAD_SHA: ${{ github.event.review.commit_id }}
           REVIEW_BODY_JSON: ${{ toJSON(github.event.review.body) }}
         run: node .github/workflows/reviewer-verdict-forwarder-post.mjs

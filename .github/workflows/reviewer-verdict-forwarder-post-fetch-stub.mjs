@@ -16,6 +16,7 @@ globalThis.fetch = async (url, init) => {
         url: String(url),
         headers: normalized,
         body: typeof init?.body === 'string' ? init.body : '',
+        redirect: init?.redirect ?? 'follow',
       }),
       'utf8',
     )
@@ -25,6 +26,14 @@ globalThis.fetch = async (url, init) => {
   }
   if (mode === '500') {
     return new Response('nope', { status: 500 })
+  }
+  if (mode === 'redirect') {
+    // Default fetch follows 301/302 and can turn POST into GET. Manual mode
+    // must surface the redirect so the non-2xx check fails the job.
+    if ((init?.redirect ?? 'follow') === 'manual') {
+      return new Response('', { status: 302, headers: { Location: 'https://example.invalid/elsewhere' } })
+    }
+    return new Response('{"ok":true}', { status: 200 })
   }
   return new Response('{"ok":true}', { status: 200 })
 }

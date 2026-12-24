@@ -335,22 +335,37 @@ jobs:
           # Record the HTTP status instead of trusting curl's exit code alone, so any
           # non-2xx response (for example 401 from a wrong REVIEWER_WEBHOOK_SECRET) fails
           # the job with a clear message. The secret is only passed to curl, never printed.
+          # Retry only curl exit 7 (connection refused / could not connect). curl --retry
+          # also retries HTTP 5xx and can hide an earlier failure if a later attempt is 200.
           curl_rc=0
-          http_code="$(curl --max-time 30 -sS \
-            --retry 2 --retry-delay 5 --retry-connrefused \
-            -o "$resp_file" \
-            -w '%{http_code}' \
-            -X POST \
-            -H "Content-Type: application/json" \
-            -H "X-Hub-Signature-256: sha256=${sig}" \
-            -H "Authorization: Bearer ${REVIEWER_WEBHOOK_SECRET}" \
-            --data-binary @"$body_file" \
-            "$WEBHOOK_URL")" || curl_rc=$?
+          http_code=""
+          attempt=1
+          max_attempts=3
+          while true; do
+            curl_rc=0
+            http_code="$(curl --max-time 30 -sS \
+              -o "$resp_file" \
+              -w '%{http_code}' \
+              -X POST \
+              -H "Content-Type: application/json" \
+              -H "X-Hub-Signature-256: sha256=${sig}" \
+              -H "Authorization: Bearer ${REVIEWER_WEBHOOK_SECRET}" \
+              --data-binary @"$body_file" \
+              "$WEBHOOK_URL")" || curl_rc=$?
 
-          if [ "$curl_rc" -ne 0 ]; then
+            if [ "$curl_rc" -eq 0 ]; then
+              break
+            fi
+
+            if [ "$curl_rc" -eq 7 ] && [ "$attempt" -lt "$max_attempts" ]; then
+              attempt=$((attempt + 1))
+              sleep 5
+              continue
+            fi
+
             echo "::error::Review gate could not POST to the Reviewer webhook (curl exit ${curl_rc}). Reviewer was not notified."
             exit 1
-          fi
+          done
 
           case "$http_code" in
             2??)
