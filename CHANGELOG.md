@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Rename Normal mode user-facing label to Standard (#426).
 
+## 0.20.6 (2026-12-25)
+
+**Full Changelog**: https://github.com/pountzas/reach-Panel/compare/v0.20.5...v0.20.6
+
 ## 0.20.5 (2026-12-24)
 
 ## What's Changed
