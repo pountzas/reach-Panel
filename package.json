@@ -57,7 +57,7 @@
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vercel/blob": "^2.9.0",
+    "@vercel/blob": "^3.0.1",
     "@vitejs/plugin-react": "^6.3.1",
     "eslint": "^10.17.0",
     "eslint-plugin-boundaries": "^7.4.5",
