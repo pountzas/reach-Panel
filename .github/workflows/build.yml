@@ -52,6 +52,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Check Tauri JS and Rust versions match
+        run: node scripts/check-tauri-versions.mjs
+
       - name: Typecheck (including tests)
         run: npm run typecheck
 

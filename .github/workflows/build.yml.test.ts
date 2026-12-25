@@ -21,6 +21,7 @@ describe("build.yml PR checks", () => {
     expect(yaml).toMatch(/check:/);
     expect(yaml).toContain("runs-on: windows-latest");
     expect(yaml).toContain("npm run typecheck");
+    expect(yaml).toContain("node scripts/check-tauri-versions.mjs");
     expect(yaml).toContain("npm test");
     expect(yaml).toContain("npm run test:blob");
     expect(yaml).toContain("cargo check --locked --all-targets");
@@ -28,7 +29,7 @@ describe("build.yml PR checks", () => {
   });
 
   it("runs on pushes to dev so a bad combination of PRs turns dev red", () => {
-    const push = yaml.match(/^ {2}push:\r?\n((?: {4}.*\r?\n?)+)/m);
+    const push = /^ {2}push:\r?\n((?: {4}.*\r?\n?)+)/m.exec(yaml);
     expect(push?.[1]).toMatch(/branches:\s*\[[^\]]*\bdev\b/);
     expect(push?.[1]).not.toMatch(/\bmain\b/);
   });

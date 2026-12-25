@@ -12,6 +12,13 @@ updates:
       npm-minor-and-patch:
         patterns: ["*"]
         update-types: [minor, patch]
+    ignore:
+      # Rust crate tauri is pinned to 2.12.5 so the vendor runtime patch keeps applying.
+      # JS packages must stay on the same major/minor or `tauri build` fails.
+      - dependency-name: "@tauri-apps/api"
+        versions: [">=2.13.0"]
+      - dependency-name: "@tauri-apps/cli"
+        versions: [">=2.13.0"]
     labels:
       - dependencies
 

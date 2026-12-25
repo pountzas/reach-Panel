@@ -88,7 +88,21 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add companion/src/versioning.cjs companion/package.json companion/package-lock.json
           git commit -m "chore(release): companion-v${{ steps.bump.outputs.new_version }} [skip ci]"
-          git push
+          pushed=false
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then
+              pushed=true
+              break
+            fi
+            echo "Push rejected; retrying after rebase (${attempt}/5)..."
+            sleep 5
+          done
+          if [ "$pushed" != "true" ]; then
+            echo "::error::Failed to push companion version bump to main"
+            exit 1
+          fi
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Build Android APK
