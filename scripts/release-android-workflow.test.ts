@@ -42,6 +42,20 @@ describe("release-android.yml downloads landing contract", () => {
     expect(yaml).toMatch(/node-version:\s*22\b/);
   });
 
+  it("rebases onto main and retries the companion version-bump push", () => {
+    const commitStart = yaml.indexOf("Commit version bump");
+    expect(commitStart).toBeGreaterThan(-1);
+    const nextStep = yaml.indexOf("\n      - name:", commitStart);
+    const commitStep = yaml.slice(
+      commitStart,
+      nextStep === -1 ? undefined : nextStep,
+    );
+    expect(commitStep).toContain("git fetch origin main");
+    expect(commitStep).toContain("git rebase origin/main");
+    expect(commitStep).toContain("git push origin HEAD:main");
+    expect(commitStep).toMatch(/for attempt in 1 2 3 4 5/);
+  });
+
   it("pins third-party actions and CLIs (no floating tags or @latest)", () => {
     const thirdPartyUses = [
       ...yaml.matchAll(/^\s*-?\s*uses:\s*(?!actions\/)([^\s#]+)/gm),
